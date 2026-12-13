@@ -26,10 +26,11 @@ def build(cat, option=BUILDS['wheelset'][0]):
         base = BSD/2-depth
         width = 17.5 if option['id']=='rapide' and side=='front' else 14
         # Scale the inner fairing, keeping the bead and tyre at the same radius.
-        g.lathe(p, Y, [(0,base), (-5,base+depth*.05), (-width*.8,base+depth*.3),
-                        (-width,base+depth*.62), (-14,312), (-11,314), (11,314),
-                        (14,312), (width,base+depth*.62), (width*.8,base+depth*.3),
-                        (5,base+depth*.05)], 'rim', 192)
+        wall = [(0,base),(3,base+depth*.016),(6,base+depth*.07),
+                (width*.79,base+depth*.27),(width*.96,base+depth*.46),
+                (width,base+depth*.62),(14,312),(13.5,314),(11.5,314),
+                (11.5,311),(7,311),(5,308)]
+        g.lathe(p, Y, wall+[(-y,r) for y,r in wall[:0:-1]], 'rim', 224)
         for s in (-1, 1):
             g.ring(p+Y*s*14, Y, 311, 309, .55, 'alloy', 160, 0)
             for i in range(3):
@@ -46,14 +47,20 @@ def build(cat, option=BUILDS['wheelset'][0]):
                 g.ring(p+Y*s*14.51,Y,r+.24,r,.11,'steel',160,0)
         g.finish()['brake'] = 'rim'
         g = section('tire')
-        g.lathe(p, Y, [(14*cos(t), R-14+14*sin(t)) for t in [tau*i/24 for i in range(24)]], 'rubber', 144)
+        # Keep the beads inside the rim lips. Both coloured sidewalls and
+        # tread follow the same casing instead of crossing a circular torus.
+        casing = [(0,R),(3,338.7),(6,337.8),(9,336),(11.6,333.4),(13,330),
+                  (14,325),(13.5,320),(11.3,315),(11.3,311),(8.5,311)]
+        g.lathe(p,Y,casing+[(-y,r) for y,r in casing[:0:-1]],'rubber',224)
         for s in [-1, 1]:
-            g.lathe(p, Y, [(s*13,311), (s*14.1,312), (s*14.55,324), (s*14.4,328),
-                            (s*12,328)], 'tan', 144)
-            g.ring(p+Y*s*14.55, Y, 316, 315, .4, 'ink', 144, 0)
+            g.lathe(p,Y,[(s*y,r) for y,r in [(11.35,314.3),(11.63,315),(13.8,320),
+                    (14.26,325),(13.65,328),(12.9,328),(10.9,314.3)]],'tan',224)
+            g.ring(p+Y*s*13.8,Y,322,321.4,.55,'ink',224,0)
             for i in range(56):
                 a = i*tau/56
-                g.rod(p+radial(a)*334.2+Y*s*10.6, p+radial(a+.018)*338+Y*s*5.3, .48, 'tread', 5)
+                g.tube([p+radial(a+t)*r+Y*s*y for t,r,y in
+                        [(0,330,13),(.008,333.4,11.6),(.018,336,9),(.031,337.8,6)]],
+                       [.26,.53,.46,.18],'tread',6)
         g.finish()
         # A rear shell belongs to its own explodable catalogue entry. Axle
         # ends and drivers share the same L2 displacement across all presets.
@@ -98,10 +105,13 @@ def build(cat, option=BUILDS['wheelset'][0]):
         g.finish()
         g = section('rotor-mount')
         mount = p+Y*(53 if p == REAR else 36)
-        g.ring(mount, Y, 18, 9, 15, 'alloy')
+        g.ring(mount-Y*2,Y,15.3,9,11,'alloy')
         for j in range(24):
-            ray = radial(tau*j/24)*18
-            g.rod(mount+ray-Y*6, mount+ray+Y*6, 1.15, 'steel', 6)
+            g.ring(mount-Y,Y,16,15,8,'steel',3,.16,.126,tau*j/24)
+        # The separate lockring bears on the outboard face of the rotor.
+        g.ring(mount+Y*4.5,Y,20,13.5,3,'ink',64,.45)
+        for j in range(12):
+            g.ring(mount+Y*4.5,Y,13.7,12.1,2.8,'dark',5,.2,.28,tau*j/12)
         g.finish()
         for asymmetric in ([False] if front else [False,True]):
             g = Shape(pieces['spokes'],'spokes-2to1-rear') if asymmetric else section('spokes')
@@ -109,7 +119,9 @@ def build(cat, option=BUILDS['wheelset'][0]):
             nipples = Shape(pieces['spokes'],'nipples-'+suffix)
             bonded = Shape(pieces['spokes'],'bonded-'+suffix)
             for i in range(24):
-                a = i*tau/24
+                # Centre the valve between rim holes without moving the
+                # indexed flange seats, including the 16:8 rear pattern.
+                a = (i+.5)*tau/24
                 drive = i%3!=0 if asymmetric else i%2==1
                 # Two crossed groups share the sixteen drive-side seats.
                 # The eight opposite spokes run radially on the C36 example.
@@ -123,7 +135,9 @@ def build(cat, option=BUILDS['wheelset'][0]):
                 r = 21 if front else (24 if drive else 22)
                 start = p+Y*y+radial(b)*r
                 end = p+radial(a)*base
-                g.tube([start,end],(.76,1.35 if depth<50 else 1.78),'dark',8)
+                blade = (.76,1.35 if depth<50 else 1.78)
+                g.tube([start,start.lerp(end,.065),end.lerp(start,.08),end],
+                       [1.05,blade,blade,1.0],'dark',10,Y)
                 g.rod(start-Y*2,start+Y*2,1.45,'steel',8)
                 nipples.rod(end.lerp(start,.045),end,2.15,'steel',6)
                 bonded.tube([end.lerp(start,.065),end],[(.77,1.45),(1.9,4)],'carbon',6)
@@ -134,10 +148,15 @@ def build(cat, option=BUILDS['wheelset'][0]):
                 if not front:
                     mesh['lacing'] = '2to1' if asymmetric else 'equal'
         g = section('tube-valve')
-        g.rod(p-Z*base, p-Z*(base-47), 2.85, 'steel', 16)
-        for z,r in [(base-1, 5), (base-7, 4), (base-41, 3.7), (base-47, 2)]:
-            g.ring(p-Z*z, Z, r, 1, 4, 'ink', 20)
-        g.tube(thread(p-Z*(base-13), Z, 2.8, 16, 9, 12), .4, 'alloy', 5)
+        foot = p-Z*base
+        g.ring(foot+Z*17,Z,2.85,1.65,36,'ink',24)
+        g.ring(foot+Z*.7,Z,5.7,2.8,2.8,'rubber',32)
+        g.ring(foot+Z*4,Z,5.1,2.8,3.8,'alloy',12,.5)
+        g.tube(thread(foot+Z*6,Z,2.83,23,18,16),.29,'dark',5)
+        g.ring(foot+Z*36,Z,3.1,1.4,5,'steel',8)
+        g.rod(foot+Z*34,foot+Z*46,1.15,'steel')
+        g.ring(foot+Z*42,Z,2.45,1,4,'gold',16)
+        g.rod(foot+Z*45,foot+Z*46.5,1.6,'alloy')
         g.finish()
 
 

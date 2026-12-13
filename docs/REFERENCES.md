@@ -1,5 +1,17 @@
 # 选件实物图与装配依据
 
+## 多角度核对
+
+| 组件 | 参考视图 | 建模与检查范围 |
+| --- | --- | --- |
+| 握套与刹把 | [ST-R9270 外侧](https://dassets.shimano.com/content/dam/global/cg1SHICCycling/final/products/cg2SHICComponent/cg3SHICShiftBrakeLever/cg4SHICShiftBrakeLeverRoadUrbanHydraulicDiscBrake/ST-R9270-R-shic219-primary_1.jpg) · [内侧](https://dassets.shimano.com/content/dam/global/cg1SHICCycling/final/products/cg2SHICComponent/cg3SHICShiftBrakeLever/cg4SHICShiftBrakeLeverRoadUrbanHydraulicDiscBrake/ST-R9270-R-shic219-primary_2.jpg) · [Shimano 规格](https://bike.shimano.com/en-NZ/products/components/pdp.P-ST-R9270-R.html) | 侧视核对掌托下凹、握峰和刹把回弯，斜视核对变速拨片与握套裙边。各品牌保留各自的握峰和按键，共用弯把安装点。 |
+| 车把与把立 | [AB02 产品图库](https://blackinc.cc/products/integrated-aero-barstem-ab02) · [Factor 设计说明](https://factorbikes.com/products/black-inc-integrated-aero-barstem) | 俯视对照 40 mm 翼面与 3° 后掠，正视对照两侧合计 30 mm 外撇。检查握套接触把带，刹把和拨片在静止位置避开把带。 |
+| 轮圈与外胎 | [303 S 轮圈与气嘴](https://www.cyclingweekly.com/news/product-news/what-are-hookless-rims-and-do-you-need-them-468466) · [GP 5000 胎侧与胎肩](https://www.cyclingweekly.com/news/product-news/new-continental-grand-prix-5000-tan-wall-transparent-version-launches-489035) | 胎侧、胎肩和胎唇分段建模。气嘴保留在六点方向，辐条孔沿轮圈错开半个孔距。五辐轮以相邻叶片之间的间隙容纳气嘴。 |
+| 坐垫 | [Power 底面](https://www.biker-boarder.de/specialized/2335427_pa.html) · [Mirror 分层与开口](https://www.specialized.com/gb/en/romin-evo-pro-with-mirror/p/1000148714) | 对照开孔边缘的包覆、后部导轨支座和底壳。坐垫是多种结构的组合示意，内部晶格按剖面生成。 |
+| 锁踏与锁片 | [PD-R9100](https://ride.shimano.com/products/pd-r9100) · [SM-SH11](https://ride.shimano.com/products/sm-sh11) · [功率计轴芯](https://cigalacycling.de/products/right-pedal-with-sensor-for-assioma-duo) | 俯视与底视分别核对承托面和三孔滑动垫片，侧视核对后扣、轴肩和传感器。不同品牌的传感器仅用于位置对照。 |
+
+模型的轮轴、五通与手变安装点为统一教学基准。开孔检查在车轴和五通中心及周缘发射检测射线，轮组与把组使用网格相交检测。以上检查只覆盖脚本列出的装配状态。照片无法确定公差、内部壁厚或完整运动间隙。
+
 ## 车架组
 
 模型以五通和前后轮轴为基准对齐实物侧视图，分别调整上下管走向、头管前缘、立管轮廓、后上叉接点、叉腿曲线与座管。页面用排版文字来标识品牌。下表只链接实物来源，缩略图来自本项目 Blender 模型。

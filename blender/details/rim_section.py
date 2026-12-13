@@ -28,8 +28,9 @@ def build():
                 ends.tube([port-axis*12,port,port+axis*2],[(.7,1.6),(2,5),(2.4,6)],'carbon')
             else:
                 body = port+axis*(6 if kind=='internal' else -3)
-                ends.ring(body,Z,2.4,1,10,'steel',8)
-                ends.ring(port+axis*3,Z,3.4,1,2,'gold',24)
+                ends.ring(body,axis,2.4,1,10,'steel',8)
+                ends.ring(port+axis*3,axis,3.4,1,2,'gold',24)
+                ends.ring(body-axis*4.4,axis,2.55,1.1,1.2,'alloy',12)
         ends.finish()['nipple'] = kind
 
     g=part(root,'rim-bed',(0,0,7),O,direction=(1,-.5,.5))

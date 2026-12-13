@@ -8,6 +8,7 @@ import {
   PMREMGenerator,
   Raycaster,
   Scene,
+  Spherical,
   Vector2,
   Vector3,
   WebGLRenderer,
@@ -136,6 +137,42 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
   }
   controls.addEventListener('change', invalidate)
   controls.addEventListener('start', () => flight?.kill())
+  // Trackpad two-finger swipes orbit the model; pinch (ctrlKey) and mouse
+  // wheels still zoom through OrbitControls. The host listens in capture so
+  // the canvas never sees a swipe it would otherwise treat as zoom.
+  const orbit = new Spherical()
+  const offset = new Vector3()
+  let swipeUntil = 0
+  host.addEventListener(
+    'wheel',
+    (event) => {
+      if (event.target !== canvas || event.ctrlKey || event.deltaMode !== 0) return
+      const legacy = (event as WheelEvent & { wheelDeltaY?: number }).wheelDeltaY
+      const swipe =
+        event.timeStamp < swipeUntil ||
+        event.deltaX !== 0 ||
+        !Number.isInteger(event.deltaY) ||
+        (legacy !== undefined && legacy === -3 * event.deltaY)
+      if (!swipe) return
+      // Momentum and axis-locked frames keep the gesture's classification.
+      swipeUntil = event.timeStamp + 160
+      event.preventDefault()
+      event.stopPropagation()
+      flight?.kill()
+      const k = (2 * Math.PI * controls.rotateSpeed) / canvas.clientHeight
+      offset.copy(camera.position).sub(controls.target)
+      orbit.setFromVector3(offset)
+      orbit.theta += event.deltaX * k
+      orbit.phi = Math.min(
+        Math.max(orbit.phi + event.deltaY * k, Math.max(controls.minPolarAngle, 0.0001)),
+        Math.min(controls.maxPolarAngle, Math.PI - 0.0001),
+      )
+      offset.setFromSpherical(orbit)
+      camera.position.copy(controls.target).add(offset)
+      controls.update()
+    },
+    { capture: true, passive: false },
+  )
   function frame(animate = true, preserve = false) {
     if (!model) return
     flight?.kill()

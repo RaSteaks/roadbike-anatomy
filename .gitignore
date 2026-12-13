@@ -14,6 +14,12 @@
 !/tsconfig.json
 !/vite.config.ts
 
+# Linux 常驻服务与站点配置模板。证书、私钥和环境文件留在服务器上。
+!/deploy/
+!/deploy/README.md
+!/deploy/roadbike.service
+!/deploy/roadbike.conf
+
 # Git 需要先放行父目录，才能收录其下的源码和资源。
 !/src/
 !/src/**/

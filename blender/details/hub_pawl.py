@@ -53,6 +53,8 @@ def build():
         g.ring(X*8,X,20,8,3,'ink',72)
         g.ring(X*26,X,15.5,8,33,'alloy',72)
         g.ring(X*41,X,15,8,4,'black')
+        g.ring(X*42.6,X,14.9,12.7,1.2,'steel',64,.18)
+        g.ring(X*42.9,X,12.7,9.8,1,'rubber',64,.18)
         for i in range(9):
             g.ring(X*26,X,17.4,15,31,'dark',6,.4,.22 if i==0 else .4,tau*i/9)
         moving=group(dogs)
@@ -66,7 +68,8 @@ def build():
             u,v=radial(a,X),radial(a+tau/4,X)
             profile=[(24,0),(23.35,1.36),(20.1,6.9),(15.2,12.1),(12.5,10.3),
                      (14.1,8.6),(19.2,5.1),(21.9,.08)]
-            lever.loft([[X*x+u*r+v*s for r,s in profile] for x in (-5.2,5.2)],
+            lever.loft([[X*x+u*(r+(16-r)*k)+v*(s+(9-s)*k) for r,s in profile]
+                        for x,k in [(-5.2,.045),(-4.92,0),(4.92,0),(5.2,.045)]],
                        'blue' if n==6 and i%2 else 'copper')
             lever.ring(p,X,2.36,1.14,10.55,'steel',24)
             lever.rod(p-X*5.65,p+X*5.65,1.12,'dark')

@@ -17,7 +17,8 @@ def caliper_body(g, front=False):
     for s in (-1,1):
         g.ring(Y*s*13,Y,16.4,11.15,13,'ink',48,1.65)
         g.rod(Y*s*19,Y*s*21,14.2,'ink',40)
-        g.ring(Y*s*20.5,Y,13.5,11.7,1.8,'dark',40)
+        g.ring(Y*s*20.5,Y,13.5,11.7,1.8,'dark',48)
+        g.ring(Y*s*21,Y,11.8,10.8,1.6,'carbon',48,.35)
         for x in (-post,post):
             p = Y*s*13+X*x
             g.tube([p-Z*(8 if front else 4),p+Z*3,p+Z*13],[(5.5,6),(7.2,7.3),(7,6.3)],'ink',20,Y)
@@ -42,4 +43,6 @@ def pad(g, s):
         g.block(X*x+Y*s*5.4+Z*12,(2.7,2,11),'alloy',.55)
     g.block(Y*s*6+Z*19,(26,3,10),'dark',1)
     for i in range(-4,5):
-        g.block(X*i*2.8+Y*s*8+Z*20,(1.3,6,11-abs(i)*.85),'alloy',.5)
+        q = X*i*2.8+Y*s*8+Z*15
+        g.tube([q,q+Z*4+Y*s*1.4,q+Z*(11-abs(i)*.85)+Y*s*1.6],
+               [(.74,2.7),(.69,3.2),(.5,2.4)],'alloy',12,X)

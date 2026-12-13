@@ -81,7 +81,8 @@ def crossed(parent,p,base,side,count,model):
         y,r = seats(front,model)[i%2]
         angle = tau*(index+(2 if index%2 else -2))/(count//2)
         start = p+Y*y+radial(angle)*r
-        end = p+radial(tau*i/count)*base
+        # The valve sits at six o'clock on every interchangeable rim.
+        end = p+radial(tau*(i+.5)/count)*base
         line = (end-start).normalized()
         blade = (.65,1.2) if steel else (.84,2.6)
         rays.tube([start,start+line*11,start+line*24,end-line*12,end],
@@ -96,14 +97,19 @@ def crossed(parent,p,base,side,count,model):
 
 def five(parent,p,base,side):
     g = Shape(parent,'spokes-'+side)
-    g.lathe(p,Y,[(-18,14),(-17,24),(-11,33),(0,39),(11,33),(18,22),(18,14)],'carbon',96)
+    # Broad fillets continue the blade roots into the moulded centre.
+    # Leave a stepped opening for the separate hub on each face.
+    g.lathe(p,Y,[(-18,14),(-18,20),(-16,25),(-12,31),(-8,36),(-4,38),
+                 (0,39),(4,38),(8,36),(12,31),(16,25),(18,20),(18,14)],'carbon',112)
+    for sign in (-1,1):
+        g.ring(p+Y*sign*18,Y,20.6,15.2,1.4,'ink',72,.4)
     for i in range(5):
         # A tapered airfoil widens at both ends into the common boss and rim.
         # Keep the valve midway between blades at the bottom of the wheel.
         axis = radial(pi/2+i*tau/5)
         rows = []
-        for v in curve([(16,16,23),(33,13,20),(55,10,14),(123,7,12),
-                        (base-51,6,11),(base-21,6,13),(base-7,7,21),(base+4,8,34)],6):
+        for v in curve([(20,15,21),(33,12,19),(55,9.5,14),(123,7,12),
+                        (base-51,6,11),(base-21,6,13),(base-7,7,21),(base+5,8,34)],6):
             row = []
             for j in range(36):
                 a = j*tau/36

@@ -381,3 +381,4 @@ def pulley(g, p, n, option, phase=0):
     g.ring(p,Y,6.25,3.1,4.8,'alloy',36,.7)
     for side in (-1,1):
         g.ring(p+Y*side*2.31,Y,4.8,3.1,.85,'dark',28,.15)
+        g.ring(p+Y*side*2.23,Y,7.3,6.1,.46,'rubber',36,.1)

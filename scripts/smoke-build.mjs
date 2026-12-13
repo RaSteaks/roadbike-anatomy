@@ -171,7 +171,12 @@ export async function checkBuild(browser, url, check, shot, errors, mobile = fal
     await wait()
     await page.click('#reset')
     await wait()
-    assert((await image()).equals(defaultBike), 'reset restores wheel carriers and bars')
+    const unpaired = await image()
+    if (!unpaired.equals(defaultBike)) {
+      await writeFile('qa/factor/before-pairing.png', defaultBike)
+      await writeFile('qa/factor/after-pairing-reset.png', unpaired)
+    }
+    assert(unpaired.equals(defaultBike), 'reset restores wheel carriers and bars')
     if (!mobile) {
       const rimBrake = page.locator('[data-build=brake][value=rim]')
       await press('brake', 'rim')

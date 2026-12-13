@@ -27,19 +27,34 @@ FRONT_RIM = (FRONT, 1.84, 1)
 REAR_RIM = (REAR, 1.04, -1)
 
 
+def braking_band(g,p,r,sector=False):
+    # Crop the same slotted track for the caliper detail. The tangential
+    # webs never project beyond the two friction faces at ±0.93 mm.
+    count = 40 if r==80 else 35
+    step = tau/count
+    span = step*8 if sector else tau
+    start = pi/2-span/2 if sector else 0
+    samples = 40 if sector else count*5
+    for outer,inner in ((r,r-3.4),(r-11.8,r-16)):
+        g.ring(p,Y,outer,inner,1.86,'steel',samples,.22,span,start)
+    for i in range(8 if sector else count):
+        a = start+step*i
+        g.loft([[p+radial(a+step*t)*(r-d)+Y*y for t,y in
+                 [(lo,-.93),(hi,-.93),(hi,.93),(lo,.93)]]
+                for d,lo,hi in [(12.1,.02,.71),(10.8,.11,.59),(6,.34,.74),
+                                (4.5,.4,.81),(3.1,.24,.97)]],'steel')
+
+
 def rotor(g, p, r):
-    # Interrupted middle band forms cooling slots between two steel lips.
-    g.ring(p, Y, r, r-4, 1.85, 'steel', 96)
-    g.ring(p, Y, r-11, r-16, 1.85, 'steel', 96)
-    g.ring(p, Y, 23, 16, 4, 'ink')
-    for i in range(30):
-        a = tau*i/30
-        g.tube([p+radial(a)*(r-12), p+radial(a+.047)*(r-3)], (1, 4), 'steel', 8)
+    braking_band(g,p,r)
+    g.ring(p, Y, 23, 16.1, 4, 'ink')
     for i in range(5):
         a = tau*i/5
-        g.tube([p+radial(a)*19, p+radial(a+.32)*(r*.57), p+radial(a+.34)*(r-15)],
-               [(2, 9), (2, 6), (1.35, 8)], 'ink', 12)
-        g.bolt(p+radial(a+.34)*(r-20.5)+Y*1.5, Y, 3)
+        g.tube([p+radial(a+t)*d for t,d in [(0,19),(.16,31),(.27,r*.57),
+                (.32,r-23),(.34,r-15)]],[(2,9),(1.8,7),(1.6,5),(1.4,6),(1,9)],'ink',20,Y)
+        q = p+radial(a+.34)*(r-20.5)
+        g.ring(q,Y,4.25,1.6,3.6,'alloy',24,.5)
+        g.rod(q-Y*1.9,q+Y*1.9,1.62,'dark',18)
 
 
 def disc_basis(spec):
@@ -201,6 +216,10 @@ def rim_shoe(g, p, face, w, s):
 def rim_barrel(g, barrel, w):
     g.rod(barrel-w*2,barrel+w*11,3.8,'alloy',16)
     g.rod(barrel+w*4,barrel+w*8,4.5,'dark',12)
+    g.ring(barrel+w*9,w,4.2,2.6,1.2,'steel',24,.16)
+    for j in range(12):
+        side = radial(tau*j/12,w)*4.45
+        g.rod(barrel+side+w*4,barrel+side+w*8,.42,'alloy',6)
 
 
 def rim_clamp(g, pin, face, w):
@@ -266,6 +285,9 @@ def disc_hoses(g):
         end = disc_point(spec, connector)
         strain_relief = disc_point(spec, connector+(connector-inlet).normalized()*8)
         g.tube(curve([route[-1],*tail,strain_relief,end]),2.45,'black',12)
+        axis = (strain_relief-end).normalized()
+        g.ring(end+axis*3,axis,3.54,2.42,6,'rubber',24,.45)
+        g.ring(end+axis*6,axis,3.16,2.42,1.1,'dark',24,.15)
     inside.finish()['internal'] = True
 
 
@@ -280,6 +302,7 @@ def rim_cables(g):
         above = rim_point(spec,4,29,RIM_BARREL+28)
         g.tube(curve([route[-1],*tail,above,end]),2.55,'black',12)
         g.rod(end.lerp(above,.3),end,3.15,'dark',16)
+        g.ring(end.lerp(above,.27), (above-end).normalized(),3.5,2.5,1.2,'alloy',20)
         wire = rim_point(spec,4,29,RIM_BARREL-2)
         anchor = rim_point(spec,10,29,RIM_ANCHOR)
         tail = rim_point(spec,13,33,RIM_ANCHOR-13)

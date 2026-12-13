@@ -52,8 +52,15 @@ def build():
             spring = empty('Enve_wave_'+str(n),wave,X*12)
             spring['teeth'] = n
             g = Shape(spring)
-            g.tube([X*(12.55+7.55*j/360+.53*sin(tau*5*j/90))+
-                    radial(tau*j/90,X)*17.65 for j in range(361)],(1.85,.38),'steel',8,radial(0,X))
+            # Keep the strip radial at each wave crest. Parallel transport
+            # around a multi-turn helix otherwise twists the spring on edge.
+            rows = []
+            for j in range(361):
+                angle = tau*j/90
+                x = 12.55+7.55*j/360+.53*sin(5*angle)
+                rows.append([X*(x+t)+radial(angle,X)*r for r,t in
+                             [(15.8,-.28),(19.5,-.28),(19.5,.28),(15.8,.28)]])
+            g.loft(rows,'steel')
             g.finish()
             offsets = [(j,coast_lift(j*n/REV)) for j in range(REV+1)]
             track(item,'mech_coast',{'location':[(j,-X*h*.001) for j,h in offsets]},True)

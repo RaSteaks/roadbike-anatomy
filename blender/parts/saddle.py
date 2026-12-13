@@ -93,12 +93,15 @@ def skin_face(row, d, top, bot):
     f, R, ri = radii(row)
     pts, a, b = upper(row, d, top, R-d, ri-d*f)
     h = lambda u: bot+crown(row, u)
-    rb = 2-d
+    # Limit the underside return at the narrow nose and tail. A full-width
+    # fold there would run past the centreline into the opposite half.
+    fold = min(FOLD, (b-a)*.45)
+    rb = min(2-d, fold*.8)
     # The cover only drops into the cutout as far as the opening is deep.
     inner = top+crown(row, a)-(top-bot)*f
     side = arc(a+rb*f, inner+rb*f, rb*f, 180, 270)
-    return ([(a+FOLD*f, inner)]+side+pts+arc(b-rb, h(b)+rb, rb, 90, 180)
-            + [(b-FOLD, h(b-FOLD))])
+    return ([(a+fold*f, inner)]+side+pts+arc(b-rb, h(b)+rb, rb, 90, 180)
+            + [(b-fold, h(b-fold))])
 
 
 def surface(row, u):
@@ -135,7 +138,7 @@ def build(cat, detail=False):
     for s in (-1, 1):
         g.loft([[at(row, s, *p) for p in skin_face(row, 0, TOP, SHELL[0]-SKIN)
                  + skin_face(row, SKIN, FOAM[1], SHELL[0])[::-1]] for row in STATIONS], 'leather')
-    g.finish()
+    g.finish(collapse_edges=True)
 
     g = part(cat, 'saddle-padding', (0, 0, 97), CLAMP+Z*(37+FOAM[0]))
     for s in (-1, 1):
@@ -149,7 +152,7 @@ def build(cat, detail=False):
             g.loft([[at(row, s, *p) for p in slab(row, *FOAM, radii(row)[1]-SKIN,
                                                     radii(row)[2]-SKIN*radii(row)[0], 0)]
                     for row in STATIONS], 'foam')
-    g.finish()
+    g.finish(collapse_edges=True)
 
     g = part(cat, 'saddle-shell', (0, 0, 39), CLAMP+Z*(37+SHELL[0]))
     for s in (-1, 1):
@@ -161,9 +164,11 @@ def build(cat, detail=False):
     # Moulded rail cups: two in the rear wings and one in the nose.
     for s in (-1, 1):
         x, y = -83, 45
-        g.block(Vector((CLAMP.x+x, s*y, underside(x, y)-3.2)), (16, 12, 8), 'ink', 3)
+        g.tube([Vector((CLAMP.x+d,s*u,underside(d,u)-3.2)) for d,u in
+                [(-92,46),(-86,45),(-80,44),(-73,41)]],
+               [(5,3.8),(9,5.7),(8,5.6),(4,3.6)],'ink',24,Y)
     g.block(Vector((CLAMP.x+111, 0, underside(111, 0)-2.6)), (18, 22, 7), 'ink', 3)
-    g.finish()
+    g.finish(collapse_edges=True)
 
     g = part(cat, 'saddle-shape', (0, 0, 192), CLAMP+Z*48)
     for s in (-1, 1):
@@ -185,27 +190,40 @@ def build(cat, detail=False):
             + [(x, y, z) for x, y, z in nose[-2::-1]]+side[::-1])
     path = [CLAMP+Vector(q) for q in path]
     # One bent rod: the nose turn is continuous and the two tails seat in the rear cups.
-    g.tube(curve(path, 6), 3.5, 'alloy', 16)
+    # Do not let the spline bow out of the straight clamping section.
+    rail = curve(path,6)
+    for point in rail:
+        if -37 <= point.x-CLAMP.x <= 34:
+            point.y = 22 if point.y > 0 else -22
+            point.z = CLAMP.z+4
+    g.tube(rail,3.5,'alloy',24)
     for y in (-22, 22):
         # Printed limit marks bound the straight clamp zone.
         for x in (-33, 30):
             g.rod(CLAMP+Vector((x-.7, y, 4)), CLAMP+Vector((x+.7, y, 4)), 3.62, 'edge', 16)
+        for x in (-29,-26,24,27):
+            g.ring(CLAMP+Vector((x,y,4)),X,3.61,3.4,.55,'dark',24,.06)
     g.finish()
 
     x = -89
     top = underside(x, 0)
     g = part(cat, 'saddle-mount', (-54, 0, -30), Vector((CLAMP.x+x+4, 0, top-6)))
-    g.block(Vector((CLAMP.x+x, 0, top-4.5)), (21, 46, 10), 'ink', 4)
+    g.block(Vector((CLAMP.x+x, 0, top-4)), (21, 46, 8), 'ink', 4)
     for s in [-1, 1]:
-        g.ring(Vector((CLAMP.x+x, 15*s, top-11)), Z, 5.5, 2.6, 5, 'steel', 20)
+        q = Vector((CLAMP.x+x, 15*s, top-10))
+        g.ring(q,Z,6.8,5,6,'carbon',32)
+        g.ring(q,Z,5,2.6,6.2,'steel',28)
     g.finish()
 
     # Two-bolt clamp: a cradle under the rails, a grooved plate over them and
     # barrel nuts across the top. Rails stay visible in the slit between.
     g = part(cat, 'seatpost-clamp', (0, 0, -74), CLAMP)
-    g.block(CLAMP-Z*2.6, (44, 52, 6.8), 'dark', 2.4)
-    g.block(CLAMP+Z*9.1, (36, 50.5, 5.8), 'dark', 2.2)
+    g.block(CLAMP-Z*2.8, (44, 51, 6.4), 'dark', 2.4)
+    g.block(CLAMP+Z*9.8, (36, 50.5, 4.4), 'dark', 1.8)
     for s in (-1, 1):
+        rail_center = CLAMP+Y*s*22+Z*4
+        for a, length in ((pi+.24,42),(.24,35)):
+            g.ring(rail_center,X,5.35,3.54,length,'dark',24,.32,pi-.48,a)
         p = CLAMP+X*13*s
         g.rod(p-Z*9, p+Z*14, 2.5, 'steel', 12)
         g.bolt(p-Z*9, -Z, 4.2)

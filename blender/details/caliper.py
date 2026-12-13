@@ -3,7 +3,7 @@ from lib.geom import X, Y, Z, O, Shape
 from lib.hierarchy import empty, part, node
 from lib.anim import track
 from parts.drivetrain import caliper_body, pad
-from parts.brakes import front_adapter, front_feet
+from parts.brakes import braking_band, front_adapter, front_feet
 
 
 def build():
@@ -24,7 +24,7 @@ def build():
                (1.25,.32),'gold',8,X)
     g.finish()
     g=part(root,'caliper-disc',(0,0,-38))
-    g.ring(-Z*72,Y,80,64,1.86,'steel',56,.35,1.2,pi/2-.6)
+    braking_band(g,-Z*72,80,sector=True)
     for i in range(-3,4):
         g.ring(-Z*72,Y,64,59,1.85,'alloy',8,.35,.09,pi/2+i*.16)
     g.finish()

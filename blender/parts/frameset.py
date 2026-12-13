@@ -1,4 +1,5 @@
 from math import pi, tau, sin, cos
+import bpy
 import bmesh
 from config import BUILDS, BB, TOP, HEAD, STEER, SEAT, REAR, FRONT, CROWN, CLAMP, STEM
 from lib.geom import X, Y, Z, Vector, radial, thread, Shape, fuse, curve
@@ -238,6 +239,35 @@ def blades(g, name):
     return min(curve(pts), key=lambda p:abs(p.z-FRONT.z-80))
 
 
+def machine_bores(body, axle):
+    # The voxel union fills the axle and BB openings. Cut them afterwards,
+    # using the same datums as the removable axles, before projecting decals.
+    tool = Shape(body.parent)
+    tool.rod(axle-Y*96,axle+Y*96,6.2,'paint',48)
+    if axle == REAR:
+        tool.rod(BB-Y*52,BB+Y*52,20.5,'paint',64)
+    cutter = tool.finish('Bore tool')
+    bpy.context.view_layer.update()
+    bpy.context.view_layer.objects.active = body
+    cut = body.modifiers.new('Through bores', 'BOOLEAN')
+    cut.operation = 'DIFFERENCE'
+    cut.solver = 'EXACT'
+    cut.object = cutter
+    bpy.ops.object.modifier_apply(modifier=cut.name)
+    mesh = cutter.data
+    bpy.data.objects.remove(cutter,do_unlink=True)
+    bpy.data.meshes.remove(mesh)
+    # Exact cuts tangent to a voxel vertex can leave sub-micron slivers
+    # along the bore. Avoid rewriting unaffected faces and their normals.
+    if any(face.area < 1e-15 for face in body.data.polygons):
+        bm = bmesh.new()
+        bm.from_mesh(body.data)
+        bmesh.ops.dissolve_degenerate(bm,edges=list(bm.edges),dist=1e-7)
+        bm.to_mesh(body.data)
+        bm.free()
+        body.data.update()
+
+
 def finish(obj, name, fork):
     if name=='ostro-vam':
         from parts.lettering import icon_blue
@@ -334,6 +364,7 @@ def build(cat, option=BUILDS['frameset'][0], *, study=False):
     if factor:
         resolution = 1.05 if study else 1.55
     fuse(shell, resolution, smooth_steps=15)
+    machine_bores(shell, REAR)
     finish(shell, name, False)
     from parts.lettering import wordmark
     wordmark(shell, option, line)
@@ -342,7 +373,8 @@ def build(cat, option=BUILDS['frameset'][0], *, study=False):
         head_mark(shell,option)
     g = Shape(g.parent)
     for s in [-1, 1]:
-        g.ring(REAR+Y*s*75, Y, 17, 6, 9, 'ink', 36, 1)
+        g.ring(REAR+Y*s*75, Y, 17, 6, 9, 'ink', 48, 1)
+        g.ring(REAR+Y*s*79.5,Y,11.3,6,1,'alloy',48,.24)
     # Locate the bottle bosses on the finished surface. A fixed offset leaves
     # them floating on slender profiles and buries them in deep aero tubes.
     offset = Vector(g.parent['origin_mm'])
@@ -376,16 +408,18 @@ def build(cat, option=BUILDS['frameset'][0], *, study=False):
     brakes.frame_mount(g.parent, supports)
 
     g = part(cat, 'fork', (246, 0, -55), (510, 0, 591))
+    # A continuous return wall leaves the top of the steerer open in L2.
     if name=='factor-one':
-        g.tube([CROWN-STEER*7,CROWN+STEER*35,CROWN+STEER*118,STEM-STEER*15],
-               [14,8,8,13], 'carbon',40)
+        profile = [(-7,14),(35,8),(118,8),(173,13)]
     else:
-        g.tube([CROWN-STEER*19, CROWN, CROWN+STEER*45, STEM+STEER*19], [25, 23, 15, 14.3], 'carbon', 36)
+        profile = [(-19,25),(0,23),(45,15),(207,14.3)]
+    g.lathe(CROWN,STEER,profile+[(h,r-2.2) for h,r in reversed(profile)],'carbon',48)
     g.finish('MESH_fork_steerer')
     g = Shape(g.parent)
     anchor = factor_fork(g,name) if factor else blades(g,name)
     fork = g.finish('MESH_fork_blades')
     fuse(fork, 1.0 if study else 1.62, smooth_steps=12 if factor else 6)
+    machine_bores(fork, FRONT)
     finish(fork, name, True)
     if factor:
         from parts.lettering import fork_mark
@@ -396,24 +430,33 @@ def build(cat, option=BUILDS['frameset'][0], *, study=False):
     g = Shape(g.parent)
     for s in (-1, 1):
         p = FRONT+Y*55*s
-        g.ring(p, Y, 12, 6, 11, 'ink', 32, 1)
+        g.ring(p, Y, 12, 6, 14.6, 'ink', 48, 1)
+        g.ring(p+Y*s*7.3,Y,9.8,6,.85,'alloy',48,.18)
     g.finish()
     brakes.fork_mount(g.parent, anchor, high_arch=name=='factor-one')
 
     g = part(cat, 'headset', (25, 0, 150), HEAD)
     if factor:
         g.tube([CROWN-STEER*3,CROWN],(22 if name=='factor-one' else 27,33),'black',48,Y)
-        g.tube([HEAD+STEER*h for h in (-1,3,18,26)],
-               [(21,28),(21,27),(19,22),(19,21)],'carbon',48,Y)
+        for low,high,w,d in [(-1,3,21,28),(3,13,20,25),(13,21,19,22),(21,26,19,21)]:
+            # Split spacer seams follow the steering axis, even with a
+            # non-circular outside profile and a round central bore.
+            g.loft([[HEAD+STEER*h+Y*(a*cos(t))+STEER.cross(Y)*(b*sin(t))
+                     for h,a,b in [(low,14.5,14.5),(low,w-.6,d-.6),(low+.5,w,d),
+                                   (high-.5,w,d),(high,w-.6,d-.6),(high,14.5,14.5)]]
+                    for t in (i*tau/48 for i in range(48))],'carbon',loop=True)
     else:
         for d, r, w, mat in [(-144, 29, 4, 'black'), (3, 25, 6, 'carbon'), (8, 22, 4, 'alloy'),
                              (14, 20, 7, 'ink'), (22, 20, 7, 'carbon'), (66, 19, 4, 'ink')]:
-            g.rod(HEAD+STEER*(d-w/2), HEAD+STEER*(d+w/2), r, mat, 40)
-        g.bolt(STEM+STEER*24, Z, 5)
+            g.ring(HEAD+STEER*d,STEER,r,23.2 if d < 0 else 14.5,w,mat,48,.48)
+        g.bolt(STEM+STEER*24, STEER, 5)
     g.finish()
     g = part(cat, 'bottom-bracket', (0, 176, -73), BB)
+    g.ring(BB,Y,16.6,15,57,'ink',48)
     for s in (-1, 1):
-        g.ring(BB+Y*s*40, Y, 24, 12, 9, 'alloy', 40, 1)
+        g.ring(BB+Y*s*32,Y,20,15,9,'dark',48,.5)
+        g.ring(BB+Y*s*40, Y, 24, 12, 9, 'alloy', 64, 1)
+        g.ring(BB+Y*s*44.6,Y,21.8,19.4,1.2,'dark',64)
         g.ring(BB+Y*s*45, Y, 19, 12, 2.5, 'black')
         for i in range(16):
             g.rod(BB+Y*s*37+radial(i*tau/16)*24, BB+Y*s*43+radial(i*tau/16)*24, 1.4, 'dark', 6)
@@ -449,13 +492,16 @@ def build(cat, option=BUILDS['frameset'][0], *, study=False):
     g.finish()
     g = part(cat, 'thru-axle', (0, -242, -75), REAR, direction=(-.45, -1, .22))
     for p, w in [(REAR, 79), (FRONT, 61)]:
-        g.rod(p-Y*w, p+Y*w, 5.7, 'alloy', 24)
-        g.bolt(p-Y*w, Y, 9, 'dark', -1)
+        g.ring(p,Y,5.9,3.8,w*2,'alloy',36)
+        g.ring(p-Y*(w+1),Y,9.5,5.6,1.4,'alloy',32)
+        g.bolt(p-Y*(w+2), Y, 9, 'dark', -1)
         g.tube(thread(p+Y*(w-11), Y, 5.85, 10, 7, 16), .45, 'steel', 5)
     g.finish()
     p = REAR-Y*80
     g = part(cat, 'hanger', (-134, -79, 0), p)
     g.ring(p, Y, 15, 6, 5, 'dark')
+    g.ring(p-Y*2.4,Y,12,8.8,1.4,'ink',40)
     g.tube([p-Z*9, p-X*3-Z*23, p-X*12-Z*32], (4, 9), 'dark')
     g.ring(p-X*14-Z*34, Y, 10, 5, 8, 'alloy')
+    g.tube(thread(p-X*14-Z*34-Y*3.5,Y,5.1,7,7),.27,'dark',6)
     g.finish()

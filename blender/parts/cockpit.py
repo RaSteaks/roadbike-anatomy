@@ -1,4 +1,4 @@
-from math import pi, tau, sin, cos
+from math import pi, tau, sin, cos, tan, radians
 from config import STEM, BARS, BAR
 from lib.geom import X, Y, Z, Vector, curve, fuse, Shape
 from lib.hierarchy import part
@@ -60,11 +60,18 @@ def build(cat):
 
 def computer(cat,anchor):
     g = part(cat,'computer-mount',(207,0,92),BARS+X*120)
-    g.tube([anchor,BARS+X*42-Z*29,BARS+X*114-Z*16],(10,5),'ink',16)
+    g.tube(curve([anchor,BARS+X*30-Z*25,BARS+X*66-Z*25,BARS+X*114-Z*16]),
+           (10,5),'ink',24,Y)
     p = BARS+X*116
-    g.ring(p-Z*12,Z,22,9,9,'dark',48)
+    g.ring(p-Z*14,Z,20,11,6,'dark',48)
+    for s in (-1,1):
+        g.ring(p-Z*11,Z,16,12,4,'ink',16,.45,1.04,s*pi/2-.52)
+        g.bolt(p+Y*s*16-Z*17,Z,2.35,'steel',-1)
+        for x in (-20,2):
+            g.block(p+X*x+Y*s*27.5,(12,3,5),'rubber',1.2)
     g.block(p,(91,55,19),'black',8)
-    g.block(p+Z*9,(78,46,3),'screen',1)
+    g.block(p+Z*9,(83,49,2),'ink',.8)
+    g.block(p+Z*9.9,(76,44,1.5),'screen',.6)
     for i in range(3):
         g.block(p+X*(22-i*22)+Z*11,(1,44,1),'ink',.3)
     for i in range(8):
@@ -108,12 +115,16 @@ def road_bar(cat, option, *, study=False):
     chord, thickness = {'one-bar':(27,6),'hb04':(16,11),'ab02':(20,8),
                         'ab03':(20,8),'black-integrated':(17,12),'black-road':(15,13)}[key]
     reach, drop = option.get('reach',80), option.get('drop',125)
-    flare = 6 if split or key=='black-integrated' else 14.5
+    flare = 6 if split or key=='black-integrated' else 15
     for s in (-1,1):
         axis = Y*s
         p = BARS+axis*BAR/2
         stations = [(0,-24,-27),(49,-21,-14),(108,-7,1),(161,-2,2),(186,4,1),(200,21,0)] if one else [
             (30 if split else 0,0,0),(60,-1,0),(121,-4,0),(162,-6,0),(186,-1,0),(200,17,0)]
+        if key in ('ab02','ab03'):
+            # The 40 mm wing sweeps back 3° before the wrist relief.
+            stations = [(y,-tan(radians(3))*y,0) for y in (0,60,121,162)]
+            stations.extend([(185,-3,0),(200,17,0)])
         path = curve([BARS+y*axis+X*x+Z*z for y,x,z in stations],7)
         radii = curve([(15.9,15.9,0) if split else (thickness+2,chord+4,0),
                        (thickness,chord,0),(thickness,chord,0),(thickness+.8,chord-1,0),
@@ -127,7 +138,7 @@ def road_bar(cat, option, *, study=False):
                       p+X*(nose-9)-Z*76+axis*(flare*.32),
                       p+X*51-Z*(drop-13)+axis*(flare*.74),
                       p+X*16-Z*(drop-1)+axis*flare,p-X*44-Z*drop+axis*flare],10)
-        bar.tube(bend[15:],11.8,'carbon',28)
+        bar.tube(bend[12:],11.8,'carbon',28)
         wrap.tube(bend,13.75,'rubber',28)
         # Helical tape overlap, with a rounded finishing band at the shoulder.
         length = 0
@@ -143,9 +154,12 @@ def road_bar(cat, option, *, study=False):
                 a = tau*(length+distance)/18
                 seam.append(point+along*distance+(up*sin(a)+side*cos(a))*13.69)
         wrap.tube(seam,.36,'carbon',6)
-        wrap.rod(bend[0]-axis*8,bend[0]+axis*3,14.6,'ink',32)
+        start = (bend[1]-bend[0]).normalized()
+        wrap.ring(bend[0],start,14.65,12,9,'ink',32,.7)
+        wrap.ring(bend[0]+start*3,start,14.8,14,.9,'dark',32,.2)
         plug.ring(bend[-1],X,14.2,3,6,'black',40,1)
         plug.ring(bend[-1]-X*3,X,11,9.9,1,'alloy',36)
+        plug.ring(bend[-1]-X*3,X,9.95,3,1.6,'ink',36,.4)
         plug.bolt(bend[-1]-X*3,X,3,'steel',-1)
     if split:
         bar.finish()

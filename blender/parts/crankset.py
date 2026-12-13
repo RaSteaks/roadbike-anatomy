@@ -4,7 +4,7 @@ from math import atan2, copysign, cos, pi, radians, sin, tau
 import bpy
 
 from config import ARM
-from lib.geom import Y, radial
+from lib.geom import Y, radial, thread
 from lib.materials import FINISH
 
 FINISH.update({
@@ -124,6 +124,7 @@ def crank(g, p, side, arm, option):
             (radius-.65,4.8),(radius,1.8),(radius,-3),(radius-.65,-5.9))])
     finished_loft(g,rows,('crank-dark-cut','crank-dark-cut',flank,finish,finish,flank,
                           'crank-black',flank,finish),loop=True)
+    g.tube(thread(pedal-outward*5.4,Y,6.78,side*10.8,9,24),.24,'crank-dark-cut',6)
     if option['brand'] != 'Shimano':
         alloy = 'crank-green' if option['brand']=='Campagnolo' else 'crank-cut'
         g.ring(pedal+outward*6.22,Y,9.55,6.8,.7,alloy,36,.18)

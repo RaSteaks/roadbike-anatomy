@@ -212,18 +212,19 @@ def locking(g, outer, back, driver, name):
         g.lathe(outer,Y,[(0,11.55),(0,14.3),(1.5,14.4),(6,14.15),(depth-13,15),
                         (depth-5.3,17),(depth-4,18.4),(depth-2.3,18.1),
                         (depth-2.3,16.8),(depth-6,16.4),(depth-12,14),
-                        (5.5,12.25),(0,11.55)],'dark',64)
+                        (5.5,12.25)],'dark',64)
         g.tube(thread(back-Y*8,Y,16.9,4.3,4,32),.39,'alloy',7)
         tool_outer, tool_inner = 13.65, 11.55
     else:
         neck = 11.0 if name == 'chorus' else 6.4
         flange = 16.2 if name == 'record' else 19.5
         g.lathe(outer,Y,[(-.95,11.6),(-.95,flange-.8),(.25,flange),(1.65,flange),
-                        (2.15,14.8),(neck,14.8),(neck,12.3),(.4,11.6),(-.95,11.6)],
+                        (2.15,14.8),(neck,14.8),(neck,12.3),(.4,11.6)],
                 'dark',64)
         g.tube(thread(outer+Y*2.4,Y,14.75,neck-2.5,8 if name == 'chorus' else 4,32),.38,'steel',7)
         g.ring(outer+Y*1.9,Y,flange-.5,14.8,.6,'alloy',56,.1)
-        tool_outer, tool_inner = 12.9, 11.4
+        tool_outer, tool_inner = 12.9, 10.5
+        g.ring(outer-Y*.96,Y,flange-1.8,flange-2.4,.3,'alloy',72,.08)
     for j in range(12):
         g.ring(outer+Y*1.1,Y,tool_outer,tool_inner,4,'alloy',5,.12,.17,j*tau/12)
 

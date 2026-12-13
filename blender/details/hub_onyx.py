@@ -34,6 +34,10 @@ def build():
     g = Shape(cage)
     for x in (-5.7,5.7):
         g.ring(X*x,X,17.3,15.7,.88,'alloy',88)
+    # Tie the two cage cheeks together in the gaps between moving sprags.
+    for i in range(18):
+        seat = radial((i+.5)*tau/18,X)*16.5
+        g.rod(seat-X*5.8,seat+X*5.8,.58,'alloy',12)
     g.finish()
     for i in range(18):
         a = tau*i/18

@@ -40,7 +40,7 @@ def frame_tab(parent, shell):
                 cast(g,[foot+Y*4.6,foot+Y*8-X*2,foot+Y*10-X*10,heel],
                      [(3.5,2),(4.8,2.1),(5.2,2.4),(5.4,3.5)],'fd-forged',Z)
                 g.rod(surface-normal,surface+normal*3.5,4.6,'fd-forged',20)
-                g.bolt(surface+normal*3.5,Y,3.1,'fd-satin',-1)
+                g.bolt(surface+normal*3.5,normal,3.1,'fd-satin')
                 break
     slot = ((-2.7,2.75),(-2.7,5.8),(-2,6.45),(2,6.45),(2.7,5.8),(2.7,2.75))
     rows = []
@@ -312,6 +312,7 @@ def di2_case(g,p,base,option):
     port = front_connector(p,option)
     cast(g,[q+X*(-10)+Y*4,port-X*2,port+X*2],[(3,4),(3.5,4.6),(3,4)],'dark',Z)
     g.ring(port,X,3.3,1.55,3.4,'black',20)
+    g.ring(port+X*2,X,3.45,1.6,1.1,'fd-enamel',24,.25)
     stop = q+Vector((a*.78,-3,-10))
     g.ring(stop,Y,3.6,2.3,3.8,'fd-forged',24)
     g.bolt(stop-Y*1.8,Y,2.55,'fd-satin',-1)

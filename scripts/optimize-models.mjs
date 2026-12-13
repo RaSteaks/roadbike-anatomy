@@ -1,8 +1,8 @@
 import { readdir } from 'node:fs/promises'
 import { NodeIO } from '@gltf-transform/core'
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions'
-import { dedup, meshopt, prune } from '@gltf-transform/functions'
-import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer'
+import { dedup, meshopt, prune, simplify } from '@gltf-transform/functions'
+import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer'
 import { readModel } from './glb.mjs'
 
 await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready])
@@ -20,6 +20,13 @@ for (const name of names) {
   if (before.json.extensionsUsed?.includes('EXT_meshopt_compression')) continue
   const path = 'public/models/' + name + '.glb'
   const doc = await io.read(path)
+  // Only the overview bundles both braking systems and every hub shell.
+  // Keep material seams locked and leave all L3 and replacement meshes intact.
+  if (name === 'bike') {
+    await doc.transform(
+      simplify({ simplifier: MeshoptSimplifier, ratio: 0.48, error: 0.0002, lockBorder: true }),
+    )
+  }
   // Default cleanup prunes the CAM_* empties used to frame selections.
   await doc.transform(
     dedup(),

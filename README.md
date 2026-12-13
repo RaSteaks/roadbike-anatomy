@@ -1,6 +1,19 @@
 # 公路车解剖图鉴
 
-中文的交互式公路车结构手册，使用 Blender 3.6.10、Three.js、GSAP、TypeScript 和 Vite。建议用 Node 22 与 npm 10。
+中文的交互式公路车结构手册，使用 Blender 3.6.10、Three.js、GSAP、TypeScript 和 Vite。建议使用 Node 22.12 或更高的 22.x 版本与 npm 10。
+
+## 直接启动网页服务
+
+```sh
+npm ci --omit=dev
+npm start
+```
+
+访问 [http://127.0.0.1:8080/](http://127.0.0.1:8080/)。启动时 Vite 在内存中编译一次，服务直接从 `public/` 读取 GLB 和 PNG，不读写 `dist/`，无需 Blender。可通过环境变量 `HOST` 和 `PORT` 覆盖监听地址和端口。手动更新代码后重启服务。
+
+阿里云 Linux 的开机自启、Nginx 反向代理及更新步骤见 [服务器部署](deploy/README.md)。
+
+## 本地开发
 
 ```sh
 npm ci
@@ -40,15 +53,18 @@ npm run models:optimize
 npm run validate
 npm run build
 
-# 验证全部车架的刹车座接触、卡钳和轮胎的间隙
+# 检查车架开孔、制动避让、气嘴与辐条、手变与把带、坐垫网格
 bash scripts/blender.sh --gpu-backend opengl -b --factory-startup --python-exit-code 1 -P blender/check_assembly.py
 
-# 初次运行测试且尚未安装 Playwright Firefox 时执行下一行
+# 独立检查 HTTP 服务、缓存与资源访问范围
+npm run test:server
+
+# 完整测试包含服务检查，初次运行且尚未安装 Playwright Firefox 时执行下一行
 npx playwright install firefox
 npm test
 ```
 
-`npm run validate` 检查资料、GLB 节点与真实动画采样。测试使用隔离的无头 Firefox，自动开关本机临时 Vite 服务。截图、日志和报告保存在本地 `qa/` 目录，Git 忽略整个目录。按选件查找的实物图、规格与建模限制见 [装配参考](docs/REFERENCES.md)，原图鉴资料见 [参考资料](content/SOURCES.md)，验收及后续事项见 [进度记录](docs/PROGRESS.md)。
+`npm run validate` 检查资料、GLB 节点与真实动画采样。测试使用隔离的无头 Firefox，自动开关本机临时 Vite 服务。截图、日志和报告保存在本地 `qa/` 目录，Git 忽略整个目录。按选件查找的实物图、规格与建模限制见 [装配参考](docs/REFERENCES.md)，各资源面数和动画见 [模型清单](docs/MODELS.md)，原图鉴资料见 [参考资料](content/SOURCES.md)，验收及后续事项见 [进度记录](docs/PROGRESS.md)。
 
 ## 数据与交付边界
 

@@ -10,7 +10,8 @@ from details.shifter import controls, hood, lever
 
 RING_OFFSETS = (50, 42)
 GUIDE = REAR + Vector((13, -46, -64))
-SHIFTER_PIVOT = BARS+X*102
+# Keep the clamp on the forward shoulder and the paddle clear of the drops.
+SHIFTER_PIVOT = BARS+X*145-Z*14
 
 
 def cassette_layout(option):
@@ -35,7 +36,11 @@ def cassette(g, p, teeth, driver='HG', phase=0):
             a = i*tau/spokes
             g.tube([p+radial(a)*15, p+radial(a+sweep*.7)*(r-13), p+radial(a+sweep)*(r-8)],
                    [(1.6,3.6),(1.4,2.8),(1.05,3.3)],finish,10)
-    g.ring(p, Y, min(17.6,r-4), 12.5, 2.7, 'dark', 28, .21)
+    g.ring(p, Y, min(17.6,r-4), 12.5, 2.7, 'dark', 40, .21)
+    if r > 35:
+        for i in range(spokes):
+            q = p+radial(tau*i/spokes+sweep)*(r-7.4)
+            g.ring(q,Y,2.4,1.1,2.45,'alloy',16,.22)
 
 
 def chain_path(wheels):
@@ -111,7 +116,8 @@ def build(cat, option=BUILDS['groupset'][0]):
     points, phases = chain_path(wheels)
 
     g = part(cat, 'crankset', (0, -362, -38), BB)
-    g.rod(BB-Y*60, BB+Y*60, spindle_radius(option), 'alloy', 28)
+    axle = spindle_radius(option)
+    g.ring(BB,Y,axle,axle-3,120,'alloy',48)
     for side in (-1,1):
         crank(g, BB+Y*side*53, side, -ARM*side, option)
     # The passive spider leaves with the crankset. Its instrumented
@@ -164,8 +170,8 @@ def build(cat, option=BUILDS['groupset'][0]):
         side = 2.45 if outside else 1.56
         for s in (-1,1):
             chain_plate(g,p+Y*s*side,q+Y*s*side,flattop and outside,outside)
-        g.rod(p-Y*3.05,p+Y*3.05,1.52,'steel',12)
-        g.rod(p-Y*1.3,p+Y*1.3,3.62,'dark',12)
+        g.ring(p,Y,1.57,.67,6.1,'steel',12,.12)
+        g.ring(p,Y,3.62,1.66,2.3,'dark',16,.18)
     g.finish()
 
     g = part(cat, 'front-derailleur', (123,-160,130), BB+Vector((-30,-48,123)),
@@ -183,7 +189,7 @@ def build(cat, option=BUILDS['groupset'][0]):
     pulley(g,tension,pulleys[1],option,phases[1])
     g.finish()
 
-    g = part(cat, 'shifter', (224,-45,64), BARS-Y*200+X*66)
+    g = part(cat, 'shifter', (224,-45,64), SHIFTER_PIVOT-Y*BAR/2-X*21)
     for side in (-1,1):
         p = SHIFTER_PIVOT+Y*side*BAR/2
         hood(g,p,option,side)
@@ -214,10 +220,14 @@ def battery_pack(g, option, front, upper):
         plug = p-SEAT*9
         g.rod(p,p+SEAT*133,8,'black',24)
         g.rod(p+SEAT*133,p+SEAT*144,7,'alloy',24)
-        g.rod(plug,p,6.8,'dark',20)
+        g.rod(plug+SEAT*3,p,6.8,'dark',28)
+        g.ring(p+SEAT,SEAT,8.25,7.5,1.5,'dark',32)
+        # Two derailleur leads and the spare socket share the three-port end cap.
+        for point in (plug-Y*2.7,plug+Y*2.7,plug+Y.cross(SEAT)*4.5):
+            g.ring(point+SEAT,SEAT,2.45,1.28,5,'black',24)
         leads = Shape(g.parent,'internal-di2')
         for side,end in ((-1,front_connector(front,option)),(1,rear_connector(upper,option))):
-            p = plug+Y*side*2
+            p = plug+Y*side*2.7
             if side == -1:
                 port = BB+SEAT*150
                 route = [p,BB+SEAT*176,port]

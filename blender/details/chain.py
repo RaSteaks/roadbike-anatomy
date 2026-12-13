@@ -7,8 +7,13 @@ def plate(g,p,mat,quick=False):
     for i in range(2):
         q=p+X*12.7*i
         g.ring(q,Y,4.18,1.88,.86,mat,36,.14)
-        if quick and i==1:
-            g.ring(q-X,Y,2.64,2.15,.96,'alloy',24)
+        if quick and (i==1)==(p.y<0):
+            # The two keyhole ends face in opposite directions.
+            along = X if i==0 else -X
+            g.ring(q+along*2,Y,2.85,2.15,.96,'alloy',28)
+            for sign in (-1,1):
+                start = q+Z*sign*2.1
+                g.rod(start,start+along*2,.42,'alloy',10)
     g.tube([p+X*d for d in [2.4,4.5,6.35,8.2,10.3]],
            [(.41,3.4),(.43,2.9),(.43,2.68),(.43,2.9),(.41,3.4)],mat,12)
 
@@ -32,7 +37,8 @@ def build():
     g.finish()
     g=part(root,'chain-roller',(0,6,0))
     for j in range(-2,2):
-        g.ring(X*12.7*j,Y,3.78,2.45,2.31,'gold',36,.22)
+        g.lathe(X*12.7*j,Y,[(-1.15,2.45),(-1.15,3.52),(-.94,3.78),
+                          (.94,3.78),(1.15,3.52),(1.15,2.45)],'gold',40)
     g.finish()
     g=part(root,'chain-link',(0,-22,0),X*19)
     for s in (-1,1):

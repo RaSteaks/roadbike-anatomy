@@ -16,18 +16,26 @@ def build(cat, detail=False):
     for s in ([-1] if detail else [-1,1]):
         p = O if detail else BB-ARM*s+Y*s*125
         g = Shape(pieces['pedal-body'])
-        g.rod(p-Y*31,p+Y*31,10,'carbon',28)
+        g.ring(p,Y,10,8,62,'carbon',40,.65)
         for k in (-1,1):
-            g.tube([p+Vector((-40,k*17,2)),p+Y*29*k,p+Vector((17,k*27,4)),p+Vector((42,k*11,6))],
-                   [(6,9),(7,10),(6,7),(6,6)],'ink',16)
-            g.block(p+Y*19*k+Z*10,(29,14,2),'steel',.8)
+            path = curve([p+Vector((x,k*y,z)) for x,y,z in
+                          [(-38,17,2),(-25,24,2),(0,29,1),(17,27,4),(38,13,6)]])
+            sizes = curve([(6,8,0),(7,8,0),(7,9,0),(6,6,0),(5,5,0)])
+            g.tube(path,[(r.x,r.y) for r in sizes],'ink',20,Y)
+            g.block(p+Y*20*k+Z*9.8,(30,16,2),'steel',.85)
+            for x in (-11,11):
+                g.rod(p+X*x+Y*k*20+Z*10.6,p+X*x+Y*k*20+Z*11,1.55,'dark',16)
         g.block(p+X*40+Z*6,(14,32,10),'carbon',4)
         g.block(p-X*29+Z*3,(13,45,10),'dark',4)
         g.finish()
         g = Shape(pieces['pedal-spindle'])
-        g.rod(p-Y*s*61,p+Y*s*28,5.1,'steel',24)
+        g.rod(p-Y*s*66,p+Y*s*28,5.1,'steel',32)
+        g.ring(p-Y*s*59.5,Y,6.25,5,13,'alloy',28)
+        g.ring(p-Y*s*53,Y,8.6,5,2,'dark',32)
+        g.ring(p+Y*s*31,Y,10,5,2.8,'ink',32,.65)
         g.ring(p-Y*s*38,Y,9,4,11,'alloy',12)
-        g.tube(thread(p-Y*s*61,Y,6.4,s*13,10,16),.64,'steel',6)
+        # Opposite pedal threads have opposite handedness.
+        g.tube(thread(p-Y*s*66,Y,6.28,s*12,10,20),.47,'steel',7)
         for d in (-23,20):
             g.ring(p+Y*d,Y,9.7,8,7,'alloy',24)
             for i in range(12):
@@ -37,6 +45,9 @@ def build(cat, detail=False):
         g.ring(p-Y*s*46,Y,13.7,7,8,'ink',32)
         g.ring(p-Y*s*48,Y,14,13,1,'red',32)
         g.ring(p-Y*s*41,Y,12,6,3,'alloy',24)
+        for a in (-.2,.2):
+            q=p-Y*s*46+radial(a)*13.5
+            g.rod(q,q+radial(a)*.65,1.25,'gold',14)
         g.rod(p-Y*s*46+Z*13,p-Y*s*46+Z*14,1.25,'yellow',10)
         g.finish()
         hook=pieces['pedal-retention']
@@ -48,22 +59,34 @@ def build(cat, detail=False):
         g.finish()
         pivot=empty('HINGE_clip',hook,p-X*36) if detail else hook
         g=Shape(pivot)
-        g.block(p-X*39+Z*10,(10,35,21),'ink',4)
-        g.block(p-X*33+Z*20,(17,34,5),'carbon',2)
-        g.bolt(p-X*43+Z*11,X,4,'steel',-1)
+        g.tube([p-X*36,p-X*40+Z*9,p-X*38+Z*16,p-X*32+Z*20],
+               [(19,5),(18,6),(17,5),(16,3)],'ink',28,Y)
+        g.block(p-X*31+Z*20,(14,32,4.8),'carbon',2)
+        g.ring(p-X*44+Z*10,X,6.1,3.7,4,'dark',28)
+        g.bolt(p-X*46+Z*10,X,4,'steel',-1)
+        g.block(p-X*45+Z*10+Y*10,(1.8,3,9),'alloy',.5)
+        g.block(p-X*46+Z*11+Y*10,(1,3,2),'red',.35)
         g.finish()
         base=empty('HINGE_cleat',pieces['cleat'],p+X*32+Z*13) if detail else pieces['cleat']
         g=Shape(base)
-        for k in [-1,1]:
-            g.tube([p+Vector((33,0,14)),p+Vector((12,k*16,15)),p+Vector((-23,k*25,15)),p+Vector((-31,k*11,15))],
-                   (9,3),'dark',16)
-            g.block(p-X*18+Y*k*26+Z*17,(17,10,4),'yellow',1.6)
-        g.block(p-X*26+Z*14,(13,37,5),'carbon',2)
-        g.block(p+X*32+Z*14,(10,19,4),'yellow',1.6)
+        # Three elongated windows with sliding washers. Fastener heads
+        # face the pedal, leaving the flat back against the shoe sole.
+        for k in (-1,1):
+            g.tube([p+Vector((x,k*y,15)) for x,y in
+                    [(30,8),(12,12),(0,22),(-21,29),(-29,19)]],
+                   (4,3),'dark',16,Z)
+            g.block(p-X*18+Y*k*30+Z*13,(17,7,7),'yellow',1.6)
+        g.block(p-X*26+Z*14,(10,39,5),'carbon',2)
+        g.block(p+X*32+Z*14,(9,21,5),'yellow',1.6)
+        g.block(p-X*5+Z*15,(33,15,6),'ink',2)
+        g.block(p+X*3+Z*15,(7,38,6),'ink',2)
         for x,y in [(19,0),(-12,-16),(-12,16)]:
-            q=p+Vector((x,y,16))
-            g.block(q,(18,12,5),'alloy',2)
-            g.bolt(q+Z*2,Z,4)
+            q=p+Vector((x,y,15))
+            for k in (-1,1):
+                g.block(q+Y*k*8,(24,4,6),'ink',1.35)
+                g.block(q+X*k*10,(4,14,6),'ink',1.35)
+            g.block(q,(14,11,2),'alloy',.9)
+            g.bolt(q-Z*1.9,Z,4.25,'steel',-1)
         g.finish()
         # A single right shoe keeps the camera on the cleat instead of the
         # midpoint between the two pedals. The overview omits rider equipment.
@@ -106,6 +129,11 @@ def shoe(g,p):
     g.loft(lining,'leather',closed=False)
     g.tube([row[0] for row in lining]+[row[-1] for row in reversed(lining[:-1])],2.4,'rubber',9)
     g.loft(sole,'carbon')
+    # The underside has three threaded shoe inserts and a forefoot vent.
+    for x,y in [(19,0),(-12,-16),(-12,16)]:
+        g.ring(p+Vector((x,y,20)),Z,5.5,2.35,4,'alloy',24)
+    for y in (-8,-4,0,4,8):
+        g.block(p+X*55+Y*y+Z*22,(14,2.4,2),'black',.75)
     g.block(p-X*158+Z*29,(39,40,7),'rubber',3)
     for sign in (-1,1):
         # Reinforced heel cup, quarter seams and toe ventilation.

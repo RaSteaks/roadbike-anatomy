@@ -14,7 +14,12 @@ def radial(a, axis=Y):
         return X*cos(a) + Z*sin(a)
     if axis == X:
         return Y*cos(a) + Z*sin(a)
-    return X*cos(a) + Y*sin(a)
+    if axis == Z:
+        return X*cos(a) + Y*sin(a)
+    # Tilted sockets and end plugs need a circular section normal to the
+    # shaft. Preserve the clocking above for the animated principal axes.
+    u = (Y if abs(axis.y) < .9 else X).cross(axis).normalized()
+    return u*cos(a) + axis.cross(u)*sin(a)
 
 
 def arc(p, r, a, b, count=20, axis=Y):
@@ -100,8 +105,17 @@ class Shape:
 
     def ball(self, p, r, mat, n=12):
         steps = max(5, n//2)
-        self.tube([Vector(p)+Z*r*sin(pi*(i/steps-.5)) for i in range(steps+1)],
-                  [max(.003, r*cos(pi*(i/steps-.5))) for i in range(steps+1)], mat, n)
+        start = len(self.verts)
+        angles = [pi*(i/steps-.5) for i in range(1,steps)]
+        self.loft([[p+Z*(r*sin(a))+radial(tau*j/n,Z)*(r*cos(a)) for j in range(n)]
+                   for a in angles], mat, caps=False)
+        # A single vertex per pole avoids collapsing tiny cap rings when
+        # the complete assembly is quantized for glTF.
+        for sign, row in ((-1,start), (1,start+n*(steps-2))):
+            pole = len(self.verts)
+            self.verts.append(p+Z*(sign*r))
+            self.faces.extend((pole,row+j,row+(j+1)%n) for j in range(n))
+            self.indices.extend([self.keys.index(mat)]*n)
 
     def block(self, p, size, mat, b=1, axis=Z):
         w, h, d = (s/2 for s in size)
@@ -116,8 +130,19 @@ class Shape:
 
     def bolt(self, p, axis, r=3, mat='steel', sign=1):
         p = Vector(p)
-        self.ring(p, axis, r, .47*r, .55*r, mat, 16)
-        self.rod(p, p+axis*sign*.27*r, .5*r, 'black', 6)
+        out = axis*sign
+        # Match the circular head to six straight socket walls. Keep the
+        # recess below the bevel even on the reverse side of a mirrored part.
+        rows = []
+        for i in range(24):
+            a = tau*i/24
+            ray = radial(a,axis)*r
+            corner = .43/cos((i%4-2)*pi/12)
+            rows.append([p+ray*w+out*(r*h) for w,h in (
+                (corner,-.27),(.93,-.27),(1,-.2),(1,.17),(.90,.28),
+                (corner+.055,.28),(corner,.22))])
+        self.loft(rows,mat,loop=True)
+        self.rod(p-out*r*.27,p-out*r*.09,.51*r,'black',6)
 
     def gear(self, p, teeth, radius, hole, width, mat='steel', axis=Y, phase=0, inward=False):
         d = width/2
@@ -132,7 +157,7 @@ class Shape:
                              ((hole,-d), (edge-.4,-d), (edge,-d*.5), (edge,d*.5), (edge-.4,d), (hole,d))])
         self.loft(rows, mat, loop=True)
 
-    def finish(self, name=None):
+    def finish(self, name=None, *, collapse_edges=False):
         if not self.verts:
             return
         mesh = bpy.data.meshes.new(name or self.name)
@@ -143,6 +168,10 @@ class Shape:
         mesh.polygons.foreach_set('material_index', self.indices)
         bm = bmesh.new()
         bm.from_mesh(mesh)
+        if collapse_edges:
+            # A rounded section can taper to a point, e.g. at the end of
+            # a saddle cutout. Collapse only connected zero-length edges.
+            bmesh.ops.dissolve_degenerate(bm, edges=list(bm.edges), dist=1e-8)
         bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
         bm.to_mesh(mesh)
         bm.free()
