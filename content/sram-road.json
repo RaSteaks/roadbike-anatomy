@@ -1,0 +1,27 @@
+[
+  {
+    "series": "RED",
+    "generation": "AXS E1",
+    "charts": [{"label":"2×12 电子","page":"red-axs","build":"red"}]
+  },
+  {
+    "series": "Force",
+    "generation": "AXS E1",
+    "charts": [{"label":"2×12 电子","page":"force-axs"}]
+  },
+  {
+    "series": "Rival",
+    "generation": "AXS E1",
+    "charts": [{"label":"2×12 电子","page":"rival-axs"}]
+  },
+  {
+    "series": "Force",
+    "generation": "AXS D2",
+    "charts": [{"label":"2×12 电子","page":"force-axs-d2","build":"force"}]
+  },
+  {
+    "series": "Rival",
+    "generation": "22",
+    "charts": [{"label":"2×11 机械","page":"sram-rival","build":"rival"}]
+  }
+]

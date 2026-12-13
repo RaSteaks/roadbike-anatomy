@@ -1,0 +1,46 @@
+[
+  {
+    "series": "Super Record",
+    "generation": "13",
+    "charts": [
+      {"label":"2×13 公路","page":"super-record-13/"},
+      {"label":"2×13 All Road","page":"super-record-2x13-all-road/"},
+      {"label":"1×13 公路","page":"super-record-1x13/"}
+    ]
+  },
+  {
+    "series": "Record",
+    "generation": "13",
+    "charts": [
+      {"label":"2×13 公路","page":"record-13/"},
+      {"label":"2×13 All Road","page":"record-2x13-all-road/"},
+      {"label":"1×13 公路","page":"record-1x13/"}
+    ]
+  },
+  {
+    "series": "Super Record",
+    "generation": "S Wireless",
+    "charts": [{"label":"2×12 电子","page":"super-record-s-wireless/"}]
+  },
+  {
+    "series": "Super Record",
+    "generation": "12s",
+    "charts": [
+      {"label":"2×12 机械 · 液压碟刹","page":"super-record-disc-brake/"},
+      {"label":"2×12 机械 · 圈刹","page":"super-record-rim-brake/"}
+    ]
+  },
+  {
+    "series": "Chorus",
+    "generation": "12s",
+    "charts": [
+      {"label":"2×12 机械 · 液压碟刹","page":"chorus-disc-brake/","build":"chorus","brake":"disc"},
+      {"label":"2×12 机械 · 圈刹","page":"chorus-rim-brake/","build":"chorus","brake":"rim"}
+    ]
+  },
+  {
+    "series": "Super Record",
+    "generation": "Wireless 12s",
+    "charts": [{"label":"2×12 配置表 PDF","page":"https://media.campagnolo.com/seecommerce/original/C-CL-SUPER-RECORD-S-WRL-DB-12S-GC1","build":"record"}]
+  }
+]

@@ -1,0 +1,55 @@
+# 收录网页、建模与验证所需的源码和资源。工作场景、qa/ 和 dist/ 留在本地。
+*
+
+# 仓库元数据与使用说明
+!/.gitignore
+!/.gitattributes
+!/LICENSE
+!/README.md
+
+# 网页入口、依赖与构建配置
+!/index.html
+!/package.json
+!/package-lock.json
+!/tsconfig.json
+!/vite.config.ts
+
+# Git 需要先放行父目录，才能收录其下的源码和资源。
+!/src/
+!/src/**/
+!/src/**/*.ts
+!/src/**/*.css
+!/content/
+!/content/*.json
+!/content/SOURCES.md
+
+# npm 脚本、Blender Python 模块和 README 引用的资料
+!/scripts/
+!/scripts/*.mjs
+!/scripts/blender.sh
+!/blender/
+!/blender/**/
+!/blender/**/*.py
+!/docs/
+!/docs/REFERENCES.md
+!/docs/MODELS.md
+!/docs/PROGRESS.md
+
+# 网页直接加载的模型、静态预览与选件缩略图
+!/public/
+!/public/**/
+!/public/models/**/*.glb
+!/public/previews/**/*.png
+
+# 即使位于上述目录内，也排除依赖、缓存、本地配置和测试文件。
+node_modules/
+.vite/
+.cache/
+.env*
+*.local.*
+._*
+__tests__/
+tests/
+test/
+*.test.*
+*.spec.*

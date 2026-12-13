@@ -1,0 +1,503 @@
+import { build, choose, saveBuild } from './state/build'
+import { gsap } from 'gsap'
+import { hubFreehubs, state, notify, reduced, select, subscribe } from './state/store'
+import { hubOwner, hubSystem } from './state/hubs'
+import { back, explode, setAnimator } from './state/navigate'
+import { readPreference, savePreference } from './state/storage'
+import { breadcrumb, infoPanel, mechanismPanel, results, tree } from './ui/panels'
+import { icon } from './ui/icons'
+import { showLibrary } from './ui/library'
+import { activateHubClip, handleHubButton, setHubPhase, updateHubPanel } from './ui/hub'
+import './styles/site.css'
+import './styles/hub.css'
+
+const el = <T extends HTMLElement = HTMLElement>(selector: string) =>
+  document.querySelector<T>(selector)!
+const tool = (id: string, label: string, name: string) =>
+  `<button id="${id}" class="tool" aria-label="${label}" title="${label}">${icon(name)}</button>`
+el('#app').innerHTML = `
+<header>
+  ${tool('menu', '打开目录', 'menu')}
+  <button class="brand" data-id=""><b>${icon('chain', 25)}</b>公路车解剖图鉴</button>
+  <nav id="path" aria-label="当前位置"></nav>
+  <div class="search">${icon('search', 17)}<input id="search" aria-label="搜索零件" placeholder="搜索零件、系列或文档" autocomplete="off"><kbd>/</kbd><div id="results" hidden></div></div>
+  ${tool('theme', '切换深浅色', 'moon')}
+</header>
+<aside id="directory"><div class="heading">结构目录${tool('close', '关闭目录', 'close')}</div><nav id="tree" aria-label="结构目录"></nav>
+<div class="hint">${icon('info', 16)}<span>点击部件让它跳出<br>再点一次拆开，点空白收回</span></div></aside>
+<button id="veil" aria-label="收起目录" hidden></button>
+<main>
+  <div id="drawing"><i class="contact"></i><i class="contact"></i><img id="poster" src="/previews/bike.png" alt="整车渲染预览"></div>
+  <div class="view-title"><span id="level">L0</span><b id="title">整车视图</b></div>
+  <div class="tools">${tool('labels', '显示部件标注', 'tag')}${tool('fit', '适应窗口', 'fit')}${tool('reset', '复位视角', 'reset')}${tool('wide', '收起两侧面板', 'panels')}</div>
+  <div id="mechanism"></div>
+  <div id="status" role="status">载入模型…</div>
+  <div class="zoom">${tool('plus', '放大', 'plus')}${tool('minus', '缩小', 'minus')}</div>
+  <div class="dock">
+    <div class="scrubber">
+      <button id="demo" aria-label="自动演示" title="开始拆解">${icon('play')}</button>
+      <label for="slider">爆炸程度</label>
+      <input id="slider" type="range" min="0" max="100" value="0" aria-label="爆炸程度">
+      <output for="slider">0%</output>
+    </div>
+    <div class="gestures">${icon('mouse', 15)} 点击跳出 <i></i> 再点拆开 <i></i> 点空白收回 <i></i> 拖动旋转</div>
+  </div>
+</main>
+<aside id="info"><button id="handle" aria-label="展开或收起部件信息"></button>
+<div class="heading">${icon('cube', 17)} 部件档案</div><article id="panel"></article></aside>
+<section id="library" aria-labelledby="library-title" hidden></section>`
+
+const slider = el<HTMLInputElement>('#slider')
+const demo = el('#demo')
+const search = el<HTMLInputElement>('#search')
+const list = el('#results')
+const directory = el('#directory')
+const treeNav = el('#tree')
+const library = el('#library')
+let expanded = new Set<string>()
+const info = el('#info')
+const panel = el('#panel')
+const mechanism = el('#mechanism')
+const mobile = matchMedia('(max-width: 900px)')
+const dark = matchMedia('(prefers-color-scheme: dark)')
+let tween: gsap.core.Tween | undefined
+
+function theme(mode: string) {
+  document.documentElement.dataset.theme = mode
+  el('#theme').innerHTML = icon(mode === 'dark' ? 'sun' : 'moon')
+}
+theme(readPreference('theme') ?? (dark.matches ? 'dark' : 'light'))
+dark.onchange = () => {
+  if (!readPreference('theme')) theme(dark.matches ? 'dark' : 'light')
+}
+el('#theme').onclick = () => {
+  const mode = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'
+  theme(mode)
+  savePreference('theme', mode)
+}
+
+function drawer(open: boolean) {
+  directory.classList.toggle('visible', open)
+  el('#veil').hidden = !open
+  if (open) el<HTMLButtonElement>('#tree button').focus()
+}
+el('#menu').onclick = () => drawer(true)
+el('#close').onclick = el('#veil').onclick = () => drawer(false)
+const handle = el('#handle')
+let startY = 0
+handle.onpointerdown = (e) => {
+  startY = e.clientY
+  handle.setPointerCapture(e.pointerId)
+}
+handle.onpointerup = (e) => {
+  const delta = e.clientY - startY
+  if (Math.abs(delta) > 8) info.classList.toggle('expanded', delta < 0)
+  else info.classList.toggle('expanded')
+}
+handle.onclick = (e) => {
+  if (!e.detail) info.classList.toggle('expanded')
+}
+
+function stop() {
+  tween?.kill()
+  tween = undefined
+  demo.innerHTML = icon('play')
+  demo.setAttribute('aria-label', state.amount > 0.99 ? '重新组装' : '自动演示')
+}
+function animate(value: number, auto = false, duration = auto ? 2.1 : 0.14) {
+  // A slider or play request takes precedence even before the model is ready.
+  state.reveal = 0
+  stop()
+  if (state.clip) {
+    state.clip = ''
+    state.hub.playing = false
+    notify('mechanism')
+  }
+  if (reduced.matches) {
+    state.amount = value
+    notify('scrub')
+    return
+  }
+  if (auto) {
+    demo.innerHTML = icon('pause')
+    demo.setAttribute('aria-label', '暂停演示')
+  }
+  tween = gsap.to(state, {
+    amount: value,
+    duration,
+    ease: auto ? 'power1.inOut' : 'power1.out',
+    onUpdate: () => notify('scrub'),
+    onComplete: stop,
+  })
+}
+// Opening or closing a part by clicking plays faster than the full demo.
+setAnimator((value) => animate(value, true, 0.9))
+slider.oninput = () => animate(slider.valueAsNumber / 100)
+demo.onclick = () => {
+  if (tween) {
+    stop()
+    return
+  }
+  animate(state.amount > 0.99 ? 0 : 1, true)
+}
+el('#labels').onclick = () => {
+  state.labels = !state.labels
+  notify('labels')
+}
+// The drawing can take the whole width; the choice is kept in this browser.
+function widen(on: boolean) {
+  document.body.classList.toggle('wide', on)
+  const button = el('#wide')
+  button.setAttribute('aria-pressed', String(on))
+  const label = on ? '展开两侧面板' : '收起两侧面板'
+  button.setAttribute('aria-label', label)
+  button.title = label
+}
+widen(readPreference('wide') === '1')
+el('#wide').onclick = () => {
+  const on = !document.body.classList.contains('wide')
+  widen(on)
+  savePreference('wide', on ? '1' : '0')
+}
+
+let editing = 'frameset'
+function showSection() {
+  for (const section of panel.querySelectorAll<HTMLElement>('[data-section]'))
+    section.classList.toggle('active', section.dataset.section === editing)
+  for (const button of panel.querySelectorAll<HTMLElement>('.kit-nav button'))
+    button.setAttribute('aria-pressed', String(button.dataset.config === editing))
+}
+
+function changeBuild(control: HTMLButtonElement | HTMLSelectElement) {
+  const field = control.dataset.build!
+  const next = choose(field, control.value)
+  if (next.groupset !== build.groupset || field === 'reset') {
+    state.freehub = hubFreehubs.find((type) => type === next.groupset.driver) ?? 'HG'
+  }
+  saveBuild(next)
+  notify('build')
+  const selector =
+    control instanceof HTMLButtonElement && control.value
+      ? `[data-build="${field}"][value="${control.value}"]`
+      : `[data-build="${field}"]`
+  panel.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true })
+}
+panel.onchange = (event) => {
+  const select = event.target
+  if (select instanceof HTMLSelectElement && select.dataset.build) changeBuild(select)
+}
+
+function updateSearch() {
+  list.innerHTML = results(search.value)
+  list.hidden = false
+}
+
+// Documents are not mesh nodes. Keep the current part, zoom and build in place.
+function navigation() {
+  el('#path').innerHTML = library.hidden
+    ? breadcrumb()
+    : `<button data-id="">整车</button>${icon('right', 12)}<span>文档与白皮书</span>`
+  treeNav.innerHTML = tree(expanded, !library.hidden)
+}
+
+function returnToBike() {
+  library.hidden = true
+  navigation()
+  if (mobile.matches) return el('#menu').focus()
+  if (getComputedStyle(directory).visibility === 'hidden') return el('#wide').focus()
+  // A collapsed branch omits its children. Keep it closed and focus the
+  // nearest visible ancestor, using the shared row for all hub designs.
+  for (const part of [...state.path].reverse()) {
+    const id = hubOwner(part.id) ? 'hub' : part.id
+    const entry = treeNav.querySelector<HTMLButtonElement>(`[data-id="${id}"]`)
+    if (entry) return entry.focus()
+  }
+  el('#tree .home').focus()
+}
+search.oninput = search.onfocus = updateSearch
+document.addEventListener('click', (event) => {
+  const target = event.target as Element
+  if (!target.closest('.search')) list.hidden = true
+  const button = target.closest('button')
+  if (!button) return
+  const data = button.dataset
+  if (data.library !== undefined) {
+    drawer(false)
+    search.value = ''
+    list.hidden = true
+    library.hidden = false
+    navigation()
+    showLibrary(library, data.library)
+    treeNav.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' })
+    return
+  }
+  if (data.return !== undefined) {
+    returnToBike()
+    return
+  }
+  if (data.explode !== undefined) {
+    explode()
+    return
+  }
+  if (data.branch) {
+    if (expanded.has(data.branch)) expanded.delete(data.branch)
+    else expanded.add(data.branch)
+    treeNav.innerHTML = tree(expanded, !library.hidden)
+    el<HTMLButtonElement>(`#tree [data-branch="${data.branch}"]`).focus({ preventScroll: true })
+    return
+  }
+  if (data.cog !== undefined) {
+    const index = Number(data.cog)
+    if (state.cog === index) select('cassette', true)
+    else select('cassette-sprockets', false, index)
+    mechanism.querySelector<HTMLButtonElement>(`[data-cog="${index}"]`)?.focus()
+    return
+  }
+  if (data.wheel === 'front' || data.wheel === 'rear') {
+    state.wheel = data.wheel
+    notify(state.detail ? 'build' : 'mechanism')
+    mechanism.querySelector<HTMLButtonElement>(`[data-wheel="${data.wheel}"]`)?.focus()
+    return
+  }
+  if (data.mount !== undefined) {
+    stop()
+    if (state.amount) {
+      state.amount = 0
+      state.mounted = true
+    } else state.mounted = !state.mounted
+    notify('mechanism')
+    mechanism.querySelector<HTMLButtonElement>('[data-mount]')?.focus()
+    return
+  }
+  if (data.build) {
+    changeBuild(button)
+    return
+  }
+  if (data.config) {
+    editing = data.config
+    if (state.selected) select('')
+    showSection()
+    if (mobile.matches) {
+      info.classList.add('expanded')
+      panel.scrollTop = 0
+    } else {
+      const section = panel.querySelector<HTMLElement>(`[data-section="${editing}"]`)!
+      section.scrollIntoView({ block: 'nearest' })
+      section.querySelector<HTMLElement>('select,button')?.focus({ preventScroll: true })
+    }
+    return
+  }
+  if (data.id !== undefined || data.enter) {
+    const id = data.enter ?? data.id ?? ''
+    // The selection listener replaces the tree, detaching the original button.
+    const inTree = target.closest('#tree')
+    select(id, Boolean(data.enter), undefined, hubSystem(data.system))
+    if (data.chart) {
+      // Search opens the chart for reference without changing the assembled bike.
+      const chart = panel.querySelector<HTMLAnchorElement>(`[data-chart="${data.chart}"] a`)!
+      chart.closest('details')!.open = true
+      // Reveal the result without changing the saved panel preference.
+      if (mobile.matches) info.classList.add('expanded')
+      else if (document.body.classList.contains('wide')) widen(false)
+      chart.focus({ preventScroll: true })
+      // During expansion the narrow column wraps the table into extra lines.
+      // Center the final row only if the visitor is still on this result.
+      const center = () => {
+        if (document.activeElement === chart) chart.scrollIntoView({ block: 'center' })
+      }
+      const resize = el('#app')
+        .getAnimations()
+        .find(
+          (motion) =>
+            motion instanceof CSSTransition && motion.transitionProperty === 'grid-template-columns',
+        )
+      if (resize) resize.addEventListener('finish', center, { once: true })
+      else center()
+    }
+    if (inTree && !mobile.matches) el<HTMLButtonElement>(`#tree [data-id="${id}"]`).focus()
+    if (button.classList.contains('equation'))
+      mechanism.querySelector<HTMLButtonElement>('.equation')?.focus()
+  }
+  if (data.clip) {
+    state.reveal = 0
+    stop()
+    if (state.hubDetail) {
+      activateHubClip(data.clip)
+      mechanism.querySelector<HTMLButtonElement>(`[data-clip="${data.clip}"]`)?.focus()
+      return
+    }
+    state.clip = state.clip === data.clip ? '' : data.clip
+    state.amount = 0
+    notify('mechanism')
+  }
+  if (state.hubDetail) handleHubButton(button)
+})
+mechanism.oninput = (event) => {
+  const input = event.target
+  if (input instanceof HTMLInputElement && input.hasAttribute('data-hub-phase'))
+    setHubPhase(input.valueAsNumber)
+}
+mechanism.onchange = (event) => {
+  const input = event.target
+  if (!(input instanceof HTMLSelectElement)) return
+  if (input.hasAttribute('data-hub-system')) {
+    const design = hubSystem(input.value)
+    if (design) select(design.owner, true, undefined, design)
+    mechanism.querySelector<HTMLSelectElement>('[data-hub-system]')?.focus()
+    return
+  }
+  if (!input.hasAttribute('data-hub-freehub')) return
+  const freehub = hubFreehubs.find((kind) => kind === input.value)
+  if (!freehub || freehub === state.freehub) return
+  state.freehub = freehub
+  notify('variant')
+  mechanism.querySelector<HTMLSelectElement>('[data-hub-freehub]')?.focus()
+}
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    if (!library.hidden && !directory.classList.contains('visible') && list.hidden) {
+      returnToBike()
+      return
+    }
+    // With nothing open to dismiss, Escape steps back like a click on empty space.
+    const open =
+      directory.classList.contains('visible') ||
+      !list.hidden ||
+      info.classList.contains('expanded') ||
+      e.target === search
+    if (!open && library.hidden) back()
+    drawer(false)
+    list.hidden = true
+    search.blur()
+    info.classList.remove('expanded')
+    return
+  }
+  if (e.key === '/' && !(e.target instanceof HTMLInputElement)) {
+    e.preventDefault()
+    if (library.hidden) search.focus()
+    else el('#library input').focus()
+    return
+  }
+  const key = e.key
+  if (e.target === search && key === 'Enter') {
+    list.querySelector('button')?.click()
+    search.blur()
+    return
+  }
+  const target = e.target as HTMLElement
+  const area = target.closest('#tree,.search')
+  if (!area) return
+  // The name and its disclosure button occupy one row for up/down navigation.
+  const entries = [
+    ...area.querySelectorAll<HTMLButtonElement>(
+      'button[data-id], button[data-enter], button[data-library]',
+    ),
+  ]
+  const i = entries.findIndex(
+    (entry) =>
+      entry === target || (target.dataset.branch && entry.dataset.id === target.dataset.branch),
+  )
+  if (key === 'ArrowDown' || key === 'ArrowUp') {
+    e.preventDefault()
+    entries[i + (key === 'ArrowDown' ? 1 : -1)]?.focus()
+  }
+  if (area.id === 'tree' && i >= 0) {
+    if (target.dataset.branch) {
+      if (key === 'ArrowLeft' && expanded.has(target.dataset.branch)) target.click()
+      if (key === 'ArrowRight' && !expanded.has(target.dataset.branch)) target.click()
+      return
+    }
+    if (key === 'ArrowRight') entries[i].click()
+    if (key === 'ArrowLeft') {
+      const p = state.path.at(-2)
+      select(p?.id ?? '')
+      el<HTMLButtonElement>('#tree [aria-current]')?.focus()
+    }
+  }
+})
+
+subscribe((change) => {
+  if (change === 'hub-phase') {
+    updateHubPanel(mechanism)
+    return
+  }
+  if (change === 'select') {
+    library.hidden = true
+    stop()
+    drawer(false)
+    search.blur()
+    search.value = ''
+    list.hidden = true
+    info.classList.remove('expanded')
+    // Navigation reveals the selection. Toggling a branch alone must not reset the viewer.
+    expanded = new Set(state.path.map((part) => part.id))
+    if (state.hubDetail) expanded.add('hub')
+  }
+  if (
+    change === 'select' ||
+    change === 'build' ||
+    change === 'restore' ||
+    (state.hubOverview && change === 'mechanism')
+  ) {
+    navigation()
+    if (change === 'select') el('#tree [aria-current]')?.scrollIntoView({ block: 'nearest' })
+  }
+  if (change === 'restore')
+    state.freehub = hubFreehubs.find((type) => type === build.groupset.driver) ?? 'HG'
+  // Without the viewer, the still image shows the opened state directly.
+  if (state.reveal && document.body.classList.contains('static')) {
+    state.amount = state.reveal
+    state.reveal = 0
+  }
+  if (
+    change === 'select' ||
+    change === 'build' ||
+    change === 'restore' ||
+    (state.hubDetail && change === 'variant') ||
+    (state.hubOverview && change === 'mechanism')
+  ) {
+    const scroll = change === 'select' ? 0 : panel.scrollTop
+    panel.innerHTML = infoPanel()
+    showSection()
+    panel.scrollTop = scroll
+  }
+  if (change !== 'scrub' && change !== 'labels') {
+    mechanism.innerHTML = mechanismPanel()
+    if (state.hubDetail) updateHubPanel(mechanism)
+  }
+  const mount = mechanism.querySelector('[data-mount]')
+  if (mount) mount.setAttribute('aria-pressed', String(state.mounted && state.amount === 0))
+  demo.title = state.amount > 0.99 ? '重新组装' : '开始拆解'
+  el('#labels').setAttribute('aria-pressed', String(state.labels))
+  el('#title').textContent = state.hubDetail
+    ? state.hub.system.label
+    : (state.detail?.name_zh ?? state.category?.name_zh ?? '整车视图')
+  el('#level').textContent = state.detail
+    ? 'L3'
+    : state.category
+      ? 'L2'
+      : state.amount > 0
+        ? 'L1'
+        : 'L0'
+  const percent = Math.round(state.amount * 100)
+  if (!tween || tween.duration() > 0.3) slider.value = String(percent)
+  slider.style.setProperty('--t', percent + '%')
+  el('output').textContent = percent + '%'
+  const poster = el<HTMLImageElement>('#poster')
+  poster.alt = (state.detail?.name_zh ?? '整车') + '渲染预览'
+  if (!poster.hidden && document.body.classList.contains('static'))
+    poster.src =
+      '/previews/' + (state.detailPreview ?? (percent > 45 ? 'exploded' : 'bike')) + '.png'
+})
+state.freehub = hubFreehubs.find((type) => type === build.groupset.driver) ?? 'HG'
+notify('select')
+const drawing = el('#drawing')
+const status = el('#status')
+const canvas = document.createElement('canvas')
+if (canvas.getContext('webgl2', { antialias: true, alpha: true })) {
+  const { startViewer } = await import('./scene/viewer')
+  startViewer(drawing, canvas, status)
+} else {
+  document.body.classList.add('static')
+  status.textContent = '静态预览 · 此设备未启用 WebGL 2'
+}

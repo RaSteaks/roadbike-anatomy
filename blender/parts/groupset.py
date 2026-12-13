@@ -1,0 +1,267 @@
+from math import pi, tau, acos, atan2
+from config import BB, ARM, REAR, BARS, BAR, TOP, SEAT, STEM, HEAD, BUILDS
+from lib.geom import X, Y, Z, Vector, radial, curve, Shape
+from lib.hierarchy import part
+from parts.crankset import finish_crank, crank, spider, chainring, spindle_radius, pitch_radius
+from parts.rear_derailleur import (rear_layout, knuckle, rear_connector, link_offsets,
+                                   link, pulley, cage, rear_battery)
+from parts.front_derailleur import front_position, front_mech, front_battery, front_connector
+from details.shifter import controls, hood, lever
+
+RING_OFFSETS = (50, 42)
+GUIDE = REAR + Vector((13, -46, -64))
+SHIFTER_PIVOT = BARS+X*102
+
+
+def cassette_layout(option):
+    start, pitch = {
+        'HG': (28.5, 3.55 if len(option['cogs']) == 11 else 3.45),
+        'XDR': (27.2, 3.62),
+        'N3W': (27.5, 3.48),
+    }[option['driver']]
+    selected = round((RING_OFFSETS[0]-start)/pitch)
+    return [start+j*pitch for j in range(len(option['cogs']))], selected
+
+
+def cassette(g, p, teeth, driver='HG', phase=0):
+    r = pitch_radius(teeth)
+    hole = max(12.5 if teeth <= 11 else 16, r-9)
+    g.gear(p, teeth, r, hole, 1.65, phase=phase)
+    if r > 26:
+        spokes, sweep, finish = {
+            'HG': (5, .17, 'dark'), 'XDR': (8, -.10, 'steel'), 'N3W': (6, .20, 'alloy'),
+        }[driver]
+        for i in range(spokes):
+            a = i*tau/spokes
+            g.tube([p+radial(a)*15, p+radial(a+sweep*.7)*(r-13), p+radial(a+sweep)*(r-8)],
+                   [(1.6,3.6),(1.4,2.8),(1.05,3.3)],finish,10)
+    g.ring(p, Y, min(17.6,r-4), 12.5, 2.7, 'dark', 28, .21)
+
+
+def chain_path(wheels):
+    # Consecutive wheels use a common tangent in the side view. The guide
+    # bends the chain the opposite way, so its adjacent tangents cross the
+    # line of centres. Interpolate the front/rear chainline along the straights.
+    tangents = []
+    for (a, n, direction), (b, m, next_direction) in zip(wheels, wheels[1:]+wheels[:1]):
+        delta = b-a
+        heading = atan2(delta.z,delta.x)
+        normal = heading+acos((next_direction*pitch_radius(m)-direction*pitch_radius(n))
+                              /Vector((delta.x,0,delta.z)).length)
+        tangents.append((normal+(pi if direction > 0 else 0),
+                         normal+(pi if next_direction > 0 else 0)))
+    # On a toothed wheel pitch is the chord between pins. Measuring arc
+    # length instead causes the rollers to drift off the teeth on small pulleys.
+    spans = []
+    for i,(center,teeth,direction) in enumerate(wheels):
+        start = tangents[i-1][1]
+        sweep = direction*((direction*(tangents[i][0]-start))%tau)
+        radius = pitch_radius(teeth)
+        ahead, count, _ = wheels[(i+1)%len(wheels)]
+        a = center+radial(start+sweep)*radius
+        b = ahead+radial(tangents[i][1])*pitch_radius(count)
+        spans.append((start,sweep,abs(sweep)*teeth/tau,a,b,(b-a).length/12.7))
+
+    length = sum(wrap+run for _,_,wrap,_,_,run in spans)
+    links = 2*round(length/2)
+    step = length/links
+    points, phases = [], []
+    offset = 0
+    for (center,teeth,_),(start,sweep,wrap,a,b,run) in zip(wheels,spans):
+        # Keep the first roller on each wrap centered in a tooth valley.
+        phase = start+sweep*(len(points)*step-offset)/wrap
+        phases.append(phase)
+        while len(points)*step < offset+wrap:
+            angle = start+sweep*(len(points)*step-offset)/wrap
+            points.append(center+radial(angle)*pitch_radius(teeth))
+        offset += wrap
+        while len(points)<links and len(points)*step < offset+run:
+            points.append(a.lerp(b,(len(points)*step-offset)/run))
+        offset += run
+    points.append(points[0])
+    return points, phases
+
+
+def chain_plate(g, a, b, flat, outside):
+    along = (b-a).normalized()
+    up = along.cross(Y).normalized()
+    span = (b-a).length
+    # The ends wrap the rollers. A flat outer edge distinguishes the AXS
+    # plates while keeping the same pin centers and lateral chainline.
+    shoulder = 3.1 if flat else 2.27
+    half = [(-3.75,0),(-3.1,1.98),(-1.54,3.22),(.45,3.4),(2.42,2.88),
+            (4.35,shoulder),(span*.5,shoulder),(span-4.35,shoulder),(span-2.42,2.88),
+            (span-.45,3.4),(span+1.54,3.22),(span+3.1,1.98),(span+3.75,0)]
+    outline = half+[(x,-min(z,2.27) if 2.42<x<span-2.42 else -z)
+                    for x,z in reversed(half[1:-1])]
+    center = (a+b)*.5
+    rim = [a+along*x+up*z for x,z in outline]
+    g.loft([[center+(v-center)*scale+Y*y for v in rim]
+            for y,scale in ((-.44,.986),(-.28,1),(.28,1),(.44,.986))],
+           'alloy' if outside else 'dark')
+
+
+def build(cat, option=BUILDS['groupset'][0]):
+    offsets, selected = cassette_layout(option)
+    upper, lower, guide, tension, pulleys = rear_layout(option, offsets[selected])
+    outer, inner = [BB-Y*offset for offset in RING_OFFSETS]
+    sprocket = REAR-Y*offsets[selected]
+    wheels = [(outer,option['rings'][0],-1),(tension,pulleys[1],-1),
+              (guide,pulleys[0],1),(sprocket,option['cogs'][selected],-1)]
+    points, phases = chain_path(wheels)
+
+    g = part(cat, 'crankset', (0, -362, -38), BB)
+    g.rod(BB-Y*60, BB+Y*60, spindle_radius(option), 'alloy', 28)
+    for side in (-1,1):
+        crank(g, BB+Y*side*53, side, -ARM*side, option)
+    # The passive spider leaves with the crankset. Its instrumented
+    # counterpart uses the power meter's travel and the same bolt pattern.
+    carrier = Shape(g.parent,'passive-spider')
+    spider(carrier, BB-Y*46, option)
+    finish_crank(carrier)['meter'] = 'passive'
+    chainring(g, outer, option['rings'][0], option, True, phases[0])
+    chainring(g, inner, option['rings'][1], option, False)
+    finish_crank(g)
+
+    g = part(cat, 'power-meter', (27, -483, 75), BB-Y*60)
+    spider(g, BB-Y*46, option)
+    radius = 41 if option['driver']=='XDR' else 34
+    g.lathe(BB,Y,[(-55,16),(-55,radius-1),(-58,radius),(-61,radius-1),(-62,25),(-62,16)],
+            'crank-gloss',64)
+    g.ring(BB-Y*61,Y,radius-1,radius-2,.8,'crank-cut',64,.18)
+    g.ring(BB-Y*62,Y,19,16,1,'crank-facet',48,.2)
+    for i in range(8):
+        q = BB+radial((i+.5)*tau/8)*22-Y*62
+        g.bolt(q,Y,1.8,'alloy',-1)
+    for z in (-2,2):
+        q = BB-Y*62+X*28+Z*z
+        g.rod(q,q-Y*1.2,1.1,'gold',10)
+    g.rod(BB-Y*62-X*28,BB-Y*63-X*28,1.5,'crank-green',12)
+    g.name = 'MESH_meter-spider'
+    finish_crank(g)['meter'] = 'spider'
+    g = Shape(g.parent)
+    p = BB+Y*50.6-ARM*.41
+    along = ARM-Y*18
+    g.tube([p+along*t for t in (-.13,-.10,.08,.115)],
+           [(2.4,6),(3.1,10),(3.1,10),(2.4,6)],'crank-black',16,ref=Y)
+    g.ring(p-Y*3+along*.04,Y,8.5,7.6,1.2,'crank-dark-cut',28)
+    g.rod(p-Y*3-along*.069,p-Y*3.5-along*.069,1,'crank-green',10)
+    g.finish('MESH_meter-crank')['meter'] = 'crank'
+
+    g = part(cat, 'cassette', (0, -310, 66), REAR-Y*45)
+    for j,(offset,teeth) in enumerate(zip(offsets,option['cogs'])):
+        cassette(g, REAR-Y*offset, teeth, option['driver'], phases[3] if j == selected else .18*j)
+    if option['driver'] != 'XDR':
+        g.ring(REAR-Y*(offsets[-1]+2.15), Y, 17.2, 10, 3, 'dark', 30)
+    else:
+        g.ring(REAR-Y*(offsets[-1]+1.4), Y, 13.7, 9, 3, 'dark', 30)
+    g.finish()
+
+    g = part(cat, 'chain', (0,-116,-210), (-208,-50,257))
+    flattop = option['driver'] == 'XDR'
+    for i,(p,q) in enumerate(zip(points,points[1:])):
+        outside = i%2 == 1
+        side = 2.45 if outside else 1.56
+        for s in (-1,1):
+            chain_plate(g,p+Y*s*side,q+Y*s*side,flattop and outside,outside)
+        g.rod(p-Y*3.05,p+Y*3.05,1.52,'steel',12)
+        g.rod(p-Y*1.3,p+Y*1.3,3.62,'dark',12)
+    g.finish()
+
+    g = part(cat, 'front-derailleur', (123,-160,130), BB+Vector((-30,-48,123)),
+             direction=(.36,-1,.22))
+    front = front_position(outer,option)
+    front_mech(g,front,option)
+    g.finish()
+
+    g = part(cat, 'rear-derailleur', (-118,-215,-103), GUIDE, direction=(-.55,-1,.15))
+    knuckle(g,REAR,upper,option)
+    for side,offset in zip((-1,1),link_offsets(option)):
+        link(g,upper+offset,lower+offset,option,side)
+    cage(g,guide,tension,lower,option)
+    pulley(g,guide,pulleys[0],option,phases[2])
+    pulley(g,tension,pulleys[1],option,phases[1])
+    g.finish()
+
+    g = part(cat, 'shifter', (224,-45,64), BARS-Y*200+X*66)
+    for side in (-1,1):
+        p = SHIFTER_PIVOT+Y*side*BAR/2
+        hood(g,p,option,side)
+        lever(g,p,option,side)
+        controls(g,p,option,side)
+    g.finish()
+
+    g = part(cat, 'di2-axs', (-155,44,135), TOP-SEAT*142)
+    g.parent['shift'] = 'electronic'
+    battery_pack(g,option,front,upper)
+    g.finish()
+
+    g = part(cat, 'shift-cable', (-73,92,136), (258,0,688))
+    g.parent['shift'] = 'mechanical'
+    shift_cables(g,front,upper,option)
+    g.finish()
+
+    if option == BUILDS['groupset'][0]:
+        from parts import brakes
+        brakes.build(cat)
+
+
+def battery_pack(g, option, front, upper):
+    brand = option['brand']
+    if brand == 'Shimano':
+        # Clear the open seat cluster on the Madone-inspired profile.
+        p = BB+SEAT*223
+        plug = p-SEAT*9
+        g.rod(p,p+SEAT*133,8,'black',24)
+        g.rod(p+SEAT*133,p+SEAT*144,7,'alloy',24)
+        g.rod(plug,p,6.8,'dark',20)
+        leads = Shape(g.parent,'internal-di2')
+        for side,end in ((-1,front_connector(front,option)),(1,rear_connector(upper,option))):
+            p = plug+Y*side*2
+            if side == -1:
+                port = BB+SEAT*150
+                route = [p,BB+SEAT*176,port]
+                tail = [port,end+Y*13,end]
+            else:
+                port = REAR+Vector((25,-72,-7))
+                route = [p,BB+SEAT*130,BB+Vector((-36,-28,3)),BB+Vector((-191,-50,27)),port]
+                tail = [port,REAR+Vector((-2,-72,-17)),end-X*8+Z*20,end-X*12+Z*7,end-X*5,end]
+            leads.tube(curve(route,4),1.15,'dark',8)
+            g.tube(curve(tail,4),1.15,'dark',9)
+            g.rod(end,end+X*(6 if side == -1 else -4),2.4,'ink',10)
+        # The cable-brake Di2 levers in these two series use a wired connection.
+        if option.get('rim'):
+            wire = Shape(g.parent,'internal-di2-levers')
+            for side in (-1,1):
+                wire.tube(curve([SHIFTER_PIVOT+Y*side*BAR/2,BARS+Y*side*180,
+                           BARS+Y*side*28,STEM+Y*side*5,HEAD+Y*side*5,TOP-SEAT*65,plug]),
+                          1.1,'dark',7)
+            cable = wire.finish()
+            cable['brake'] = 'rim'
+            cable['internal'] = True
+        leads.finish()['internal'] = True
+        return
+    # SRAM batteries dock on raised rectangular rails. Campagnolo's rear
+    # battery follows the motor case and has a visible magnetic charge port.
+    rear_battery(g,upper,option)
+    front_battery(g,front,option)
+
+
+def shift_cables(g, front, upper, option):
+    rear = rear_connector(upper,option)-X*8.6+Z*(2.2 if option['brand']=='Campagnolo' else 1.0)
+    front_end = front_connector(front,{**option,'shift':'mechanical'})-Y*2.1
+    inside = Shape(g.parent,'internal-shift')
+    rear_port = REAR+Vector((32,-72,-10))
+    front_port = BB+SEAT*92
+    for side in (-1,1):
+        along = Y*side
+        end = [BB+Vector((-191,-50,27)),rear_port] if side<0 else [front_port]
+        route = [SHIFTER_PIVOT+along*BAR/2,BARS+along*185,BARS+along*48,BARS+along*11,
+                 STEM+along*7,HEAD+along*7,BB+Vector((409,side*7,458)),
+                 BB+Vector((196,side*7,218)),BB+along*18,*end]
+        inside.tube(curve(route,4),1.8,'dark',9)
+    inside.finish()['internal'] = True
+    g.tube(curve([front_port,front_end-X*7-Z*8,front_end],4),.85,'steel',8)
+    g.tube(curve([rear_port,REAR+Vector((-5,-74,-14)),rear-X*9+Z*20,
+                  rear-X*13+Z*8,rear-X*8,rear],5),2.05,'dark',12)
+    g.rod(rear-X*4,rear+X*.5,2.72,'alloy',12)

@@ -1,0 +1,71 @@
+[
+  {
+    "series": "DURA-ACE",
+    "generation": "R9200",
+    "charts": [
+      {"label":"2×12 Di2","page":"dura-ace-r9200-2x12-di2","build":"dura-ace"},
+      {"label":"计时 / 铁三 2×12 Di2","page":"dura-ace-r9200-tt-tri-2x12-di2"}
+    ]
+  },
+  {
+    "series": "ULTEGRA",
+    "generation": "R8100",
+    "charts": [
+      {"label":"2×12 Di2","page":"ultegra-r8100-2x12-di2","build":"ultegra"},
+      {"label":"计时 / 铁三 2×12 Di2","page":"ultegra-r8100-tt-tri-2x12-di2"}
+    ]
+  },
+  {
+    "series": "ULTEGRA",
+    "generation": "R8000",
+    "charts": [
+      {"label":"2×11 机械","page":"ultegra-r8000-2x11"}
+    ]
+  },
+  {
+    "series": "105",
+    "generation": "R7100",
+    "charts": [
+      {"label":"2×12 Di2","page":"105-r7100-2x12-di2","build":"105-di2"},
+      {"label":"2×12 机械","page":"105-r7100-2x12","build":"105"}
+    ]
+  },
+  {
+    "series": "105",
+    "generation": "R7000",
+    "charts": [
+      {"label":"2×11 机械","page":"105-r7000-2x11"}
+    ]
+  },
+  {
+    "series": "TIAGRA",
+    "generation": "R4000",
+    "charts": [
+      {"label":"2×11 机械","page":"tiagra-r4000-2x11"}
+    ]
+  },
+  {
+    "series": "TIAGRA",
+    "generation": "4700",
+    "charts": [
+      {"label":"3×10 机械","page":"tiagra-3x10"},
+      {"label":"2×10 机械","page":"tiagra-2x10"},
+      {"label":"2×10 液压碟刹","page":"tiagra-hdb-2x10"}
+    ]
+  },
+  {
+    "series": "SORA",
+    "generation": "R3000",
+    "charts": [
+      {"label":"2×9 机械","page":"sora-2x9"},
+      {"label":"2×9 机械碟刹","page":"sora-mdb-2x9"}
+    ]
+  },
+  {
+    "series": "CLARIS",
+    "generation": "R2000",
+    "charts": [
+      {"label":"2×8 机械","page":"claris-2x8"}
+    ]
+  }
+]

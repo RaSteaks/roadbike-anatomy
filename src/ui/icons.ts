@@ -1,0 +1,40 @@
+const paths: Record<string, string> = {
+  library: 'M3 4h4v16H3zM7 5h4v15H7zM13 5l4-1 4 15-4 1zM3 8h4m0 8h4m4-4 4-1',
+  document: 'M5 2h9l5 5v15H5zM14 2v6h5M8 12h8m-8 4h6',
+  external: 'M5 19 19 5M6 5h13v13',
+  bike: 'M8 16a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0Zm15 0a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0ZM4.5 16l5-7h7l-5 7h-7ZM11.5 16 8 6H6m3.5 0H7m12.5 10-4-11h4l.5 2',
+  frameset: 'M2 18 8 8l11-1-8 11H2ZM11 18 7 5H5m3.5 0H6m16 13L18 4h2',
+  wheelset:
+    'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Zm-3 0a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-7-7v14m-6-3.5 12-7m-12 0 12 7',
+  groupset:
+    'M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0ZM10 10l9 10h3M10 10 6 4m4 6-7 3m7-3-1 8m1-8 6-5m-6 5 8 1',
+  cockpit: 'M3 8c3-2 5 1 9 1s6-3 9-1M4 8c-4 1-2 9 0 9h3M20 8c4 1 2 9 0 9h-3M12 9V5M10 5h4',
+  saddle: 'M2 7Q2 5 6 6l14 3q4 1 1 3h-8Q3 12 2 7Zm3 4 4 5h5l5-4m-8 4-1 4',
+  pedals: 'M2 12h4m12 0h4M7 5h10l3 11-3 3H7l-3-3L7 5Zm2 4h6l1 5H8l1-5Z',
+  search: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6',
+  sun: 'M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0ZM12 1v2m0 18v2M1 12h2m18 0h2M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2',
+  moon: 'M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z',
+  right: 'm9 5 7 7-7 7',
+  left: 'm15 5-7 7 7 7',
+  close: 'm6 6 12 12M6 18 18 6',
+  menu: 'M3 6h18M3 12h18M3 18h18',
+  reset: 'M4 10a8 8 0 1 1 2 8M4 4v6h6',
+  adjust: 'M3 6h5m4 0h9M3 12h10m4 0h4M3 18h2m4 0h12M8 4v4m9 2v4m-8 2v4',
+  plus: 'M12 5v14M5 12h14',
+  minus: 'M5 12h14',
+  fit: 'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',
+  panels: 'M3 4h18v16H3zM8 4v16m8-16v16',
+  tag: 'M3 4h9l9 9-8 8-10-10V4Zm5 4h.1',
+  play: 'M7 4v16l13-8Z',
+  pause: 'M8 5v14M16 5v14',
+  layers: 'm2 8 10-5 10 5-10 5L2 8Zm0 5 10 5 10-5M2 17l10 5 10-5',
+  cube: 'm12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12L3 7m9 5 9-5',
+  mouse: 'M5 9a7 7 0 0 1 14 0v6a7 7 0 0 1-14 0V9Zm7-3v5',
+  drag: 'M12 2v20M2 12h20M8 6l4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4m12-8 4 4-4 4',
+  arrow: 'M3 12h17m-6-6 6 6-6 6',
+  info: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 11v5m0-9v.5',
+  chain: 'M9 14a5 5 0 0 1 0-7l4-4a5 5 0 1 1 7 7l-3 3m-2-3a5 5 0 0 1 0 7l-4 4a5 5 0 1 1-7-7l3-3m2 4 6-6',
+}
+export function icon(name: string, size = 18) {
+  return `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="${name === 'play' ? 'currentColor' : 'none'}"><path d="${paths[name]}"/></svg>`
+}

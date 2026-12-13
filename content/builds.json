@@ -1,0 +1,53 @@
+{
+  "frameset": [
+    {"id":"sl8","brand":"Specialized","model":"Tarmac SL8","note":"闪电 · 前伸头管与纤细座管","paint":"d6d3c9","trim":"161824","letter":"14151b"},
+    {"id":"dogma","brand":"Pinarello","model":"DOGMA F","note":"皮娜瑞罗 · 波形前叉与非对称后叉","paint":"1f1c20","trim":"e28c47","letter":"dedcd9"},
+    {"id":"aeroad","brand":"Canyon","model":"Aeroad CFR","note":"高截面下管与低位后上叉","paint":"d6d9d7","trim":"181c22","letter":"919595"},
+    {"id":"tcr","brand":"Giant","model":"TCR Advanced Pro","note":"捷安特 · 大斜度上管与紧凑后三角","paint":"1c4e85","trim":"1c4e85","letter":"d1d8e0"},
+    {"id":"propel","brand":"Giant","model":"Propel Advanced SL","note":"捷安特 · 一体式座管（ISP）与顶部夹座","paint":"387e95","trim":"153c54","letter":"e2edec","isp":true},
+    {"id":"madone","brand":"Trek","model":"Madone SLR Gen 8","note":"崔克 · 立管上方留有贯通开口","paint":"b51a25","trim":"412131","letter":"ebdddd"},
+    {"id":"s5","brand":"Cervélo","model":"S5","note":"宽扁头管与贴合后轮的立管","paint":"c9cec0","trim":"a7b2a9","letter":"302338"},
+    {"id":"v4rs","brand":"Colnago","model":"V4Rs","note":"梅花 · 平缓上管与收窄后上叉","paint":"283366","trim":"92b7cd","letter":"e0e4ea"},
+    {"id":"reacto","brand":"Merida","model":"REACTO","note":"美利达 · 加深座管与后轮切口","paint":"c75b12","trim":"202127","letter":"1c1e23"},
+    {"id":"orca","brand":"Orbea","model":"Orca OMX","note":"纤细管型与高位后上叉","paint":"20564f","trim":"20564f","letter":"d3dcd3"},
+    {"id":"factor-one","brand":"Factor","model":"ONE","note":"气动竞赛 · 外置转向结构与宽叉冠","paint":"484a50","trim":"202126","letter":"070809","cockpit":"one-bar","wheelset":"black-62"},
+    {"id":"ostro-vam","brand":"Factor","model":"OSTRO VAM","note":"全能竞赛 · 深头管与薄翼形座杆","paint":"252932","trim":"00a5f4","letter":"e9e8ec","cockpit":"ab02","wheelset":"black-4858"},
+    {"id":"monza","brand":"Factor","model":"MONZA","note":"综合公路 · 下管储物舱与双座杆夹","paint":"16c8bd","trim":"087677","letter":"10151d","cockpit":"hb04","wheelset":"black-45"},
+    {"id":"o2-vam","brand":"Factor","model":"O2 VAM","note":"轻量爬坡 · 超薄上管与外套式座杆","paint":"536c89","trim":"243243","letter":"f9f5ec","cockpit":"black-integrated","wheelset":"black-2833"},
+    {"id":"litening","brand":"CUBE","model":"Litening Aero","note":"扁平上管与宽肩前叉","paint":"234677","trim":"142334","letter":"dae5ea"}
+  ],
+  "groupset": [
+    {"id":"dura-ace","brand":"Shimano","model":"DURA-ACE R9200 Di2","rings":[50,34],"cogs":[30,27,24,21,19,17,16,15,14,13,12,11],"driver":"HG","shift":"electronic","disc":"ST-R9270","rim":"ST-R9250"},
+    {"id":"ultegra","brand":"Shimano","model":"ULTEGRA R8100 Di2","rings":[52,36],"cogs":[34,30,27,24,21,19,17,15,14,13,12,11],"driver":"HG","shift":"electronic","disc":"ST-R8171","rim":"ST-R8150"},
+    {"id":"105-di2","brand":"Shimano","model":"105 R7100 Di2","rings":[50,34],"cogs":[34,30,27,24,21,19,17,15,14,13,12,11],"driver":"HG","shift":"electronic","disc":"ST-R7170"},
+    {"id":"105","brand":"Shimano","model":"105 R7100 机械","rings":[50,34],"cogs":[34,30,27,24,21,19,17,15,14,13,12,11],"driver":"HG","shift":"mechanical","disc":"ST-R7120"},
+    {"id":"red","brand":"SRAM","model":"RED AXS E1","rings":[48,35],"cogs":[33,28,24,21,19,17,15,14,13,12,11,10],"driver":"XDR","shift":"electronic","disc":"RED AXS E1 HRD"},
+    {"id":"force","brand":"SRAM","model":"Force AXS D2","rings":[46,33],"cogs":[33,28,24,21,19,17,15,14,13,12,11,10],"driver":"XDR","shift":"electronic","disc":"Force AXS D2 HRD"},
+    {"id":"rival","brand":"SRAM","model":"Rival 22","rings":[50,34],"cogs":[32,28,25,22,19,17,15,14,13,12,11],"driver":"HG","shift":"mechanical","disc":"Rival 22 HRD","rim":"Rival 22 DoubleTap"},
+    {"id":"record","brand":"Campagnolo","model":"Super Record Wireless 12s","rings":[45,29],"cogs":[29,26,23,20,18,16,15,14,13,12,11,10],"driver":"N3W","shift":"electronic","disc":"Ergopower WRL DB"},
+    {"id":"chorus","brand":"Campagnolo","model":"Chorus 12s","rings":[48,32],"cogs":[29,26,23,21,19,17,16,15,14,13,12,11],"driver":"N3W","shift":"mechanical","disc":"Chorus Ergopower DB","rim":"Chorus Ergopower"}
+  ],
+  "cockpit": [
+    {"id":"integrated","type":"integrated","model":"一体把","note":"把立与弯把连成一体"},
+    {"id":"split","type":"split","model":"分体把","note":"独立把立与圆形夹环"},
+    {"id":"one-bar","type":"integrated","model":"Factor ONE","note":"ONE 专用一体把 · 上扬前掠翼面","reach":80,"drop":120},
+    {"id":"ab02","type":"integrated","model":"Black Inc AB02","note":"气动一体把 · 40 mm 翼面与 7° 外撇","reach":80,"drop":120},
+    {"id":"hb04","type":"integrated","model":"Black Inc HB04","note":"半气动一体把 · 短前伸与浅下沉","reach":75,"drop":116},
+    {"id":"black-integrated","type":"integrated","model":"Black Inc Integrated","note":"O2 VAM 参考一体把 · 圆润上把","reach":80,"drop":120},
+    {"id":"ab03","type":"integrated","model":"Black Inc AB03","note":"气动一体把 · 可拆卸延伸把与臂托","reach":80,"drop":120},
+    {"id":"black-road","type":"split","model":"Black Inc Road","note":"分体把 · Carbon Road Handlebar 与 Road Stem"}
+  ],
+  "wheelset": [
+    {"id":"zipp","brand":"Zipp","model":"303 S","front":45,"rear":45,"width":23,"hookless":true},
+    {"id":"ses","internalNipples":true,"brand":"ENVE","model":"SES 2.3","front":28,"rear":32,"width":21,"hookless":true},
+    {"id":"c36","brand":"Shimano","model":"Dura-Ace C36","front":36,"rear":36,"width":21,"hookless":false},
+    {"id":"rapide","brand":"Roval","model":"Rapide CLX II","front":51,"rear":60,"width":21,"hookless":false},
+    {"id":"arc","internalNipples":true,"brand":"DT Swiss","model":"ARC 1100 DICUT DB","front":80,"rear":80,"width":20,"hookless":false},
+    {"id":"black-4858","brand":"Black Inc","model":"48|58","front":48,"rear":58,"width":23,"outer":29,"hookless":false,"internalNipples":true,"spokes":[20,20],"shell":"HU-08"},
+    {"id":"black-2833","brand":"Black Inc","model":"28|33","front":28,"rear":33,"width":23,"outer":28.5,"hookless":false,"internalNipples":true,"spokes":[24,24],"shell":"HU-07"},
+    {"id":"black-five","brand":"Black Inc","model":"FIVE","front":30,"rear":30,"width":21,"outer":28,"hookless":false,"monocoque":true,"spokes":[5,5],"shell":"FIVE"},
+    {"id":"black-45","brand":"Black Inc","model":"FORTY FIVE","front":45,"rear":45,"width":21,"outer":27,"hookless":false,"internalNipples":true,"spokes":[24,24],"shell":"HU-03B"},
+    {"id":"black-62","brand":"Black Inc","model":"SIXTY TWO","front":62,"rear":62,"width":23,"outer":29,"hookless":false,"internalNipples":true,"spokes":[20,20],"shell":"HU-08"},
+    {"id":"hyper-62","brand":"Black Inc","model":"HYPER 62","front":62,"rear":62,"width":23,"outer":29,"hookless":false,"internalNipples":true,"spokes":[16,20],"shell":"HU-20"}
+  ]
+}

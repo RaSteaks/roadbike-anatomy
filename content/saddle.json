@@ -1,0 +1,296 @@
+{
+  "id": "saddle",
+  "level": 1,
+  "name_zh": "坐垫",
+  "name_en": "Saddle",
+  "summary": "通过表层、衬垫、底壳和坐弓分担骨盆压力。",
+  "description": "同一个人从上把换到下把，骨盆向前转动，接触区也会沿坐垫移动。选择宽度时可以先参考坐骨间距，再结合柔韧性和日常骑姿试坐。短鼻造型给大腿留出活动空间，中央减压槽则把支撑分散到两翼。表面软硬只是初触感，持续骑行时还会感受到壳体弯曲和坐弓挠度。分层查看可以沿着身体重量传向座管的方向辨认每个接口。坐垫位置也影响握把距离。",
+  "specs": [
+    {
+      "label": "宽度示例",
+      "value": "143 / 155 mm"
+    },
+    {
+      "label": "结构",
+      "value": "表皮、衬垫、壳、弓"
+    }
+  ],
+  "anatomy": [
+    "后翼支撑骨盆",
+    "鼻部引导坐姿",
+    "锁头连接座管"
+  ],
+  "tips": [
+    "在常用骑姿与骑行时长下试坐。"
+  ],
+  "brands": [
+    "Brooks",
+    "fizik",
+    "Prologo",
+    "Selle Italia",
+    "Specialized"
+  ],
+  "mesh": [
+    "CAT_saddle"
+  ],
+  "detail": "saddle-layers",
+  "children": [
+    {
+      "id": "saddle-cover",
+      "level": 2,
+      "name_zh": "坐垫皮",
+      "name_en": "Cover",
+      "summary": "抵抗摩擦和汗水，控制骑行裤在表面的滑移。",
+      "description": "合成皮或微纤维面料顺着鼻部和后翼拉伸，边缘折到壳体下方固定。面料纹路影响方向性的摩擦，过滑时身体容易不断前移，过涩又可能妨碍小幅换位。中央开孔处需要额外处理内缘，避免硬接缝顶住软组织。传统包覆结构把泡棉封在里面，部分打印坐垫直接露出点阵表层，拆解图把可选的外层单独提起方便比较。鼻部两侧最容易留下磨擦印迹。",
+      "specs": [
+        {
+          "label": "材料示例",
+          "value": "微纤维 / 合成皮"
+        },
+        {
+          "label": "接合",
+          "value": "包边或粘接"
+        }
+      ],
+      "anatomy": [
+        "鼻端多向拉伸",
+        "内缘避开主要受压带",
+        "折边包住壳体外缘"
+      ],
+      "tips": [
+        "观察折边处是否翘起或开裂。"
+      ],
+      "brands": [
+        "Brooks",
+        "fizik",
+        "Prologo",
+        "Selle Italia",
+        "Specialized"
+      ],
+      "mesh": [
+        "SUB_saddle-cover"
+      ]
+    },
+    {
+      "id": "saddle-padding",
+      "level": 2,
+      "name_zh": "衬垫",
+      "name_en": "Padding",
+      "summary": "用可压缩材料调节不同区域的支撑和回弹。",
+      "description": "EVA 泡棉通过材料密度和厚度改变压陷量，凝胶可以在局部重新分布压力。打印点阵通过改变单元尺寸、梁粗与连接方式，能在同一件衬垫上安排软硬不同的区域。Specialized Mirror 和 fizik Adaptive 都使用这种思路。较软的表面会扩大初始接触区，压到底后仍由下方硬壳决定形状，因此只比较手指按下去的深度很难预测长途感受。",
+      "specs": [
+        {
+          "label": "衬垫",
+          "value": "泡棉 / 凝胶 / 打印点阵"
+        },
+        {
+          "label": "分区",
+          "value": "后翼与前鼻"
+        }
+      ],
+      "anatomy": [
+        "梁条弯曲吸收位移",
+        "开孔降低中线接触"
+      ],
+      "tips": [
+        "用稳定踩踏时的压力分布判断支撑。"
+      ],
+      "brands": [
+        "Brooks",
+        "fizik",
+        "Prologo",
+        "Selle Italia",
+        "Specialized"
+      ],
+      "mesh": [
+        "SUB_saddle-padding"
+      ]
+    },
+    {
+      "id": "saddle-shell",
+      "level": 2,
+      "name_zh": "坐垫壳",
+      "name_en": "Shell",
+      "summary": "在柔性衬垫下维持整体轮廓，把压力分给坐弓。",
+      "description": "翻到坐垫底面，可以看到壳体在前鼻与后翼附近连接坐弓，中段则跨在两组固定点之间。尼龙复合材料能通过壁厚和加强筋调节弯曲，碳纤维壳还可选择纤维方向。中央开孔改变载荷绕行路径，因此孔边常形成圆滑的加强缘。坐骨下方需要足够支撑，腿部反复扫过的侧翼又要保留一定挠性，两处可以采用不同截面。底壳边沿常向下包住软层。",
+      "specs": [
+        {
+          "label": "材料",
+          "value": "尼龙复合 / 碳纤维"
+        },
+        {
+          "label": "受力",
+          "value": "跨接前后支点"
+        }
+      ],
+      "anatomy": [
+        "后翼分散集中载荷",
+        "底部弓座局部增厚"
+      ],
+      "tips": [
+        "检查弓座与开孔边缘有无裂纹。"
+      ],
+      "brands": [
+        "Brooks",
+        "fizik",
+        "Prologo",
+        "Selle Italia",
+        "Specialized"
+      ],
+      "mesh": [
+        "SUB_saddle-shell"
+      ]
+    },
+    {
+      "id": "saddle-rails",
+      "level": 2,
+      "name_zh": "坐弓",
+      "name_en": "Rails",
+      "summary": "成对的弯杆把底壳托在座管锁头上。",
+      "description": "从前鼻下方出发，两根弓杆向后分开，在锁头处保持一段平直和平行，随后上弯进入壳体。钢、实心或中空钛合金与碳纤维都可用于坐弓。常见金属弓为 7 × 7 mm 圆截面，部分碳弓采用 7 × 9 mm 椭圆截面。尤其是从两侧夹紧的锁头，夹耳凹槽的高度与曲率必须吻合，单看横向宽度容易误选。过渡弯角应避开锁头边缘。",
+      "specs": [
+        {
+          "label": "圆弓示例",
+          "value": "7 × 7 mm"
+        },
+        {
+          "label": "椭圆示例",
+          "value": "7 × 9 mm"
+        }
+      ],
+      "anatomy": [
+        "直段承担夹持",
+        "弯段提供弹性行程",
+        "刻线标出可夹区"
+      ],
+      "tips": [
+        "锁头应落在坐弓标注的可夹区。"
+      ],
+      "brands": [
+        "Brooks",
+        "fizik",
+        "Prologo",
+        "Selle Italia",
+        "Specialized"
+      ],
+      "mesh": [
+        "SUB_saddle-rails"
+      ],
+      "aliases": [
+        "坐垫弓",
+        "座弓",
+        "Saddle Rails"
+      ]
+    },
+    {
+      "id": "saddle-shape",
+      "level": 2,
+      "name_zh": "坐垫造型",
+      "name_en": "Saddle Shape",
+      "summary": "用鼻长、横向弧度、后翼宽度与中央通道适应骑姿。",
+      "description": "俯看坐垫时，最宽处往往落在后翼，实际坐骨支点却可能更靠前。标为 143 或 155 mm 的坐垫，即使外宽相同，平坦区域也会因边缘下弯程度不同而改变。短鼻有助于前倾时给大腿留空间，中央开孔 Cutout 和下沉沟槽都能改变中线压力。侧面平直的轮廓允许更多前后移动，尾端上翘的形状会给骨盆更明显的定位感。",
+      "specs": [
+        {
+          "label": "外宽示例",
+          "value": "143 / 155 mm"
+        },
+        {
+          "label": "中央",
+          "value": "沟槽 / 贯通孔"
+        }
+      ],
+      "anatomy": [
+        "后翼决定支撑跨度",
+        "鼻部决定大腿内侧间隙"
+      ],
+      "tips": [
+        "比较坐垫时在相似宽度的位置设置基准。"
+      ],
+      "brands": [
+        "Brooks",
+        "fizik",
+        "Prologo",
+        "Selle Italia",
+        "Specialized"
+      ],
+      "mesh": [
+        "SUB_saddle-shape"
+      ]
+    },
+    {
+      "id": "saddle-mount",
+      "level": 2,
+      "name_zh": "尾部配件座",
+      "name_en": "Accessory Mount",
+      "summary": "利用坐垫后缘下方的固定点挂载尾灯或小工具。",
+      "description": "两根坐弓后端之间留有狭小的三角空间，有些坐垫把螺纹嵌件设在这里，让灯座或工具架直接连到底壳。Specialized 部分产品带有 SWAT 兼容固定点，也有采用专用卡扣的设计。配件质量和向后伸出的距离共同决定颠簸时的弯矩。移动坐垫后，尾包与锁头之间的净空也会跟着变化，窄座管与低座高尤其需要确认空间。",
+      "specs": [
+        {
+          "label": "接口示例",
+          "value": "SWAT 固定点"
+        },
+        {
+          "label": "位置",
+          "value": "后翼下侧"
+        }
+      ],
+      "anatomy": [
+        "嵌件分散螺纹载荷",
+        "支架避开坐弓弯段"
+      ],
+      "tips": [
+        "先查孔距和适配表，勿自行在底壳开孔。"
+      ],
+      "brands": [
+        "Brooks",
+        "fizik",
+        "Prologo",
+        "Selle Italia",
+        "Specialized"
+      ],
+      "mesh": [
+        "SUB_saddle-mount"
+      ]
+    },
+    {
+      "id": "seatpost-clamp",
+      "level": 2,
+      "name_zh": "座管锁头",
+      "name_en": "Saddle Clamp",
+      "summary": "夹持两根坐弓，控制坐垫俯仰角与前后位置。",
+      "description": "上压板与下托座形成两条平行槽，弓杆能在未夹紧时沿槽移动。双螺丝锁头以前后螺丝的相对高度改变角度，单螺丝方案常借助弧形或齿形接触面定位，侧锁方案从左右包住弓杆。圆弓与椭圆碳弓需要对应的夹块。这里的锁头负责连接坐垫，车架组里的座管束则负责把整根座管保持在设定高度，两处调整相互独立。锁头高度也会影响座高的可调下限。",
+      "specs": [
+        {
+          "label": "常见结构",
+          "value": "单栓 / 双栓 / 侧锁"
+        },
+        {
+          "label": "匹配",
+          "value": "坐弓截面与夹槽"
+        }
+      ],
+      "anatomy": [
+        "托座承受下压力",
+        "压板限制弓杆跳动",
+        "桶形螺母分担拉力"
+      ],
+      "tips": [
+        "更换座管先核对夹头能否适配原坐垫。"
+      ],
+      "brands": [
+        "Brooks",
+        "fizik",
+        "Prologo",
+        "Selle Italia",
+        "Specialized"
+      ],
+      "mesh": [
+        "SUB_seatpost-clamp"
+      ],
+      "aliases": [
+        "坐弓夹具",
+        "座杆夹头"
+      ]
+    }
+  ]
+}

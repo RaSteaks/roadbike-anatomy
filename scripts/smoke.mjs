@@ -1,0 +1,548 @@
+// npm test uses only a temporary Vite listener and an isolated headless Firefox profile.
+import assert from 'node:assert/strict'
+import { mkdir, writeFile } from 'node:fs/promises'
+import { checkBuild } from './smoke-build.mjs'
+import { firefox } from 'playwright'
+import { createServer } from 'vite'
+
+const dir = 'qa'
+await mkdir(dir + '/factor', { recursive: true })
+await mkdir(dir + '/hub', { recursive: true })
+await mkdir(dir + '/anatomy', { recursive: true })
+const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
+await server.listen()
+const url = server.resolvedUrls.local[0]
+const browser = await firefox.launch({
+  headless: true,
+  firefoxUserPrefs: { 'webgl.force-enabled': true },
+})
+const log = []
+const errors = []
+const measurements = {}
+async function check(page, label) {
+  await page.locator('#drawing canvas').waitFor({ timeout: 15000 })
+  await page.locator('#status').waitFor({ state: 'hidden', timeout: 12000 })
+  await page.evaluate(
+    () =>
+      new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+  )
+  assert(
+    await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+    label + ' width',
+  )
+  log.push(label)
+  console.log(label)
+}
+async function shot(page, name) {
+  await page.screenshot({ path: dir + '/' + name + '.png' })
+}
+async function hangerColors(page) {
+  // Sample the composited drawing only, excluding the orange directory icons.
+  const png = await page.locator('#drawing canvas').screenshot()
+  return page.evaluate(async (base64) => {
+    const image = new Image()
+    image.src = 'data:image/png;base64,' + base64
+    await image.decode()
+    const ctx = new OffscreenCanvas(image.width, image.height).getContext('2d')
+    ctx.drawImage(image, 0, 0)
+    const pixels = ctx.getImageData(0, 0, image.width, image.height).data
+    let stroke = 0
+    let tint = 0
+    for (let i = 0; i < pixels.length; i += 4) {
+      const r = pixels[i]
+      const g = pixels[i + 1]
+      const b = pixels[i + 2]
+      if (r > 210 && g < 140 && b < 95) stroke++
+      else if (r > g + 15 && r > b + 10) tint++
+    }
+    return { stroke, tint }
+  }, png.toString('base64'))
+}
+async function run(width, height, scheme) {
+  const mobile = width < 900
+  const page = await browser.newPage({
+    viewport: { width, height },
+    colorScheme: scheme,
+    reducedMotion: 'reduce',
+    hasTouch: mobile,
+  })
+  const files = []
+  page.on('pageerror', (error) => errors.push(String(error)))
+  page.on('response', (response) => {
+    if (response.url().endsWith('.glb')) files.push(response.url().split('/').at(-1))
+    if (response.status() >= 400) errors.push(response.status() + ' ' + response.url())
+  })
+  const name = width + '-' + scheme
+  try {
+    await page.goto(url)
+    await check(page, name + ' assembled')
+    assert.deepEqual(files, ['bike.glb'])
+    assert.equal(await page.getAttribute('html', 'data-theme'), scheme)
+    await shot(page, name)
+    if (name === '1440-light') {
+      const box = await page.locator('#drawing canvas').boundingBox()
+      // Look for the top of the front tyre in a narrow band, allowing for GPU rounding.
+      for (let y = 0.36; y < 0.49; y += 0.004) {
+        await page.mouse.move(box.x + box.width * 0.783, box.y + box.height * y)
+        if (await page.locator('.hover').isVisible()) break
+      }
+      assert.equal(await page.locator('.hover').textContent(), '轮组')
+      await page.mouse.down()
+      await page.mouse.up()
+      assert.equal(await page.textContent('h1'), '轮组')
+      await page.click('#demo')
+      await check(page, 'L2 wheelset and 3D selection')
+      await shot(page, 'wheelset')
+      await page.click('.brand')
+      await check(page, 'overview restored')
+
+      // Click lifts a part out, the same part again opens it, empty space steps back.
+      const tip = () =>
+        page.evaluate(() => {
+          const hover = document.querySelector('.hover')
+          return !hover.hidden && hover.textContent
+        })
+      async function find(label, x0, x1, y0, y1) {
+        for (let y = y0; y <= y1; y += 0.016)
+          for (let x = x0; x <= x1; x += 0.016) {
+            await page.mouse.move(box.x + box.width * x, box.y + box.height * y)
+            if ((await tip()) === label) return
+          }
+        throw new Error('no ' + label + ' on the drawing')
+      }
+      async function empty() {
+        for (const [fx, fy] of [
+          [0.04, 0.5],
+          [0.96, 0.5],
+          [0.5, 0.03],
+          [0.04, 0.85],
+        ]) {
+          const [x, y] = [box.x + box.width * fx, box.y + box.height * fy]
+          await page.mouse.move(x, y)
+          const bare = await page.evaluate(
+            ([x, y]) => document.elementFromPoint(x, y).tagName === 'CANVAS',
+            [x, y],
+          )
+          if (bare && !(await tip())) return page.mouse.click(x, y)
+        }
+        throw new Error('no empty point on the drawing')
+      }
+      await find('后拨', 0.1, 0.45, 0.45, 0.8)
+      // Lifting a part downloads its detail scene before it is opened.
+      const prefetch = page.waitForResponse((r) => r.url().endsWith('/rear-derailleur.glb'))
+      await page.mouse.down()
+      await page.mouse.up()
+      await prefetch
+      await check(page, 'lifted rear derailleur')
+      assert.equal(await page.textContent('h1'), '后拨')
+      assert.equal(await page.textContent('#level'), 'L2')
+      assert.match(await page.textContent('.pop'), /后拨.*拆开/)
+      await shot(page, 'lift-rear-derailleur')
+      await find('后拨 · 再点拆开', 0.3, 0.7, 0.3, 0.7)
+      await page.mouse.down()
+      await page.mouse.up()
+      await check(page, 'opened rear derailleur')
+      assert.equal(await page.textContent('#level'), 'L3')
+      assert.equal(await page.textContent('output'), '83%')
+      await empty()
+      await check(page, 'empty click closes the detail')
+      assert.equal(await page.textContent('#level'), 'L2')
+      assert.equal(await page.textContent('h1'), '后拨')
+      await page.keyboard.press('Escape')
+      await check(page, 'Escape returns to the bike')
+      assert.equal(await page.textContent('#title'), '整车视图')
+      await find('车架组', 0.4, 0.75, 0.3, 0.5)
+      await page.mouse.down()
+      await page.mouse.up()
+      await page.click('.pop [data-explode]')
+      await check(page, 'chip opens the frameset')
+      assert.equal(await page.textContent('output'), '72%')
+      assert.equal(await page.locator('.pop').count(), 0)
+      await empty()
+      await empty()
+      await check(page, 'empty clicks close and drop the group')
+      assert.equal(await page.textContent('#title'), '整车视图')
+
+      const narrow = (await page.locator('#drawing').boundingBox()).width
+      await page.click('#wide')
+      await check(page, 'side panels folded')
+      assert(await page.locator('#tree').isHidden())
+      assert((await page.locator('#drawing').boundingBox()).width > narrow * 1.5)
+      await page.click('#wide')
+      await check(page, 'side panels restored')
+      assert(await page.locator('#tree').isVisible())
+    }
+    await page.click('#demo')
+    await page.waitForFunction(() => document.querySelector('output').value === '100%')
+    assert((await page.locator('.label').count()) >= 5)
+    await check(page, name + ' exploded')
+    if (scheme === 'light') await shot(page, name + '-exploded')
+    await page.click('#demo')
+    async function tree(id) {
+      if (mobile) await page.click('#menu')
+      await page.click('#tree [data-id="' + id + '"]')
+    }
+    if (scheme === 'dark') {
+      await tree('frameset')
+      await tree('hanger')
+      await check(page, name + ' hanger selection')
+      await shot(page, name + '-hanger')
+      const selected = await hangerColors(page)
+      assert(selected.stroke > 500 && selected.tint > 5000, 'distinct outline and shaded hanger')
+      if (!mobile) {
+        const box = await page.locator('#drawing canvas').boundingBox()
+        await page.mouse.move(box.x + box.width * 0.82, box.y + box.height * 0.33)
+        assert.equal(await page.locator('.hover').textContent(), '车架')
+        const hovered = await hangerColors(page)
+        assert(
+          Math.abs(hovered.stroke - selected.stroke) < selected.stroke * 0.15,
+          'hover keeps the outline on the hanger without outlining the frame',
+        )
+      }
+      await page.click('.brand')
+      assert((await hangerColors(page)).stroke < 50, 'overview clears the selected outline')
+    }
+    await tree('wheelset')
+    if (scheme === 'dark') {
+      assert.equal(await page.locator('#tree .level2[data-id^=hub]').count(), 1)
+      assert.equal(await page.locator('#panel .parts [data-id^=hub]').count(), 1)
+      await tree('hub')
+      if (mobile) await page.click('#menu')
+      const pawl = page.getByRole('button', { name: '花鼓子目录' })
+      const ring = page.locator('#tree [data-id=pawl-ring]')
+      assert(await ring.isVisible())
+      await pawl.click()
+      assert.equal(await pawl.getAttribute('aria-expanded'), 'false')
+      assert(await ring.isHidden())
+      await pawl.click()
+      assert.equal(await pawl.getAttribute('aria-expanded'), 'true')
+      assert(await ring.isVisible())
+
+      const wheelset = page.getByRole('button', { name: '轮组子目录' })
+      await wheelset.click()
+      assert(await pawl.isHidden())
+      assert.equal(await page.textContent('h1'), '花鼓')
+      await wheelset.click()
+      assert(await ring.isVisible())
+      if (mobile) await page.click('#close')
+      await check(page, name + ' directory collapse and reopen')
+    }
+    await tree('hub')
+    assert.equal(await page.textContent('h1'), '花鼓')
+    if (mobile) await page.click('#handle')
+    assert.equal(await page.getAttribute('#panel .primary', 'data-system'), '176d')
+    if (name === '1440-light' || name === '390-dark') {
+      if (mobile) await page.click('#handle')
+      await check(page, name + ' Zipp 303 S rear hub')
+      await shot(page, 'hub/' + name + '-rear')
+      await page.click('[data-wheel=front]')
+      assert.equal(await page.textContent('h1'), '前花鼓')
+      await check(page, name + ' front hub')
+      await page.click('[data-wheel=rear]')
+      if (mobile) await page.click('#handle')
+      await page.click('#panel [data-system=shimano]')
+      await check(page, name + ' Shimano C36 exploded')
+      assert.equal(await page.locator('#tree .level2[data-id^=hub]').count(), 1)
+      assert.equal(await page.locator('#tree [data-id=shimano-axle]').count(), 1)
+      assert.equal(await page.locator('#tree [data-id=pawl-ring]').count(), 0)
+      await shot(page, 'hub/' + name + '-shimano')
+      for (const [system, expected] of [
+        ['shimano', /DIRECT ENGAGEMENT/],
+        ['enve', /6°/],
+        ['176d', /36 = 10°/],
+        ['zr1', /66 ≈ 5.45°/],
+        ['onyx', /无固定齿距/],
+      ]) {
+        await page.selectOption('[data-hub-system]', system)
+        await check(page, name + ' ' + system + ' model')
+        assert.match(await page.innerText('.equation'), expected)
+        if (system === 'shimano') {
+          assert.match(await page.innerText('#panel'), /HG L2/)
+          assert.equal(await page.locator('[data-teeth], [data-hub-freehub]').count(), 0)
+        }
+        if (system === 'enve') {
+          for (const [count, angle] of [
+            [100, '3.6°'],
+            [80, '4.5°'],
+            [40, '9°'],
+            [60, '6°'],
+          ]) {
+            await page.click('[data-teeth="' + count + '"]')
+            assert((await page.innerText('.equation')).includes(angle))
+          }
+        }
+        await page.click('[data-clip=mech_coast]')
+        await check(page, name + ' ' + system + ' coasting')
+        if (system === 'onyx') assert.equal(await page.locator('[data-hub-phase]').count(), 0)
+        else {
+          const before = await page.locator('#drawing canvas').screenshot()
+          await page.click('[data-hub-step="2"]')
+          const after = await page.locator('#drawing canvas').screenshot()
+          assert(!before.equals(after), system + ' changes pose')
+          if (system === 'zr1') {
+            assert.match(await page.innerText('[data-hub-caption]'), /蓝色三爪落座/)
+            assert.equal(await page.innerText('[data-hub-angle]'), '已转 5.45°')
+          }
+        }
+        const canvas = await page.locator('#drawing').boundingBox()
+        const lesson = await page.locator('.hub-panel').boundingBox()
+        assert(
+          canvas.x >= lesson.x + lesson.width - 1 || canvas.y >= lesson.y + lesson.height - 1,
+          'unobscured drawing',
+        )
+        await shot(page, 'hub/' + name + '-' + system + '-coast')
+        await page.click('[data-clip=mech_drive]')
+        await check(page, name + ' ' + system + ' driving')
+        if (system === 'shimano') await shot(page, 'hub/' + name + '-shimano-drive')
+        await page.click('[data-hub-action=play]')
+        assert.equal(await page.innerText('[data-hub-action=play]'), '暂停')
+      }
+      // Hold the first EXP download until the visitor has used the controls.
+      const detail = '**/detail/hub-dt-ratchet.glb'
+      const gate = Promise.withResolvers()
+      await page.route(
+        detail,
+        async (route) => {
+          await gate.promise
+          await route.continue()
+        },
+        { times: 1 },
+      )
+      const pending = page.waitForRequest(detail)
+      try {
+        await page.selectOption('[data-hub-system]', 'exp')
+        await pending
+        if (mobile) await page.locator('#slider').press('End')
+        else {
+          await page.click('[data-clip=mech_coast]')
+          await page.click('[data-hub-step="2"]')
+        }
+      } finally {
+        gate.resolve()
+      }
+      await check(page, name + ' controls during model download')
+      if (mobile) assert.equal(await page.textContent('output'), '100%')
+      else {
+        assert.equal(await page.getAttribute('.hub-panel', 'data-mode'), 'coast')
+        assert.equal(await page.getAttribute('[data-hub-step="2"]', 'aria-pressed'), 'true')
+        assert.equal(await page.textContent('output'), '0%')
+      }
+    } else await page.click('#panel [data-system=exp]')
+    await check(page, name + ' hub')
+    assert(files.includes('hub-dt-ratchet.glb'))
+    for (const [teeth, angle] of [
+      [18, '20°'],
+      [36, '10°'],
+      [54, '6.67°'],
+    ]) {
+      await page.click('[data-teeth="' + teeth + '"]')
+      assert((await page.textContent('.equation')).includes(angle))
+      if (teeth === 18) {
+        assert.equal(await page.inputValue('[data-hub-system]'), 'classic')
+        if (name === '1440-light') {
+          await page.click('[data-clip=mech_coast]')
+          await page.click('[data-hub-step="2"]')
+          await check(page, 'classic opposed springs')
+          await shot(page, 'hub/classic-coast')
+        }
+        await page.selectOption('[data-hub-system]', 'exp')
+      }
+    }
+    await page.selectOption('[data-hub-freehub]', 'XDR')
+    await page.selectOption('[data-hub-freehub]', 'N3W')
+    for (const clip of ['mech_coast', 'mech_drive']) {
+      await page.click('[data-clip="' + clip + '"]')
+      await check(page, name + ' ' + clip)
+      assert.equal(await page.getAttribute('[data-clip="' + clip + '"]', 'aria-pressed'), 'true')
+      if (clip === 'mech_coast' && scheme === 'light') {
+        await page.click('[data-hub-step="2"]')
+        assert.match(await page.innerText('[data-hub-caption]'), /压缩最深/)
+        await shot(page, name + '-coast')
+        await page.click('[data-hub-action=loop]')
+        await page.waitForFunction(
+          () => document.querySelector('[data-hub-phase]').valueAsNumber < 0.5,
+        )
+        await page.click('[data-hub-step="3"]')
+        assert.equal(await page.innerText('[data-hub-angle]'), '已转 6.67°')
+        assert.equal(await page.getAttribute('[data-hub-action=loop]', 'aria-pressed'), 'false')
+        await page.click('[data-hub-action=play]')
+        await page.waitForFunction(
+          () => document.querySelector('[data-hub-phase]').valueAsNumber > 0.1,
+        )
+        await page.click('[data-hub-action=play]')
+        assert.match(await page.innerText('[data-hub-action=play]'), /继续/)
+        await check(page, name + ' hub crest, continuous and single-pitch playback')
+      }
+      if (clip === 'mech_drive' && name === '1440-light') {
+        measurements.driveRaf = await page.evaluate(async () => {
+          const frames = []
+          for (let i = 0; i < 65; i++)
+            frames.push(await new Promise((resolve) => requestAnimationFrame(resolve)))
+          return Math.round(600000 / (frames[64] - frames[4])) / 10
+        })
+      }
+    }
+    await page.click('.equation')
+    assert((await page.textContent('h1')).includes('棘轮齿'))
+    await page.click('#theme')
+    assert.notEqual(await page.getAttribute('html', 'data-theme'), scheme)
+    await page.keyboard.press('/')
+    await page.keyboard.type('chain')
+    await page.keyboard.press('Enter')
+    assert.equal(await page.textContent('h1'), '链条')
+    await check(page, name + ' search')
+    if (!mobile && scheme === 'light') {
+      for (const [id, clip] of [
+        ['chain'],
+        ['cassette'],
+        ['rim-brake', 'mech_rim_brake'],
+        ['caliper', 'mech_brake'],
+        ['shifter'],
+        ['front-derailleur'],
+        ['crankset'],
+        ['rear-derailleur', 'mech_shift'],
+        ['headset'],
+        ['rim'],
+        ['saddle'],
+        ['pedals', 'mech_clip'],
+        ['hub'],
+      ]) {
+        await page.locator('#search').fill(id)
+        await page.click('#results [data-id="' + id + '"]')
+        await page.click('#panel .primary[data-enter]')
+        await check(page, name + ' ' + id)
+        if (clip) {
+          await page.click('[data-clip="' + clip + '"]')
+          await check(page, name + ' ' + clip)
+          await shot(page, clip)
+        }
+      }
+      assert.equal(new Set(files).size, 18)
+    }
+  } catch (error) {
+    await shot(page, name + '-failure')
+    throw error
+  } finally {
+    await page.close()
+  }
+}
+try {
+  await checkBuild(browser, url, check, shot, errors)
+  await checkBuild(browser, url, check, shot, errors, true)
+  for (const width of [1440, 390])
+    for (const scheme of ['light', 'dark']) await run(width, width === 1440 ? 900 : 844, scheme)
+  await run(360, 780, 'light')
+  const normal = await browser.newPage({
+    viewport: { width: 1280, height: 800 },
+    reducedMotion: 'no-preference',
+  })
+  normal.on('pageerror', (error) => errors.push(String(error)))
+  await normal.goto(url)
+  await check(normal, 'normal motion')
+  await normal.click('#demo')
+  await normal.waitForFunction(() => document.querySelector('output').value === '100%')
+  await normal.locator('#slider').press('Home')
+  await normal.waitForFunction(() => document.querySelector('output').value === '0%')
+  await normal.locator('#tree [data-id=wheelset]').focus()
+  await normal.keyboard.press('ArrowRight')
+  await normal.keyboard.press('ArrowDown')
+  await normal.keyboard.press('Enter')
+  assert.equal(await normal.textContent('h1'), '轮圈')
+  await normal.keyboard.press('Tab')
+  await normal.keyboard.press('ArrowLeft')
+  assert(await normal.locator('#tree [data-id=rim-bed]').isHidden())
+  await normal.keyboard.press('ArrowRight')
+  assert(await normal.locator('#tree [data-id=rim-bed]').isVisible())
+  await check(normal, 'slider and keyboard')
+  await normal.locator('#search').fill('Shimano DURA-ACE')
+  await normal.keyboard.press('Enter')
+  await check(normal, 'Shimano search')
+  assert.equal(await normal.inputValue('[data-hub-system]'), 'shimano')
+  await normal.click('[data-clip=mech_coast]')
+  await normal.click('[data-hub-step="2"]')
+  await check(normal, '1280px coast panel')
+  const model = await normal.locator('#drawing').boundingBox()
+  const controls = await normal.locator('.hub-panel').boundingBox()
+  assert(model.x >= controls.x + controls.width, 'medium desktop reserves space for controls')
+  await normal.click('#wide')
+  await normal.waitForFunction(() => !document.querySelector('#app').getAnimations().length)
+  await normal.fill('#search', 'CP Record 13')
+  await normal.keyboard.press('Enter')
+  await normal.waitForFunction(() => {
+    const link = document.querySelector('#panel .road-lineup a:focus')
+    if (!link || document.querySelector('#app').getAnimations().length) return false
+    const rect = link.getBoundingClientRect()
+    return document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2) === link
+  })
+  await check(normal, 'chart remains on screen after the panels expand')
+  await normal.close()
+
+  // Reject cookies in a separate profile so both reads and writes to local
+  // storage fail without replacing browser APIs.
+  const restricted = await firefox.launch({
+    headless: true,
+    firefoxUserPrefs: { 'webgl.force-enabled': true, 'network.cookie.cookieBehavior': 2 },
+  })
+  try {
+    const page = await restricted.newPage({ colorScheme: 'light', reducedMotion: 'reduce' })
+    page.on('pageerror', (error) => errors.push(String(error)))
+    await page.goto(url)
+    await check(page, 'startup with storage blocked')
+    await page.click('#theme')
+    await page.click('[data-build=lettering]')
+    await page.click('#wide')
+    assert(await page.isHidden('#tree'))
+    await page.click('#wide')
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await page.emulateMedia({ colorScheme: 'light' })
+    await check(page, 'session preferences with storage blocked')
+    assert.equal(await page.getAttribute('html', 'data-theme'), 'dark')
+    assert.equal(await page.getAttribute('[data-build=lettering]', 'aria-pressed'), 'false')
+  } finally {
+    await restricted.close()
+  }
+
+  const legacy = await firefox.launch({
+    headless: true,
+    firefoxUserPrefs: { 'webgl.disabled': true },
+  })
+  try {
+    const page = await legacy.newPage()
+    await page.goto(url)
+    await page.waitForSelector('body.static')
+    await page.click('#tree [data-id=wheelset]')
+    await page.click('#tree [data-id=hub]')
+    await page.click('#panel [data-system=exp]')
+    await page.waitForFunction(() => document.querySelector('#poster').naturalWidth === 1600)
+    assert.equal(await page.getAttribute('#poster', 'src'), '/previews/hub-dt-ratchet.png')
+    await shot(page, 'fallback')
+    for (const system of ['classic', 'zr1', 'shimano']) {
+      await page.click('#panel .hub-catalog [data-system="' + system + '"]')
+      await page.locator('#poster').evaluate((img) => img.decode())
+      assert.equal(await page.getAttribute('#poster', 'src'), '/previews/hub-' + system + '.png')
+    }
+    await shot(page, 'hub/shimano-static')
+    log.push('WebGL disabled, directory and static detail')
+  } finally {
+    await legacy.close()
+  }
+  assert.deepEqual(errors, [])
+  console.log('PASS', log.length, 'checks in Firefox', browser.version())
+} finally {
+  await writeFile(
+    dir + '/smoke.json',
+    JSON.stringify(
+      {
+        browser: 'Firefox ' + browser.version(),
+        headless: true,
+        measurements,
+        checks: log,
+        errors,
+      },
+      null,
+      2,
+    ) + '\n',
+  )
+  await browser.close()
+  await server.close()
+}

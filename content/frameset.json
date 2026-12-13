@@ -1,0 +1,534 @@
+{
+  "id": "frameset",
+  "level": 1,
+  "name_zh": "车架组",
+  "name_en": "Frameset",
+  "summary": "车架和前叉定义整车的骨架、骑姿与转向几何。",
+  "description": "迎着侧光观察车头到后轴之间的两组三角形。较粗的下管把转向和踩踏载荷送到五通，后叉把力分配给后轮。气动车型常压扁迎风截面，爬坡车控制材料用量，耐力车则常提高车把位置并为宽胎留出余地。碳纤维能按受力方向铺层，铝合金、钢与钛合金也能通过管径和壁厚调节刚性。两辆车即使标着同一码数，头管顶端与五通的相对位置也可能截然不同。",
+  "specs": [
+    {
+      "label": "模型几何",
+      "value": "Stack 565 / Reach 390 mm"
+    },
+    {
+      "label": "头管角",
+      "value": "73°"
+    },
+    {
+      "label": "座管角",
+      "value": "73.5°"
+    }
+  ],
+  "anatomy": [
+    "头管支撑转向总成",
+    "五通汇集主三角与后下叉"
+  ],
+  "tips": [
+    "选码先对比堆高和前伸，再看跨高与胎容。"
+  ],
+  "brands": [
+    "Canyon",
+    "Cervélo",
+    "Colnago",
+    "CUBE",
+    "Factor",
+    "Giant",
+    "Merida",
+    "Orbea",
+    "Pinarello",
+    "Specialized",
+    "Trek"
+  ],
+  "mesh": [
+    "CAT_frameset"
+  ],
+  "children": [
+    {
+      "id": "frame",
+      "level": 2,
+      "name_zh": "车架",
+      "name_en": "Frame",
+      "summary": "围绕五通形成两个三角形，支撑骑手并定位车轮。",
+      "description": "上管、下管、立管与头管围出主三角，后上叉和后下叉在后勾爪汇合。以五通为原点，头管顶中心的高度差是 Stack，水平距离是 Reach。座管角影响坐垫前后范围，轴距与后下叉长度改变轮间配重。BB Drop 则从轮轴连线向下量至五通。碳布按纤维方向叠放，在模具内加压固化，内走线还需为导管转弯预留空间。尺码表中的跨高另从地面量起。",
+      "specs": [
+        {
+          "label": "后下叉",
+          "value": "410 mm"
+        },
+        {
+          "label": "五通下沉",
+          "value": "70 mm"
+        },
+        {
+          "label": "轴距",
+          "value": "约 990 mm"
+        }
+      ],
+      "anatomy": [
+        "后上叉承接坐垫方向的载荷",
+        "下管与头管的接头抵抗扭转"
+      ],
+      "tips": [
+        "不同厂家的标称尺码不宜直接横比。"
+      ],
+      "brands": [
+        "Canyon",
+        "Cervélo",
+        "Colnago",
+        "CUBE",
+        "Factor",
+        "Giant",
+        "Merida",
+        "Orbea",
+        "Pinarello",
+        "Specialized",
+        "Trek"
+      ],
+      "mesh": [
+        "SUB_frame"
+      ],
+      "aliases": [
+        "上管",
+        "下管",
+        "立管",
+        "头管",
+        "后上叉",
+        "后下叉",
+        "勾爪",
+        "Top Tube",
+        "Down Tube",
+        "Seat Tube",
+        "Head Tube",
+        "Seatstay",
+        "Chainstay",
+        "Dropout"
+      ]
+    },
+    {
+      "id": "fork",
+      "level": 2,
+      "name_zh": "前叉",
+      "name_en": "Fork",
+      "summary": "让前轮绕头管轴线转向，承受来自前轮的制动力。",
+      "description": "锥形舵管从头管穿过，叉肩把它分成两条叉腿，末端勾爪共同夹住前轴。将转向轴线向下延长，它与地面的交点通常位于轮胎接地点前方。两点的水平距离叫拖曳距 Trail。在轮径和头管角不变时，增大叉偏移量 Rake 或 Offset 会缩短拖曳距。左叉腿的 Flat Mount 安装座还须承受卡钳施加的扭矩。胎径改变也会改变拖曳距。",
+      "specs": [
+        {
+          "label": "舵管示例",
+          "value": "1⅛″ 至 1½″"
+        },
+        {
+          "label": "模型偏移",
+          "value": "45 mm"
+        }
+      ],
+      "anatomy": [
+        "叉肩上方承托下轴承",
+        "叉腿内侧决定胎肩间隙"
+      ],
+      "tips": [
+        "换叉时同时核对轴冠距和偏移量。"
+      ],
+      "brands": [
+        "Canyon",
+        "CUBE",
+        "Factor",
+        "Giant",
+        "Merida",
+        "Orbea",
+        "Pinarello",
+        "Specialized",
+        "Trek"
+      ],
+      "mesh": [
+        "SUB_fork"
+      ],
+      "aliases": [
+        "舵管",
+        "前叉立管",
+        "叉肩",
+        "Steerer Tube",
+        "Fork Crown"
+      ]
+    },
+    {
+      "id": "headset",
+      "level": 2,
+      "name_zh": "头碗",
+      "name_en": "Headset",
+      "summary": "一对轴承把前叉定位在头管内，同时允许转向。",
+      "description": "上下两端的斜角接触轴承既承受侧向力，也承受沿舵管方向的轴向力。顶盖提供初始预压，压缩环把上轴承与舵管定心。IS 一体式把轴承直接放进车架加工好的座面，ZS 半内藏式把碗杯压在头管内，EC 外挂式把轴承布置在管口外。IS42 和 IS52 描述安装接口的一部分，还要读斜面角度与适配的舵管尺寸。防尘盖也占用舵管高度。",
+      "specs": [
+        {
+          "label": "接口示例",
+          "value": "IS42 / IS52"
+        },
+        {
+          "label": "接触角示例",
+          "value": "36° × 45°，另有其他组合"
+        }
+      ],
+      "anatomy": [
+        "防尘盖挡住汗水",
+        "下档圈连接叉肩和轴承"
+      ],
+      "tips": [
+        "更换前确认上下轴承各自的厚度及内外斜角。"
+      ],
+      "brands": [
+        "Cane Creek",
+        "FSA",
+        "Ritchey"
+      ],
+      "mesh": [
+        "SUB_headset"
+      ],
+      "detail": "headset",
+      "children": [
+        {
+          "id": "headset-bearings",
+          "level": 3,
+          "name_zh": "上下轴承",
+          "name_en": "Angular Contact Bearings",
+          "summary": "两枚相隔一段距离的轴承共同约束舵管。",
+          "description": "前轮压过接缝时，前叉把弯矩带到头管的上下两端。下轴承常有更大直径，内圈斜面贴合叉肩下档，上轴承通过压缩环贴合舵管。两个轴承的配合角与厚度需分别确认，内外圈不可装反。\n\n沿舵管从顶盖往下看，预压力经过把立和垫圈、压缩环及上下轴承，最终回到前叉肩部。转向时要让舵管和头管之间只保留转动自由度，整条受力路径都需要准确的接触面。",
+          "specs": [
+            {
+              "label": "形式",
+              "value": "斜角接触"
+            },
+            {
+              "label": "数量",
+              "value": "上下各一只"
+            }
+          ],
+          "anatomy": [
+            "外圈靠头管",
+            "内圈随前叉转向"
+          ],
+          "tips": [
+            "接触角要与承座吻合。"
+          ],
+          "brands": [
+            "Cane Creek",
+            "FSA",
+            "Ritchey"
+          ],
+          "mesh": [
+            "PART_headset-bearings"
+          ]
+        },
+        {
+          "id": "headset-ring",
+          "level": 3,
+          "name_zh": "压缩环与下档圈",
+          "name_en": "Compression Ring & Crown Race",
+          "summary": "借助锥面把轴向载荷分配到轴承内圈。",
+          "description": "上方带缺口的锥环受压后稍微收拢，消除舵管与内圈之间的间隙。靠近叉肩的下档圈给另一只轴承提供倾斜接触面，也有把下档直接成形在碳叉上的设计。上下两个斜面能使转向轴线居中。\n\n沿舵管从顶盖往下看，预压力经过把立和垫圈、压缩环及上下轴承，最终回到前叉肩部。转向时要让舵管和头管之间只保留转动自由度，整条受力路径都需要准确的接触面。",
+          "specs": [
+            {
+              "label": "定位",
+              "value": "锥面定心"
+            },
+            {
+              "label": "上环",
+              "value": "开口结构"
+            }
+          ],
+          "anatomy": [
+            "压环可径向收缩",
+            "下档托住下轴承"
+          ],
+          "tips": [
+            "一体下档前叉应使用匹配轴承。"
+          ],
+          "brands": [
+            "Cane Creek",
+            "FSA",
+            "Ritchey"
+          ],
+          "mesh": [
+            "PART_headset-ring"
+          ]
+        },
+        {
+          "id": "headset-cap",
+          "level": 3,
+          "name_zh": "顶盖与预压螺丝",
+          "name_en": "Top Cap & Bolt",
+          "summary": "借助舵管内部锚点给整组轴承施加初始载荷。",
+          "description": "内六角螺丝穿过顶盖中心向下连接锚点。螺丝受拉时顶盖边缘压在最上层垫圈或把立上，使上下接触面消除松动。预压过大时转向会变得发涩。骑行时把立与舵管之间的夹紧另有专门结构。\n\n沿舵管从顶盖往下看，预压力经过把立和垫圈、压缩环及上下轴承，最终回到前叉肩部。转向时要让舵管和头管之间只保留转动自由度，整条受力路径都需要准确的接触面。",
+          "specs": [
+            {
+              "label": "作用",
+              "value": "调节轴向预压"
+            },
+            {
+              "label": "固定点",
+              "value": "舵管内锚件"
+            }
+          ],
+          "anatomy": [
+            "盖缘分散压力",
+            "中孔供螺丝通过"
+          ],
+          "tips": [
+            "遵守前叉与把立各自的装配要求。"
+          ],
+          "brands": [
+            "Cane Creek",
+            "FSA",
+            "Ritchey"
+          ],
+          "mesh": [
+            "PART_headset-cap"
+          ]
+        },
+        {
+          "id": "headset-plug",
+          "level": 3,
+          "name_zh": "膨胀芯",
+          "name_en": "Compression Plug",
+          "summary": "为顶盖螺丝提供受拉的螺纹座。",
+          "description": "锥块沿轴向移动时，外侧带缝的套筒会压向舵管内壁。碳舵管常用专用膨胀芯，还可对把立夹持区提供内部支撑。部分金属舵管使用带弹性齿的星形螺母，其固定方式会咬入管壁，适用材料不同。\n\n沿舵管从顶盖往下看，预压力经过把立和垫圈、压缩环及上下轴承，最终回到前叉肩部。转向时要让舵管和头管之间只保留转动自由度，整条受力路径都需要准确的接触面。",
+          "specs": [
+            {
+              "label": "结构",
+              "value": "内锥和分瓣外套"
+            },
+            {
+              "label": "位置",
+              "value": "舵管上端内部"
+            }
+          ],
+          "anatomy": [
+            "中心螺纹承受拉力",
+            "外套分散压力"
+          ],
+          "tips": [
+            "碳舵管按前叉说明选用指定内芯。"
+          ],
+          "brands": [
+            "Cane Creek",
+            "FSA",
+            "Ritchey"
+          ],
+          "mesh": [
+            "PART_headset-plug"
+          ]
+        },
+        {
+          "id": "headset-spacers",
+          "level": 3,
+          "name_zh": "防尘盖与垫圈",
+          "name_en": "Cover & Spacers",
+          "summary": "调整把立高度并保护上轴承入口。",
+          "description": "防尘盖紧邻上轴承，边缘向下延伸挡住水滴。更上面的垫圈通过不同厚度的组合改变把立位置。传统圆环需从舵管顶部取下，全内走线系统常用可分离式垫圈，侧面开槽给管线留出转弯空间。\n\n沿舵管从顶盖往下看，预压力经过把立和垫圈、压缩环及上下轴承，最终回到前叉肩部。转向时要让舵管和头管之间只保留转动自由度，整条受力路径都需要准确的接触面。",
+          "specs": [
+            {
+              "label": "安装",
+              "value": "舵管外侧"
+            },
+            {
+              "label": "形状",
+              "value": "整环或分体"
+            }
+          ],
+          "anatomy": [
+            "垫面传递预压",
+            "盖缘形成防尘间隙"
+          ],
+          "tips": [
+            "总垫高不能超出前叉厂商限制。"
+          ],
+          "brands": [
+            "Cane Creek",
+            "FSA",
+            "Ritchey"
+          ],
+          "mesh": [
+            "PART_headset-spacers"
+          ]
+        }
+      ],
+      "aliases": [
+        "碗组",
+        "头碗组"
+      ]
+    },
+    {
+      "id": "bottom-bracket",
+      "level": 2,
+      "name_zh": "中轴",
+      "name_en": "Bottom Bracket",
+      "summary": "在五通与旋转的曲柄轴之间提供低摩擦支撑。",
+      "description": "先读车架的五通壳宽、孔径和螺纹，再看曲柄轴。BSA 公路常见壳宽为 68 mm，T47 和意大利 ITA 也使用螺纹。BB86、PF30、BB386EVO 与 BBright 属于不同压入接口。左右碗组承载轴承，内圈跟随轴心转动。装配面不平行或配合面微动都可能发出节奏性异响，坐弓与锁踏的声音也会沿管壁传到五通。",
+      "specs": [
+        {
+          "label": "轴径示例",
+          "value": "24 / 28.99（DUB）/ 30 mm"
+        },
+        {
+          "label": "安装方式",
+          "value": "螺纹或压入"
+        }
+      ],
+      "anatomy": [
+        "密封盖保护滚道",
+        "垫圈和预压机构配合控制轴向间隙"
+      ],
+      "tips": [
+        "五通外观相似时查车架技术表。"
+      ],
+      "brands": [
+        "Chris King",
+        "Shimano",
+        "Wheels Manufacturing"
+      ],
+      "mesh": [
+        "SUB_bottom-bracket"
+      ]
+    },
+    {
+      "id": "seatpost",
+      "level": 2,
+      "name_zh": "座管与座管束",
+      "name_en": "Seatpost & Clamp",
+      "summary": "座管支撑坐垫，插入式座管由管束或内置楔块固定。",
+      "description": "车架立管（Seat Tube）从五通向上延伸。常见的座管（Seatpost，也称座杆）插入立管，可在规定范围内上下移动。圆形座管按外径匹配，异形座管通常有专用截面。外置座管束或隐藏式楔块负责固定座管，最上方的坐弓夹具另见坐垫分组。\n\nGiant Propel Advanced SL 的一体式座管（ISP）与车架一起成型。顶部夹座套在延伸段外，座高微调范围由夹座和垫片决定。选择该车架并拆解，可以观察到立管和延伸段始终连在一起。",
+      "specs": [
+        {
+          "label": "圆管示例",
+          "value": "27.2 / 31.6 mm"
+        },
+        {
+          "label": "定位",
+          "value": "圆形或专用异形"
+        }
+      ],
+      "anatomy": [
+        "插入式座管可从车架抽出",
+        "一体式座管的顶部夹座可以拆下"
+      ],
+      "tips": [
+        "插入式座管须留意最小插入量。一体式座管须核对车架尺码、原有长度和夹座调节范围。"
+      ],
+      "brands": [
+        "Canyon",
+        "CUBE",
+        "Factor",
+        "Giant",
+        "Merida",
+        "Orbea",
+        "Pinarello",
+        "Specialized",
+        "Trek"
+      ],
+      "mesh": [
+        "SUB_seatpost"
+      ],
+      "aliases": [
+        "座杆",
+        "座管束",
+        "一体式座管",
+        "顶部夹座",
+        "ISP",
+        "Integrated Seatpost",
+        "Seatmast",
+        "Topper",
+        "Giant Propel Advanced SL"
+      ]
+    },
+    {
+      "id": "thru-axle",
+      "level": 2,
+      "name_zh": "筒轴",
+      "name_en": "Thru-Axle",
+      "summary": "穿过花鼓，把车轮固定在两侧封闭的勾爪之间。",
+      "description": "传统快拆 QR 以细拉杆把花鼓压在开口勾爪中，筒轴则贯穿车架或前叉和花鼓，末端旋入对面的螺纹座。标注中的首个数代表轴径，第二个数描述花鼓两端的安装宽度。筒轴本身还穿过勾爪，实际长度会更大。即使两辆车都用相同宽度的后花鼓，头部接触面、螺纹长度和螺距也可能不同。有的轴头还使用独立锥形垫片，选件时也应一并核对。",
+      "specs": [
+        {
+          "label": "前轮",
+          "value": "12 × 100 mm"
+        },
+        {
+          "label": "后轮",
+          "value": "12 × 142 mm"
+        }
+      ],
+      "anatomy": [
+        "轴头压紧一侧勾爪",
+        "中段贯穿花鼓内轴"
+      ],
+      "tips": [
+        "按原轴标记核对长度、螺距和轴头形状。"
+      ],
+      "brands": [
+        "Canyon",
+        "CUBE",
+        "Giant",
+        "Merida",
+        "Orbea",
+        "Pinarello",
+        "Specialized",
+        "Trek"
+      ],
+      "mesh": [
+        "SUB_thru-axle"
+      ],
+      "aliases": [
+        "桶轴",
+        "贯通轴",
+        "Thru Axle"
+      ]
+    },
+    {
+      "id": "hanger",
+      "level": 2,
+      "name_zh": "尾钩",
+      "name_en": "Derailleur Hanger",
+      "summary": "为后拨提供可替换的精确安装面。",
+      "description": "从右后勾爪向下看，尾钩将后拨上端固定在后轴附近。侧向撞击可能先使它弯曲，减轻昂贵车架的损伤，但不能保证车架完好。轻微偏斜也会在长导轮架末端放大，造成某一段飞轮换挡异常。部分公路及砾石车架采用 SRAM UDH 通用接口。适配的全挂式后拨可卸去传统尾钩，直接利用轴周围的安装面。接口取决于车架的后端结构。",
+      "specs": [
+        {
+          "label": "接口",
+          "value": "车架专用 / UDH"
+        },
+        {
+          "label": "位置",
+          "value": "后轮驱动侧"
+        }
+      ],
+      "anatomy": [
+        "螺孔定位后拨",
+        "止挡决定后拨初始姿态"
+      ],
+      "tips": [
+        "查车架年份和勾爪形状再选备件。"
+      ],
+      "brands": [
+        "Canyon",
+        "CUBE",
+        "Giant",
+        "Merida",
+        "Orbea",
+        "Pinarello",
+        "Specialized",
+        "Trek"
+      ],
+      "mesh": [
+        "SUB_hanger"
+      ],
+      "aliases": [
+        "后拨尾钩",
+        "通用尾钩",
+        "UDH"
+      ]
+    }
+  ],
+  "aliases": [
+    "Factor ONE",
+    "Factor OSTRO VAM",
+    "Factor MONZA",
+    "Factor O2 VAM"
+  ]
+}
