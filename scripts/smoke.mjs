@@ -9,7 +9,9 @@ const dir = 'qa'
 await mkdir(dir + '/factor', { recursive: true })
 await mkdir(dir + '/hub', { recursive: true })
 await mkdir(dir + '/anatomy', { recursive: true })
-const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
+// Serve under a project path so root-relative model and preview URLs fail as on GitHub Pages.
+const base = '/roadbike-anatomy/'
+const server = await createServer({ base, server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
 await server.listen()
 const url = server.resolvedUrls.local[0]
 const browser = await firefox.launch({
@@ -514,12 +516,12 @@ try {
     await page.click('#tree [data-id=hub]')
     await page.click('#panel [data-system=exp]')
     await page.waitForFunction(() => document.querySelector('#poster').naturalWidth === 1600)
-    assert.equal(await page.getAttribute('#poster', 'src'), '/previews/hub-dt-ratchet.png')
+    assert.equal(await page.getAttribute('#poster', 'src'), base + 'previews/hub-dt-ratchet.png')
     await shot(page, 'fallback')
     for (const system of ['classic', 'zr1', 'shimano']) {
       await page.click('#panel .hub-catalog [data-system="' + system + '"]')
       await page.locator('#poster').evaluate((img) => img.decode())
-      assert.equal(await page.getAttribute('#poster', 'src'), '/previews/hub-' + system + '.png')
+      assert.equal(await page.getAttribute('#poster', 'src'), base + 'previews/hub-' + system + '.png')
     }
     await shot(page, 'hub/shimano-static')
     log.push('WebGL disabled, directory and static detail')

@@ -40,7 +40,7 @@ function choice(
 }
 
 function picture(id: string) {
-  return `<img alt="" width="72" height="47" src="/previews/options/${id}.png">`
+  return `<img alt="" width="72" height="47" src="${import.meta.env.BASE_URL}previews/options/${id}.png">`
 }
 
 export function wheelSize() {

@@ -589,7 +589,7 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
     if (token !== revision) return
     // A still stands in only while a download is still running.
     if (downloading && !ready.has(name)) {
-      poster.src = '/previews/' + (state.detailPreview ?? 'bike') + '.png'
+      poster.src = import.meta.env.BASE_URL + 'previews/' + (state.detailPreview ?? 'bike') + '.png'
       poster.hidden = false
     }
     try {
@@ -651,7 +651,7 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
     } catch (error) {
       models.delete(name)
       if (token !== revision) return
-      poster.src = '/previews/' + (state.detailPreview ?? 'bike') + '.png'
+      poster.src = import.meta.env.BASE_URL + 'previews/' + (state.detailPreview ?? 'bike') + '.png'
       poster.hidden = false
       status.textContent = '模型加载失败，显示渲染预览。重新选择可重试。'
       console.error(error)

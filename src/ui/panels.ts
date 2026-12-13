@@ -184,7 +184,7 @@ function overview() {
         : { label: '圈刹', value: '前后双轴夹器' },
     ])}
     <h3>机构精选</h3>
-    <button class="feature" data-enter="${hub.owner}" data-system="${hub.id}"><img src="/previews/${hubPreview(hub, catalog.get(hub.owner)!.detail!)}.png" alt=""><span>${hub.title}<small>花鼓 · ${hub.label}</small></span>${icon('right', 15)}</button>`
+    <button class="feature" data-enter="${hub.owner}" data-system="${hub.id}"><img src="${import.meta.env.BASE_URL}previews/${hubPreview(hub, catalog.get(hub.owner)!.detail!)}.png" alt=""><span>${hub.title}<small>花鼓 · ${hub.label}</small></span>${icon('right', 15)}</button>`
 }
 
 export function infoPanel() {

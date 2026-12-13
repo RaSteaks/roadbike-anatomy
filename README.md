@@ -23,6 +23,10 @@ npm run dev
 
 已附生成的资源，直接预览无需安装 Blender。运行 `npm run build` 构建静态站点，`npm run preview` 预览 dist。
 
+## GitHub Pages
+
+首次部署时，在仓库的 **Settings → Pages → Build and deployment** 中将 **Source** 设为 **GitHub Actions**。推送到 `main` 或在 Actions 中手动运行 [Deploy to GitHub Pages](.github/workflows/pages.yml) 后，工作流会校验内容，按 Pages 的实际路径构建站点并发布 `dist/`。
+
 ## 使用
 
 - 整车总览右侧直接选配。手机点「自由搭配」，切换车架、套件、车把与轮组。选择自动保存在当前浏览器，可点「恢复默认」。车架下管两侧的文字默认显示，可用「字标」关闭。
@@ -69,7 +73,7 @@ npm test
 ## 数据与交付边界
 
 - 六份内容文件使用嵌套子节点，细节文件由入口的 `detail` 指向。坐垫与锁踏的细节场景沿用整车中的相同部件 ID。
-- 建模脚本和网页直接加载的 `public/models/`、`public/previews/` 随仓库分发。构建输出 `dist/` 只保存在本地。
+- 建模脚本和网页直接加载的 `public/models/`、`public/previews/` 随仓库分发。构建输出 `dist/` 不提交到 Git。
 - `.blend` 工作文件只保存在本地，构建无需这些场景。`blender/roadbike-study.blend` 包含三辆可拆整车、前碟刹和 36T 端面棘轮，共五个场景。前三辆车拖动时间轴 0–60 帧可切换装配与拆解。
 - 本地的 `blender/factor.blend` 前四个场景可在 0–60 帧拆解整车，每辆车附侧面、正面和斜前相机。场景 05 和 06 分别对照轮组与把组。在新的 Blender 3.6 常规工程运行 [factor_study.py](blender/factor_study.py) 可重新生成。参考图和规格见 [Factor Road](docs/REFERENCES.md#factor-road-的参考搭配)。
 - 各选件按系列公开资料绘制，字标用系统字体排版，图片不作为网页贴图。车架共享轮轴、五通及车头定位，跨品牌混搭、圈刹转换和自定义轮径用于结构对照，不能据此判断实车兼容性。Shimano R9270 的齿面运动以原理示意，HG L2 的 18 条花键属于飞轮接口。ENVE 波簧取自公开专利示例。单独选用的 DT 塔基仅改变花鼓细节。

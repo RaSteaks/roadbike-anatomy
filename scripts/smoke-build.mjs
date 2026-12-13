@@ -573,13 +573,13 @@ async function checkWheelFit(page) {
   const result = await page.evaluate(async () => {
     // Load the actual GLB through the viewer and measure the assembled geometry
     // in mm. Include both extremes and a round trip to the default wheel size.
-    const { loadModel } = await import('/src/scene/model-registry.ts')
-    const { saveBuild, defaults } = await import('/src/state/build.ts')
-    const { Raycaster } = await import('/@id/three')
+    const { loadModel } = await import('./src/scene/model-registry.ts')
+    const { saveBuild, defaults } = await import('./src/state/build.ts')
+    const { Raycaster } = await import('./@id/three')
     const bike = await loadModel('bike', () => {})
     const fit = []
-    const { state } = await import('/src/state/store.ts')
-    const { catalog } = await import('/src/content/load.ts')
+    const { state } = await import('./src/state/store.ts')
+    const { catalog } = await import('./src/content/load.ts')
     // A visible connector must survive on the assembled bike. Only opening
     // the hose should reveal the long run through the handlebar and frame.
     await bike.configure()

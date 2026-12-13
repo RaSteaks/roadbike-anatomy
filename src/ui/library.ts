@@ -12,7 +12,7 @@ function options(label: string, items: string[]) {
 
 function entry(doc: Reference) {
   return `<a class="publication${doc.preview ? ' paper' : ''}" href="${doc.url}" target="_blank" rel="noopener noreferrer">
-    ${doc.preview ? `<img src="/previews/options/${doc.preview}.png" alt="">` : icon('document', 20)}
+    ${doc.preview ? `<img src="${import.meta.env.BASE_URL}previews/options/${doc.preview}.png" alt="">` : icon('document', 20)}
     <span><strong>${doc.title}</strong>
     <small>${doc.brand}${doc.series.length ? ' · ' + doc.series.join(' / ') : ''}</small></span>
     <span class="publication-type">${doc.type}</span><small>${doc.format}</small>${icon('external', 16)}

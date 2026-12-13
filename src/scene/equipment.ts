@@ -15,7 +15,7 @@ export function equipment(loader: GLTFLoader, nodes: Map<string, Object3D>) {
     let file = cache.get(id)
     if (!file) {
       file = loader
-        .loadAsync('/models/options/' + id + '.glb')
+        .loadAsync(import.meta.env.BASE_URL + 'models/options/' + id + '.glb')
         .then((gltf) => {
           const parts: Parts = new Map()
           const inserts = new Map<string, Object3D>()

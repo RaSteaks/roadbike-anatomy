@@ -21,7 +21,7 @@ interface Surface {
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 export async function loadModel(name: string, progress: (percent: number) => void) {
-  const file = await loader.loadAsync('/models/' + name + '.glb', (e) =>
+  const file = await loader.loadAsync(import.meta.env.BASE_URL + 'models/' + name + '.glb', (e) =>
     progress(e.total ? Math.round((e.loaded * 100) / e.total) : 0),
   )
   const root = file.scene

@@ -27,7 +27,7 @@ el('#app').innerHTML = `
 <div class="hint">${icon('info', 16)}<span>点击部件让它跳出<br>再点一次拆开，点空白收回</span></div></aside>
 <button id="veil" aria-label="收起目录" hidden></button>
 <main>
-  <div id="drawing"><i class="contact"></i><i class="contact"></i><img id="poster" src="/previews/bike.png" alt="整车渲染预览"></div>
+  <div id="drawing"><i class="contact"></i><i class="contact"></i><img id="poster" src="${import.meta.env.BASE_URL}previews/bike.png" alt="整车渲染预览"></div>
   <div class="view-title"><span id="level">L0</span><b id="title">整车视图</b></div>
   <div class="tools">${tool('labels', '显示部件标注', 'tag')}${tool('fit', '适应窗口', 'fit')}${tool('reset', '复位视角', 'reset')}${tool('wide', '收起两侧面板', 'panels')}</div>
   <div id="mechanism"></div>
@@ -487,7 +487,7 @@ subscribe((change) => {
   poster.alt = (state.detail?.name_zh ?? '整车') + '渲染预览'
   if (!poster.hidden && document.body.classList.contains('static'))
     poster.src =
-      '/previews/' + (state.detailPreview ?? (percent > 45 ? 'exploded' : 'bike')) + '.png'
+      import.meta.env.BASE_URL + 'previews/' + (state.detailPreview ?? (percent > 45 ? 'exploded' : 'bike')) + '.png'
 })
 state.freehub = hubFreehubs.find((type) => type === build.groupset.driver) ?? 'HG'
 notify('select')

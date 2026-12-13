@@ -6,6 +6,9 @@
 !/.gitattributes
 !/LICENSE
 !/README.md
+!/.github/
+!/.github/workflows/
+!/.github/workflows/pages.yml
 
 # 网页入口、依赖与构建配置
 !/index.html
