@@ -9,7 +9,7 @@ npm ci --omit=dev
 npm start
 ```
 
-访问 [http://127.0.0.1:8080/](http://127.0.0.1:8080/)。启动时 Vite 在内存中编译一次，服务直接从 `public/` 读取 GLB 和 PNG，不读写 `dist/`，无需 Blender。可通过环境变量 `HOST` 和 `PORT` 覆盖监听地址和端口。手动更新代码后重启服务。
+访问 [http://127.0.0.1:9999/](http://127.0.0.1:9999/)。启动时 Vite 在内存中编译一次，服务直接从 `public/` 读取 GLB 和 PNG，不读写 `dist/`，无需 Blender。可通过环境变量 `HOST` 和 `PORT` 覆盖监听地址和端口。手动更新代码后重启服务。
 
 阿里云 Linux 的开机自启、Nginx 反向代理及更新步骤见 [服务器部署](deploy/README.md)。
 

@@ -4,7 +4,7 @@
 
 ## 1. 准备运行目录
 
-以下示例使用同一台 Linux 主机上的 Nginx 和 systemd，网站目录为 `/opt/roadbike-anatomy`，服务端口为 `127.0.0.1:8080`。建议系统安装 Node.js 22.12 以上的 22.x 版本和 npm 10。先检查系统路径中的 Node 版本。
+以下示例使用同一台 Linux 主机上的 Nginx 和 systemd，网站目录为 `/opt/roadbike-anatomy`，服务端口为 `127.0.0.1:9999`。建议系统安装 Node.js 22.12 以上的 22.x 版本和 npm 10。先检查系统路径中的 Node 版本。
 
 ```sh
 env PATH=/usr/local/bin:/usr/bin:/bin node -v
@@ -43,21 +43,21 @@ sudo install -m 0644 deploy/roadbike.service /etc/systemd/system/roadbike.servic
 sudo systemctl daemon-reload
 sudo systemctl enable --now roadbike
 sudo systemctl status roadbike --no-pager
-curl -fIsS --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:8080/
-curl -fIsS http://127.0.0.1:8080/models/bike.glb
+curl -fIsS --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:9999/
+curl -fIsS http://127.0.0.1:9999/models/bike.glb
 ```
 
 两个请求都应返回 HTTP 200，模型的 Content-Type 应为 `model/gltf-binary`。systemd 直接运行与 `npm start` 相同的 Node 入口，开机自启，异常退出后等待 5 秒重试。关闭 SSH 窗口不影响网站。
 
 ## 3. Nginx 反向代理
 
-保留域名 `roadbike.rasteaks.cn` 的 DNS 和 HTTPS 配置。若从另一台电脑迁移，请将该子域名指向云服务器，确认阿里云安全组允许网站所用的 80、443 端口。8080 只供同机 Nginx 使用，无需在安全组中开放。
+保留域名 `roadbike.rasteaks.cn` 的 DNS 和 HTTPS 配置。若从另一台电脑迁移，请将该子域名指向云服务器，确认阿里云安全组允许网站所用的 80、443 端口。9999 只供同机 Nginx 使用，无需在安全组中开放。
 
 **已有此域名的站点**。保留原来的 80 跳转和 443 证书配置。备份原配置，把此域名下的 `root`、`try_files` 和单独处理 `/assets/`、`/models/`、`/previews/` 的静态文件规则替换为以下代理。不要添加第二个同域名的 server 块。
 
 ```nginx
 location / {
-    proxy_pass http://127.0.0.1:8080;
+    proxy_pass http://127.0.0.1:9999;
     proxy_http_version 1.1;
     proxy_set_header Host $host;
     proxy_set_header Connection "";

@@ -105,7 +105,7 @@ async function sendFile(request, response, url, file) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const host = process.env.HOST || '127.0.0.1'
-  const port = Number(process.env.PORT ?? 8080)
+  const port = Number(process.env.PORT ?? 9999)
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('PORT must be 1–65535')
 
   const server = await createSite()
