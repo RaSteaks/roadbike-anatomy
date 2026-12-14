@@ -632,6 +632,8 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
   const variants = ['shifter', 'front-derailleur', 'rear-derailleur', 'crankset-bb', 'cassette']
   function modelName(detail?: string) {
     if (!detail) return 'bike'
+    if (detail === 'pedal-cleat' && state.pedalSystem === 'speedplay')
+      return 'variants/speedplay-pedal-cleat'
     if (variants.includes(detail) && build.groupset !== defaults.groupset)
       return 'variants/' + build.groupset.id + '-' + detail
     return 'detail/' + detail

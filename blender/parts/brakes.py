@@ -75,17 +75,57 @@ def bolt_ring(g, point, axis, outer, inner, depth, mat, n=24):
 
 
 def mounting_bolt(g, bearing, direction, length):
+    # Pan-head bolt with a washer, used where the rear caliper bolts to the stay.
     g.rod(bearing-direction*2, bearing+direction*length, 2.55, 'dark', 16)
     bolt_ring(g, bearing-direction*.55, direction, 5.6, 2.65, 1.1, 'alloy')
     bolt_ring(g, bearing-direction*2.5, direction, 4.6, 2.15, 2.8, 'steel', 18)
     g.rod(bearing-direction*2.4, bearing-direction*3.55, 2.23, 'black', 6)
 
 
+# M5 flat-head screws: a 90° head about 9.2 mm across sinks into the
+# adapter plate, so the top face sits flush instead of standing proud.
+HEAD_RADIUS, SHANK = 4.6, 2.45
+SINK = HEAD_RADIUS-SHANK
+
+
+def turned(g, point, axis, profile, mat, n=48):
+    """Sweep (radius, axial) points around `axis` with bolt_ring's orientation."""
+    cross = axis.cross(Y)
+    g.loft([[point+(Y*cos(tau*i/n)+cross*sin(tau*i/n))*r+axis*z for r,z in profile]
+            for i in range(n)], mat, loop=True)
+
+
+def countersunk_eye(g, point, axis, outer, inner, depth, side, mat, n=48):
+    """A plate eye like bolt_ring with a 90° countersink on one face (side ±1)."""
+    bevel = min(depth*.25, (outer-inner)*.25, .55)
+    d = depth/2
+    mouth = HEAD_RADIUS+.12
+    profile = [(inner,-d), (outer-bevel,-d), (outer,-d+bevel),
+               (outer,d-bevel), (outer-bevel,d), (inner,d)]
+    if side > 0:
+        profile[-1:] = [(mouth,d), (inner,d-(mouth-inner))]
+    else:
+        profile[:1] = [(inner,-d+(mouth-inner)), (mouth,-d)]
+    turned(g, point, axis, profile, mat, n)
+
+
+def flat_head_bolt(g, bearing, direction, length, n=48):
+    """Countersunk socket screw whose head face lies in the plate surface at
+    `bearing`; `direction` points along the shank into the threads."""
+    g.rod(bearing+direction*(SINK-.05), bearing+direction*length, SHANK, 'dark', 24)
+    # Socket floor, lip, flat face, edge break, then the 90° cone to the shank.
+    turned(g, bearing, direction, [(1.62,1.6), (1.82,-.04), (HEAD_RADIUS-.22,-.04),
+                                   (HEAD_RADIUS,.18), (SHANK,SINK)], 'steel', n)
+    g.rod(bearing+direction*1.5, bearing+direction*1.72, 1.7, 'black', 6)
+
+
 def front_adapter(g, local=False):
     first = len(g.verts)
     positions = sorted((*FORK_HOLES, *ADAPTER_HOLES), key=lambda p: p.z)
+    # Fork screws enter from the outer face, caliper screws from the fork side.
     for point in positions:
-        bolt_ring(g, point-FORK_FACE*(PLATE/2), FORK_FACE, 8, 2.75, PLATE, 'dark', 32)
+        side = -1 if point in FORK_HOLES else 1
+        countersunk_eye(g, point-FORK_FACE*(PLATE/2), FORK_FACE, 8, 2.75, PLATE, side, 'dark')
     for a, b in zip(positions, positions[1:]):
         t = min(.37, 6/(b-a).length)
         g.tube([a.lerp(b,f)-FORK_FACE*(PLATE/2) for f in (t,.5,1-t)],
@@ -93,9 +133,9 @@ def front_adapter(g, local=False):
     # The drive heads face opposite sides of the bracket. Only the two
     # end screws reach the fork's threaded inserts.
     for point in FORK_HOLES:
-        mounting_bolt(g, point-FORK_FACE*PLATE, FORK_FACE, PLATE+8)
+        flat_head_bolt(g, point-FORK_FACE*PLATE, FORK_FACE, PLATE+8)
     for point in ADAPTER_HOLES:
-        mounting_bolt(g, point, -FORK_FACE, PLATE+7)
+        flat_head_bolt(g, point, -FORK_FACE, PLATE+7)
     tip = FORK_BOSS+FORK_UP*47-FORK_FACE*(PLATE+.3)+Y*3
     for side in (-1,1):
         g.rod(tip, tip-FORK_UP*3.2+Y*side*1.55, .62, 'steel', 8)

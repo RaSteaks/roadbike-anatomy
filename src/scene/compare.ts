@@ -1,4 +1,5 @@
 import {
+  Mesh,
   AmbientLight,
   AnimationMixer,
   Box3,
@@ -16,7 +17,6 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { LoaderUtils } from 'three'
-import { defaults } from '../state/build'
 import { downloadModel, modelUrl } from './download'
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
@@ -28,25 +28,33 @@ const views: Record<string, [number, number, number]> = {
   'front-derailleur': [0.52, 0.2, 1],
   'rear-derailleur': [0.73, 0.21, 1],
   shifter: [0.44, 0.34, 1],
+  'pedal-cleat': [0.45, 0.66, 1],
+  // Cleats lie flat; look from above and a little to the side.
+  cleat: [0.35, 1, 0.5],
 }
 
-function modelName(detail: string, groupset: string) {
-  return groupset === defaults.groupset.id
-    ? 'detail/' + detail
-    : 'variants/' + groupset + '-' + detail
-}
+const props = ['rd-sprockets']
 
 interface Side {
   root: Object3D
   action?: AnimationAction
   mixer: AnimationMixer
-  top: Vector3
+  box: Box3
 }
 
 async function load(name: string, progress: (pct: number) => void): Promise<Side> {
   const data = await downloadModel(name, progress)
   const file = await loader.parseAsync(data, LoaderUtils.extractUrlBase(modelUrl(name)))
   const root = file.scene
+  // Some detail scenes carry teaching props that are not part of the
+  // component, e.g. the rear derailleur's three reference sprockets that mark
+  // where the pulley lines up. Side by side they read as part of the product.
+  root.traverse((obj) => {
+    if (props.includes(obj.userData.id)) obj.visible = false
+    // Optional extras (a shoe sole, a power-meter pedal body) appear in the
+    // main viewer only when selected; leave them out of the side-by-side view.
+    if (obj.userData.optional || obj.userData.meter === 'pedal') obj.visible = false
+  })
   const mixer = new AnimationMixer(root)
   const clip = file.animations.find((c) => c.name === 'L3_explode')
   const action = clip ? mixer.clipAction(clip) : undefined
@@ -55,7 +63,17 @@ async function load(name: string, progress: (pct: number) => void): Promise<Side
     action.clampWhenFinished = true
     action.play().paused = true
   }
-  return { root, action, mixer, top: new Vector3() }
+  return { root, action, mixer, box: new Box3() }
+}
+
+// Bounds of what is drawn; hidden teaching props do not count.
+function visibleBox(root: Object3D) {
+  const box = new Box3()
+  root.updateMatrixWorld(true)
+  root.traverseVisible((obj) => {
+    if (obj instanceof Mesh) box.expandByObject(obj)
+  })
+  return box
 }
 
 function pose(side: Side, amount: number) {
@@ -96,8 +114,21 @@ export function startCompare(host: HTMLElement, status: HTMLElement, initial: nu
     // Each caption follows the top of its own model as the view turns.
     const w = canvas.clientWidth
     const h = canvas.clientHeight
+    // Each caption sits above the highest point of its model on screen, so a
+    // flat part seen from above is not covered by its own name.
+    const corner = new Vector3()
     sides.forEach((side, i) => {
-      const p = side.top.clone().project(camera)
+      const { min, max } = side.box
+      let x = 0
+      let y = -Infinity
+      for (const cx of [min.x, max.x])
+        for (const cy of [min.y, max.y])
+          for (const cz of [min.z, max.z]) {
+            corner.set(cx, cy, cz).project(camera)
+            x += corner.x / 8
+            y = Math.max(y, corner.y)
+          }
+      const p = { x, y }
       const caption = captions[i]
       if (!caption) return
       caption.style.left = ((p.x + 1) / 2) * w + 'px'
@@ -140,7 +171,7 @@ export function startCompare(host: HTMLElement, status: HTMLElement, initial: nu
       side.root.position.set(0, 0, 0)
       pose(side, 1)
       side.root.updateMatrixWorld(true)
-      const box = new Box3().setFromObject(side.root)
+      const box = visibleBox(side.root)
       centers.push(box.getCenter(new Vector3()))
       radius = Math.max(radius, box.getSize(new Vector3()).length() / 2)
     }
@@ -165,7 +196,9 @@ export function startCompare(host: HTMLElement, status: HTMLElement, initial: nu
     controls.update()
   }
 
-  async function show(detail: string, a: string, b: string) {
+  // Show two models, named as in public/models, framed for `detail`.
+  // Resolves whether either one has an exploded pose to scrub through.
+  async function show(detail: string, a: string, b: string): Promise<boolean> {
     const mine = ++token
     status.hidden = false
     status.textContent = '载入模型…'
@@ -176,10 +209,10 @@ export function startCompare(host: HTMLElement, status: HTMLElement, initial: nu
     }
     try {
       const loaded = await Promise.all([
-        load(modelName(detail, a), report(0)),
-        load(modelName(detail, b), report(1)),
+        load(a, report(0)),
+        load(b, report(1)),
       ])
-      if (mine !== token) return
+      if (mine !== token) return false
       for (const side of sides) scene.remove(side.root)
       sides = loaded
       for (const side of sides) scene.add(side.root)
@@ -187,8 +220,10 @@ export function startCompare(host: HTMLElement, status: HTMLElement, initial: nu
       arrange(detail)
       status.hidden = true
       invalidate()
+      return sides.some((side) => side.action)
     } catch {
       if (mine === token) status.textContent = '模型载入失败，可以重新选择以重试。'
+      return false
     }
   }
 
@@ -197,8 +232,8 @@ export function startCompare(host: HTMLElement, status: HTMLElement, initial: nu
     for (const side of sides) {
       pose(side, amount)
       side.root.updateMatrixWorld(true)
-      const box = new Box3().setFromObject(side.root)
-      side.top.set((box.min.x + box.max.x) / 2, box.max.y, (box.min.z + box.max.z) / 2)
+      const box = visibleBox(side.root)
+      side.box.copy(box)
     }
   }
 

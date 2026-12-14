@@ -217,3 +217,10 @@
     font-size: 13px;
   }
 }
+.pedal-compare {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-top: 14px;
+}

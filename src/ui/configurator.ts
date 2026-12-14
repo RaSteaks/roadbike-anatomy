@@ -25,7 +25,7 @@ import { hubOwner, hubSystems, wheelHub } from '../state/hubs'
 import { state } from '../state/store'
 import { icon } from './icons'
 import { groupsetTiers } from './tiers'
-import { compareButton, components, rival } from './compare'
+import { compareButton, components, crankAxle, rival } from './compare'
 import { rotorChoice, rotorNote } from './rotor'
 import './configurator.css'
 
@@ -214,7 +214,7 @@ function hubChoice() {
 
 const brandNames: Record<string, string> = {
   Specialized: '闪电', Giant: '捷安特', Trek: '崔克', Merida: '美利达',
-  Pinarello: '皮娜瑞罗', Colnago: '梅花', Winspace: '纹石',
+  Pinarello: '皮娜瑞罗', Colnago: '梅花', Winspace: '银贝斯',
 }
 
 // Match model codes with or without punctuation and accept Chinese brand names.
@@ -358,7 +358,7 @@ export function fittedPart() {
     reference.brake !== build.brake ||
     reference.cockpit !== build.cockpit.type ||
     reference.shift !== group.shift
-  const note = !comparing
+  let note = !comparing
     ? ''
     : state.brakePreview && reference.mount !== assembly().mount
       ? '结构对照 · 当前车架仅支持' + (build.brake === 'rim' ? '圈刹' : '碟刹')
@@ -366,7 +366,18 @@ export function fittedPart() {
   const name = (text: string) => `<b>${text}</b>`
   let line = ''
   let controls = ''
-  if (category === 'groupset') {
+  // The bottom bracket joins frame and crank: the frame's shell decides
+  // whether the cups thread or press in, the crankset decides the bearing bore.
+  const bracket = () =>
+    `车架五通 ${name(build.frameset.brand + ' ' + build.frameset.model)}：决定碗组是螺纹旋入还是压入<br>` +
+    `牙盘主轴 ${name(crankAxle(group.id) || group.model)}：决定轴承内径，随套件 ${group.model}`
+  if (within('bottom-bracket')) {
+    line = bracket()
+    controls = `<button class="section-link" data-exploded="crank-cups">看牙盘组里的中轴碗组 ${icon('right', 13)}</button>`
+  } else if (within('crank-cups')) {
+    line = bracket()
+    controls = `<button class="section-link" data-id="bottom-bracket">看车架上的中轴 ${icon('right', 13)}</button>`
+  } else if (category === 'groupset') {
     // Where a choice applies, the control itself names what is fitted.
     if (within(...brakeParts)) controls = brakeChoices()
     else if (within('rotor')) {
@@ -399,8 +410,22 @@ export function fittedPart() {
       controls = frameChoice() + `<small>${build.frameset.note}</small>`
     } else line = '随车架 ' + name(frame)
   } else if (category === 'cockpit') {
-    line = '把组 ' + name(build.cockpit.model)
-    if (!within('bar-tape')) controls = bars()
+    // A split bar and stem, or a one-piece cockpit, shown while the other
+    // kind is fitted: say so plainly and offer to fit this kind instead.
+    const kinds = { integrated: '一体把', split: '分体把' }
+    const shown = within('integrated-cockpit') ? 'integrated' : within('handlebar', 'stem') ? 'split' : ''
+    const fitted = build.cockpit.type as keyof typeof kinds
+    if (shown && shown !== fitted) {
+      note = ''
+      line =
+        shown === 'split'
+          ? `这辆车装的是${name('一体把')}，弯把和把立做成了一体，没有单独的${part.name_zh}。现在看到的是分体把的${part.name_zh}，便于对照。`
+          : `这辆车装的是${name('分体把')}（弯把加把立）。现在看到的是一体把的结构，便于对照。`
+      controls = `<button class="section-link" data-build="cockpit" value="${shown}">换成${kinds[shown]}，装到车上看 ${icon('right', 13)}</button>`
+    } else {
+      line = '把组 ' + name(build.cockpit.model)
+      if (!within('bar-tape')) controls = bars()
+    }
   }
   return `<section class="fitted" aria-label="这辆车上">
     <h3>这辆车上</h3>

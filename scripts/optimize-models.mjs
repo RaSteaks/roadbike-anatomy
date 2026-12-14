@@ -16,11 +16,15 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies(
   'meshopt.encoder': MeshoptEncoder,
   'meshopt.decoder': MeshoptDecoder,
 })
+// Model names on the command line (e.g. `bike variants/red-crankset-bb`)
+// limit the run to those files; with none, every GLB is checked.
+const requested = process.argv.slice(2)
 const names = ['bike']
 for (const folder of ['detail', 'options', 'variants']) {
   const files = await readdir('public/models/' + folder)
   for (const file of files) if (file.endsWith('.glb')) names.push(folder + '/' + file.slice(0, -4))
 }
+if (requested.length) names.splice(0, names.length, ...names.filter((name) => requested.includes(name)))
 for (const name of names) {
   const before = readModel(name)
   if (before.json.extensionsUsed?.includes('EXT_meshopt_compression')) continue

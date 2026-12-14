@@ -451,6 +451,13 @@ mechanism.onchange = (event) => {
     mechanism.querySelector<HTMLSelectElement>('[data-chain-type]')?.focus()
     return
   }
+  if (input.hasAttribute('data-pedal-system')) {
+    state.pedalSystem = input.value === 'speedplay' ? 'speedplay' : 'three-bolt'
+    // A different GLB: reload the scene the same way a build change does.
+    notify('build')
+    mechanism.querySelector<HTMLSelectElement>('[data-pedal-system]')?.focus()
+    return
+  }
   if (input.hasAttribute('data-rotor-type')) {
     const rotor = rotorOption(input.value)
     if (rotor) chooseRotor(rotor)

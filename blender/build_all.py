@@ -9,7 +9,7 @@ from config import BUILDS, CATEGORIES, PUBLIC
 from lib.hierarchy import empty, node
 from details import (hub_dt_ratchet, hub_pawl, hub_shimano, hub_enve, hub_onyx, headset, rim_section, crankset_bb,
                      front_derailleur, rear_derailleur, chain, caliper, shifter, saddle_layers,
-                     pedal_cleat, cassette, cable_caliper, rim_brake, rotor, valves)
+                     pedal_cleat, pedal_speedplay, cleats, cassette, cable_caliper, rim_brake, rotor, valves)
 from parts import frameset, wheelset, groupset, cockpit, saddle, pedals
 from render_previews import render
 from lib.anim import explode, pose
@@ -206,6 +206,9 @@ def build(name, make):
 
 if __name__ == '__main__' and bpy.app.background:
     jobs = {'bike': bike}
+    jobs['variants/speedplay-pedal-cleat'] = pedal_speedplay.build
+    for kind in ('spd-sl', 'keo', 'speedplay', 'spd'):
+        jobs['variants/cleat-'+kind] = partial(cleats.build, kind)
     for module in (hub_dt_ratchet, hub_pawl, hub_shimano, hub_enve, hub_onyx, headset, rim_section, crankset_bb,
                    front_derailleur, rear_derailleur, chain, caliper, shifter, saddle_layers,
                    pedal_cleat, cassette, cable_caliper, rim_brake, rotor, valves):

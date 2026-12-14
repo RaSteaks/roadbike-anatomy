@@ -1,34 +1,33 @@
-import { build, options } from '../state/build'
+import { build, defaults, options } from '../state/build'
 import { icon } from './icons'
 import type { CompareStage } from '../scene/compare'
 import './compare.css'
 
 type Groupset = (typeof options.groupset)[number]
 
-// The groupset parts that have a detail model for every groupset.
-export const components = [
-  { detail: 'crankset-bb', name: '牙盘组' },
-  { detail: 'cassette', name: '飞轮' },
-  { detail: 'rear-derailleur', name: '后拨' },
-  { detail: 'front-derailleur', name: '前拨' },
-  { detail: 'shifter', name: '刹变手柄' },
-] as const
+// A part shown side by side, and the versions it can be shown in.
+interface Choice {
+  id: string
+  label: string
+  short: string
+  model: string
+  note: string
+}
+interface Kind {
+  detail: string
+  name: string
+  choices: () => Choice[]
+  rows: [string, (id: string) => string][]
+  pair: (current: string) => [string, string]
+}
 
 const group = (id: string) => options.groupset.find((g) => g.id === id) ?? options.groupset[0]
 const label = (g: Groupset) => g.brand + ' ' + g.model
-const componentName = (detail: string) =>
-  components.find((c) => c.detail === detail)?.name ?? '牙盘组'
 
 // A partner for the fitted groupset: the other brand's counterpart.
 export function rival(id = build.groupset.id) {
   return group(id).brand === 'Shimano' ? 'red' : 'dura-ace'
 }
-
-export function compareButton(detail: string, a: string, b: string, text?: string) {
-  const name = text ?? `3D 对比 ${group(a).model} 与 ${group(b).model} 的${componentName(detail)}`
-  return `<button class="compare-link" data-compare="${detail}|${a}|${b}">${icon('layers', 14)}${name}</button>`
-}
-
 // Construction facts per groupset that the specification data does not carry.
 const cranks: Record<string, { axle: string; rings: string }> = {
   'dura-ace': { axle: 'HOLLOWTECH II · 24 mm 钢轴', rings: '四爪盘爪 · 110 mm 非对称孔距' },
@@ -42,6 +41,8 @@ const cranks: Record<string, { axle: string; rings: string }> = {
   record: { axle: 'Ultra-Torque · 两段半轴端面齿连接', rings: '四爪盘爪 · 内盘 88 mm / 外盘 121 mm 孔距' },
   chorus: { axle: 'Ultra-Torque · 两段半轴端面齿连接', rings: '四爪盘爪 · 内盘 96 mm / 外盘 123 mm 孔距' },
 }
+
+export const crankAxle = (id: string) => cranks[id]?.axle ?? ''
 
 // What sets each brand's version of a component apart, in one sentence.
 const notes: Record<string, Record<string, string>> = {
@@ -72,39 +73,171 @@ const notes: Record<string, Record<string, string>> = {
   },
 }
 
-function rows(detail: string, a: Groupset, b: Groupset) {
-  const shift = (g: Groupset) => (g.shift === 'electronic' ? '电子变速' : '机械变速')
-  const common: [string, (g: Groupset) => string][] = [
-    ['品牌', (g) => g.brand],
-    ['系列', (g) => g.model],
-    ['变速', shift],
-    ['速别', (g) => `${g.rings.length} × ${g.cogs.length} 速`],
+// Groupset parts that have a detail model for every groupset.
+const groupsetParts = [
+  { detail: 'crankset-bb', name: '牙盘组' },
+  { detail: 'cassette', name: '飞轮' },
+  { detail: 'rear-derailleur', name: '后拨' },
+  { detail: 'front-derailleur', name: '前拨' },
+  { detail: 'shifter', name: '刹变手柄' },
+]
+
+function groupsetRows(detail: string): [string, (id: string) => string][] {
+  const g = (id: string) => group(id)
+  const common: [string, (id: string) => string][] = [
+    ['品牌', (id) => g(id).brand],
+    ['系列', (id) => g(id).model],
+    ['变速', (id) => (g(id).shift === 'electronic' ? '电子变速' : '机械变速')],
+    ['速别', (id) => `${g(id).rings.length} × ${g(id).cogs.length} 速`],
   ]
-  const specific: Record<string, [string, (g: Groupset) => string][]> = {
+  const specific: Record<string, [string, (id: string) => string][]> = {
     'crankset-bb': [
-      ['牙盘齿数', (g) => g.rings.join(' / ') + 'T'],
-      ['中轴主轴', (g) => cranks[g.id]?.axle ?? '—'],
-      ['盘片安装', (g) => cranks[g.id]?.rings ?? '—'],
-      ['最轻挡齿比', (g) => (g.rings.at(-1)! / g.cogs[0]).toFixed(2)],
-      ['最重挡齿比', (g) => (g.rings[0] / g.cogs.at(-1)!).toFixed(2)],
+      ['牙盘齿数', (id) => g(id).rings.join(' / ') + 'T'],
+      ['中轴主轴', (id) => cranks[id]?.axle ?? '—'],
+      ['盘片安装', (id) => cranks[id]?.rings ?? '—'],
+      ['最轻挡齿比', (id) => (g(id).rings.at(-1)! / g(id).cogs[0]).toFixed(2)],
+      ['最重挡齿比', (id) => (g(id).rings[0] / g(id).cogs.at(-1)!).toFixed(2)],
     ],
     cassette: [
-      ['齿数范围', (g) => `${g.cogs.at(-1)}-${g.cogs[0]}T`],
-      ['逐片齿数', (g) => [...g.cogs].reverse().join(' · ')],
-      ['塔基', (g) => g.driver],
+      ['齿数范围', (id) => `${g(id).cogs.at(-1)}-${g(id).cogs[0]}T`],
+      ['逐片齿数', (id) => [...g(id).cogs].reverse().join(' · ')],
+      ['塔基', (id) => g(id).driver],
     ],
     'rear-derailleur': [
-      ['型号', (g) => g.rearDerailleur],
-      ['驱动', (g) => (g.shift === 'electronic' ? '电机' : '钢索')],
-      ['导轮 / 张紧轮', (g) => g.pulleys.join('T / ') + 'T'],
+      ['型号', (id) => g(id).rearDerailleur],
+      ['驱动', (id) => (g(id).shift === 'electronic' ? '电机' : '钢索')],
+      ['导轮 / 张紧轮', (id) => g(id).pulleys.join('T / ') + 'T'],
     ],
-    'front-derailleur': [['驱动', (g) => (g.shift === 'electronic' ? '电机' : '钢索')]],
+    'front-derailleur': [['驱动', (id) => (g(id).shift === 'electronic' ? '电机' : '钢索')]],
     shifter: [
-      ['碟刹手柄', (g) => g.disc],
-      ['圈刹手柄', (g) => g.rim ?? '无圈刹版本'],
+      ['碟刹手柄', (id) => g(id).disc],
+      ['圈刹手柄', (id) => g(id).rim ?? '无圈刹版本'],
     ],
   }
   return [...common, ...(specific[detail] ?? [])]
+}
+
+// Pedal systems and cleats: what the specification sheets of each system say.
+const systems: Record<string, { holes: string; entry: string; float: string; mechanism: string; walk: string; use: string }> = {
+  'three-bolt': {
+    holes: '三孔',
+    entry: '单面入锁',
+    float: '看锁片：SPD-SL 0–6°，KÉO 0–9°',
+    mechanism: '前钩与后卡扣在踏板上',
+    walk: '锁片外露，走路打滑',
+    use: '公路训练与比赛',
+  },
+  'spd-sl': {
+    holes: '三孔',
+    entry: '单面入锁',
+    float: '红 0° / 蓝 2° / 黄 6°',
+    mechanism: '卡扣与弹簧在踏板上',
+    walk: '锁片外露，走路打滑',
+    use: '公路训练与比赛',
+  },
+  keo: {
+    holes: '三孔',
+    entry: '单面入锁',
+    float: '黑 0° / 灰 4.5° / 红 9°',
+    mechanism: '卡扣与弹簧在踏板上',
+    walk: '锁片外露，走路打滑',
+    use: '公路训练与比赛',
+  },
+  speedplay: {
+    holes: '四孔（三孔鞋需转接底座）',
+    entry: '双面入锁',
+    float: '在锁片上调整，部分型号 0–15°',
+    mechanism: '弹簧装在锁片里',
+    walk: '锁片较厚，可加护套行走',
+    use: '公路，重视低堆叠与可调浮动',
+  },
+  spd: {
+    holes: '双孔',
+    entry: '双面入锁',
+    float: '约 4°',
+    mechanism: '卡扣与弹簧在踏板上',
+    walk: '锁片嵌在鞋底，走路方便',
+    use: '通勤、砾石与越野',
+  },
+}
+const systemRows: [string, (id: string) => string][] = [
+  ['鞋底孔位', (id) => systems[id].holes],
+  ['入锁', (id) => systems[id].entry],
+  ['浮动角', (id) => systems[id].float],
+  ['卡扣机构', (id) => systems[id].mechanism],
+  ['下车走路', (id) => systems[id].walk],
+  ['适合', (id) => systems[id].use],
+]
+
+const kinds: Kind[] = [
+  ...groupsetParts.map((part) => ({
+    ...part,
+    choices: () =>
+      options.groupset.map((g) => ({
+        id: g.id,
+        label: label(g),
+        short: g.model,
+        model:
+          g.id === defaults.groupset.id ? 'detail/' + part.detail : 'variants/' + g.id + '-' + part.detail,
+        note: notes[part.detail][g.brand] ?? '',
+      })),
+    rows: groupsetRows(part.detail),
+    pair: (current: string): [string, string] => {
+      const a = group(current || build.groupset.id).id
+      return [a, rival(a)]
+    },
+  })),
+  {
+    detail: 'pedal-cleat',
+    name: '锁踏',
+    choices: () => [
+      {
+        id: 'three-bolt',
+        label: '公路三孔（SPD-SL / KÉO 类）',
+        short: '三孔锁踏',
+        model: 'detail/pedal-cleat',
+        note: '三孔锁踏的前钩挂住锁片前缘，后卡扣靠弹簧压住锁片后端；踏板只有一面能入锁，弹簧松紧通常可调。',
+      },
+      {
+        id: 'speedplay',
+        label: 'Wahoo Speedplay（棒棒糖）',
+        short: 'Speedplay',
+        model: 'variants/speedplay-pedal-cleat',
+        note: 'Speedplay 的踏板只是一个圆形踏面，弹簧和卡扣装在锁片里；两面都能入锁，浮动角在锁片上调整。',
+      },
+    ],
+    rows: systemRows,
+    pair: () => ['three-bolt', 'speedplay'],
+  },
+  {
+    detail: 'cleat',
+    name: '锁片',
+    choices: () =>
+      [
+        ['spd-sl', 'Shimano SPD-SL', 'SPD-SL 锁片面积大、三孔固定，颜色表示浮动角。'],
+        ['keo', 'LOOK KÉO', 'KÉO 同为三孔，外形与 SPD-SL 不同，两者不能混用。'],
+        ['speedplay', 'Wahoo Speedplay', 'Speedplay 锁片里装着卡扣弹簧，底座用四孔固定。'],
+        ['spd', 'Shimano SPD（双孔）', 'SPD 锁片小巧，用两颗螺丝装在鞋底凹槽里。'],
+      ].map(([id, name, note]) => ({ id, label: name, short: name, model: 'variants/cleat-' + id, note })),
+    rows: systemRows,
+    pair: () => ['spd-sl', 'speedplay'],
+  },
+]
+
+const kindOf = (detail: string) => kinds.find((k) => k.detail === detail) ?? kinds[0]
+
+// The parts that can be compared, for menus and profile links elsewhere.
+export const components = kinds.map(({ detail, name }) => ({ detail, name }))
+
+export function compareButton(detail: string, a: string, b: string, text?: string) {
+  const kind = kindOf(detail)
+  const short = (id: string) => kind.choices().find((c) => c.id === id)?.short ?? id
+  const name = text ?? `3D 对比 ${short(a)} 与 ${short(b)} 的${kind.name}`
+  return `<button class="compare-link" data-compare="${detail}|${a}|${b}">${icon('layers', 14)}${name}</button>`
+}
+
+function rows(kind: Kind, a: string, b: string) {
+  return kind.rows
     .map(([name, value]) => {
       const left = value(a)
       const right = value(b)
@@ -113,10 +246,11 @@ function rows(detail: string, a: Groupset, b: Groupset) {
     .join('')
 }
 
-function selectGroup(name: string, value: string) {
-  return `<label class="compare-field"><span>${name}</span><select data-side="${name}">${options.groupset
-    .map((g) => `<option value="${g.id}" ${g.id === value ? 'selected' : ''}>${label(g)}</option>`)
-    .join('')}</select></label>`
+function sideOptions(kind: Kind, value: string) {
+  return kind
+    .choices()
+    .map((c) => `<option value="${c.id}" ${c.id === value ? 'selected' : ''}>${c.label}</option>`)
+    .join('')
 }
 
 let stage: CompareStage | undefined
@@ -130,20 +264,22 @@ export function closeCompare() {
 export function showCompare(root: HTMLElement, request = '') {
   closeCompare()
   const [askDetail, askA, askB] = request.split('|')
-  let detail = components.some((c) => c.detail === askDetail) ? askDetail : 'crankset-bb'
-  let a = group(askA || build.groupset.id).id
-  let b = group(askB || rival(a)).id
+  let kind = kindOf(askDetail)
+  const valid = (id: string | undefined) => Boolean(id && kind.choices().some((c) => c.id === id))
+  let [a, b] = kind.pair(valid(askA) ? askA : '')
+  if (valid(askA)) a = askA
+  if (valid(askB)) b = askB
   root.innerHTML = `<div class="library-page compare-page">
     <div class="library-heading"><h1 id="library-title" tabindex="-1">套件对比</h1>
       <button data-return>${icon('left', 14)} 返回图鉴</button></div>
-    <p class="glossary-intro">选一个部件和两款套件，并排查看拆开后的结构，下方列出规格差别。</p>
+    <p class="glossary-intro">选一个部件和两种款式，并排查看结构，下方列出规格差别。除了套件，也能对比锁踏和锁片。</p>
     <form class="compare-controls" aria-label="对比设置">
-      <label class="compare-field"><span>部件</span><select data-component>${components
-        .map((c) => `<option value="${c.detail}" ${c.detail === detail ? 'selected' : ''}>${c.name}</option>`)
+      <label class="compare-field"><span>部件</span><select data-component>${kinds
+        .map((k) => `<option value="${k.detail}" ${k === kind ? 'selected' : ''}>${k.name}</option>`)
         .join('')}</select></label>
-      ${selectGroup('左侧', a)}
+      <label class="compare-field"><span>左侧</span><select data-side="a"></select></label>
       <button type="button" class="compare-swap" aria-label="交换左右" title="交换左右">${icon('swap', 16)}</button>
-      ${selectGroup('右侧', b)}
+      <label class="compare-field"><span>右侧</span><select data-side="b"></select></label>
     </form>
     <div class="compare-stage">
       <div class="compare-captions"><b data-caption="a"></b><b data-caption="b"></b></div>
@@ -158,34 +294,49 @@ export function showCompare(root: HTMLElement, request = '') {
   const status = root.querySelector<HTMLElement>('.compare-status')!
   const slider = root.querySelector<HTMLInputElement>('#compare-amount')!
   const output = root.querySelector('output')!
+  const dock = root.querySelector<HTMLElement>('.compare-dock')!
   const [sideA, sideB] = root.querySelectorAll<HTMLSelectElement>('[data-side]')
   const part = root.querySelector<HTMLSelectElement>('[data-component]')!
-  function render() {
-    const ga = group(a)
-    const gb = group(b)
-    for (const [key, g] of [['a', ga], ['b', gb]] as const) {
-      root.querySelector(`[data-caption="${key}"]`)!.textContent = label(g)
-      root.querySelector(`[data-head="${key}"]`)!.textContent = label(g)
-    }
-    root.querySelector('tbody')!.innerHTML = rows(detail, ga, gb)
-    const brands = [...new Set([ga.brand, gb.brand])]
-    root.querySelector('.compare-notes')!.innerHTML = brands
-      .map((brand) => `<p><b>${brand}</b>${notes[detail][brand] ?? ''}</p>`)
-      .join('')
-    void stage?.show(detail, a, b)
+  const fill = () => {
+    sideA.innerHTML = sideOptions(kind, a)
+    sideB.innerHTML = sideOptions(kind, b)
   }
-  root.querySelector('form')!.onchange = () => {
-    detail = part.value
-    a = sideA.value
-    b = sideB.value
+  const show = () => {
+    const pick = (id: string) => kind.choices().find((c) => c.id === id)!
+    void stage?.show(kind.detail, pick(a).model, pick(b).model).then((moving) => {
+      // Single cleats have nothing to take apart.
+      dock.hidden = !moving
+    })
+  }
+  function render() {
+    const choices = kind.choices()
+    const pick = (id: string) => choices.find((c) => c.id === id)!
+    for (const [key, id] of [['a', a], ['b', b]] as const) {
+      root.querySelector(`[data-caption="${key}"]`)!.textContent = pick(id).label
+      root.querySelector(`[data-head="${key}"]`)!.textContent = pick(id).label
+    }
+    root.querySelector('tbody')!.innerHTML = rows(kind, a, b)
+    const notesShown = [...new Set([pick(a).note, pick(b).note])].filter(Boolean)
+    root.querySelector('.compare-notes')!.innerHTML = notesShown.map((note) => `<p>${note}</p>`).join('')
+    show()
+  }
+  root.querySelector('form')!.onchange = (event) => {
+    if (event.target === part) {
+      kind = kindOf(part.value)
+      ;[a, b] = kind.pair('')
+      fill()
+    } else {
+      a = sideA.value
+      b = sideB.value
+    }
     render()
   }
   root.querySelector<HTMLButtonElement>('.compare-swap')!.onclick = () => {
     ;[a, b] = [b, a]
-    sideA.value = a
-    sideB.value = b
+    fill()
     render()
   }
+  fill()
   render()
   if (document.body.classList.contains('static')) {
     host.classList.add('unsupported')
@@ -199,7 +350,7 @@ export function showCompare(root: HTMLElement, request = '') {
         output.textContent = slider.value + '%'
         stage?.setAmount(slider.valueAsNumber / 100)
       }
-      void stage.show(detail, a, b)
+      show()
     })
   }
   root.querySelector<HTMLElement>('h1')!.focus({ preventScroll: true })

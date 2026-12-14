@@ -229,15 +229,19 @@ def battery_pack(g, option, front, upper):
         for point in (plug-Y*2.7,plug+Y*2.7,plug+Y.cross(SEAT)*4.5):
             g.ring(point+SEAT,SEAT,2.45,1.28,5,'black',24)
         leads = Shape(g.parent,'internal-di2')
+        # One lead per derailleur. The front lead runs down the front of the
+        # seat tube and leaves beside the front derailleur; the rear lead keeps
+        # to the back wall and continues through the shell and chainstay, so
+        # the two read as separate wires from the side.
         for side,end in ((-1,front_connector(front,option)),(1,rear_connector(upper,option))):
             p = plug+Y*side*2.7
             if side == -1:
-                port = BB+SEAT*150
-                route = [p,BB+SEAT*176,port]
-                tail = [port,end+Y*13,end]
+                port = BB+SEAT*150+X*7
+                route = [p,BB+SEAT*190+X*6,BB+SEAT*168+X*7,port]
+                tail = [port,port+X*5-Y*4,end+Y*13,end]
             else:
                 port = REAR+Vector((25,-72,-7))
-                route = [p,BB+SEAT*130,BB+Vector((-36,-28,3)),BB+Vector((-191,-50,27)),port]
+                route = [p,BB+SEAT*150-X*6,BB+SEAT*130-X*5,BB+Vector((-36,-28,3)),BB+Vector((-191,-50,27)),port]
                 tail = [port,REAR+Vector((-2,-72,-17)),end-X*8+Z*20,end-X*12+Z*7,end-X*5,end]
             leads.tube(curve(route,4),1.15,'dark',8)
             g.tube(curve(tail,4),1.15,'dark',9)

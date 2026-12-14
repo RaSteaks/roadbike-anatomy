@@ -17,6 +17,7 @@ import { currentHub, hubComparison, hubPanel } from './hub'
 import { roadDocuments, roadResults } from './road'
 import { groupsetTiers } from './tiers'
 import { glossaryResults } from './glossary'
+import { compareButton } from './compare'
 import { hubOwner, hubPreview, hubSystems, shortHubTitle } from '../state/hubs'
 import { chainComparison, chainPanel, chainResults, chainSource, chainSpecs, chainSummary } from './chain'
 import { currentRotor, rotorComparison, rotorPanel, rotorResults, rotorSource, rotorSpecs, rotorSummary } from './rotor'
@@ -283,6 +284,12 @@ export function infoPanel() {
   }
   if (p.id === 'rotor' && (state.rotorDetail || build.brake !== 'rim')) summary = rotorSummary()
   if (p.id === 'chain') summary = chainSummary()
+  // In the Speedplay scene the retention lives in the cleat, not the pedal.
+  if (state.detail?.id === 'pedals' && state.pedalSystem === 'speedplay') {
+    if (p.id === 'pedals') summary = 'Wahoo Speedplay：圆形的「棒棒糖」踏面两面都能入锁，卡扣弹簧装在锁片里，浮动角在锁片上调整。'
+    if (p.id === 'pedal-retention') summary = 'Speedplay 的卡扣弹簧装在锁片里，入锁时向外张开，再合拢扣住踏板边缘。'
+    if (p.id === 'cleat') summary = 'Speedplay 锁片用四孔底座固定在鞋底，里面装着卡扣弹簧，浮动角可在锁片上调整。'
+  }
   if (hubPage && owner) summary = hub.label + ' · ' + hub.note
   if (front) summary = '轴心固定在前叉上，左右轴承支撑鼓壳。前轮没有塔基和后轮驱动机构。'
   if (state.hubOverview && !front) summary = hub.title + ' · ' + hub.note
@@ -331,6 +338,10 @@ export function infoPanel() {
       <button data-id="${p.id === 'caliper' ? 'hose' : 'disc-cable'}">查看${p.id === 'caliper' ? '液压油管' : '碟刹拉线'}</button></div>` : ''}
     ${state.hubOverview && !front ? hubComparison() : ''}
     ${fittedPart()}
+    ${state.category?.id === 'pedals' ? `<div class="pedal-compare">
+      ${compareButton('pedal-cleat', 'three-bolt', 'speedplay', '3D 对比三孔锁踏与 Speedplay')}
+      ${compareButton('cleat', 'spd-sl', 'speedplay', '3D 对比不同锁片')}
+      <button class="library-link" data-glossary="pedal-choose">锁踏与锁片怎么选</button></div>` : ''}
     <h3>关键参数</h3>${specs(currentSpecs(p))}
     ${links ? `<h3>${p.id === 'tube-valve' ? '气嘴分类' : '组成部件'}</h3><div class="parts">${links}</div>` : ''}
     ${p.id === 'groupset' ? groupsetTiers() : ''}
@@ -366,6 +377,17 @@ export function mechanismPanel() {
   if (state.hubDetail) return hubPanel()
   if (owner.id === 'rotor') return rotorPanel()
   if (owner.id === 'chain') return chainPanel()
+  if (owner.id === 'pedals') {
+    const mechanisms = owner.mechanisms ?? []
+    const selected = mechanisms.find((m) => m.clip === state.clip)
+    return `<div class="detail-row"><button data-id="pedals">${icon('left', 14)} 返回</button>
+      <select aria-label="踏板系统" data-pedal-system>
+        <option value="three-bolt" ${state.pedalSystem === 'three-bolt' ? 'selected' : ''}>公路三孔</option>
+        <option value="speedplay" ${state.pedalSystem === 'speedplay' ? 'selected' : ''}>Wahoo Speedplay</option>
+      </select>
+      ${mechanisms.map((m) => `<button data-clip="${m.clip}" aria-pressed="${m === selected}">${icon(m === selected ? 'pause' : 'play', 13)}${m.label}</button>`).join('')}</div>
+      ${selected ? `<div class="caption">${state.pedalSystem === 'speedplay' ? 'Speedplay 两面都能入锁：锁片从正上方压下，锁片里的弹簧张开后合拢，扣住踏板边缘。' : selected.caption}</div>` : ''}`
+  }
   if (owner.id === 'cassette')
     return `<div class="detail-row"><button data-id="cassette">${icon('left', 14)} 返回</button>
       <button data-enter="cassette">全部齿片</button></div>

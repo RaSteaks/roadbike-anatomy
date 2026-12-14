@@ -62,6 +62,8 @@ export const state = {
     return this.teeth
   },
   labels: true,
+  // The pedal detail scene can show a three-bolt road pedal or Speedplay.
+  pedalSystem: 'three-bolt' as 'three-bolt' | 'speedplay',
   wheel: 'rear' as 'front' | 'rear',
   mounted: true,
   cog: undefined as number | undefined,
