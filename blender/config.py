@@ -13,8 +13,13 @@ R = BSD / 2 + TYRE
 STACK, REACH, DROP, STAY = 565, 390, 70, 410
 HTA, STA, OFFSET = radians(73), radians(73.5), 45
 CRANK, BAR, ROTORS = 172.5, 400, (140, 160)
+# Lateral position of the rotor-side spoke seats. All front shells share
+# the 160 mm caliper envelope, even with different flange diameters.
+FRONT_FLANGE = 20
 BB = Vector((0, 0, R-DROP))
 REAR = Vector((-sqrt(STAY**2 - DROP**2), 0, R))
+# Lower threaded eye of the replaceable hanger, relative to the rear axle.
+HANGER_EYE = Vector((-14, -80, -34))
 HEAD = BB + Vector((REACH, 0, STACK))
 STEER = Vector((-cos(HTA), 0, sin(HTA)))
 CROWN = HEAD - STEER * 143

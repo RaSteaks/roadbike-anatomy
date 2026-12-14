@@ -14,6 +14,7 @@ def caliper_body(g, front=False):
     # The opposed cylinder bores open towards the disc. The two crossbars
     # sit outside its swept diameter and frame the pad loading opening.
     post = 18 if front else 15.5
+    first = len(g.verts)
     for s in (-1,1):
         g.ring(Y*s*13,Y,16.4,11.15,13,'ink',48,1.65)
         g.rod(Y*s*19,Y*s*21,14.2,'ink',40)
@@ -25,6 +26,12 @@ def caliper_body(g, front=False):
             g.bolt(p+Y*s*7+Z*12,Y,4,'alloy',s)
     for x in (-post-1,post+1):
         g.block(X*x+Z*13,(10,36,7.5),'ink',3)
+    if front:
+        # Recess the inboard cap and bridge bolt heads, keeping the pad
+        # pocket and piston stroke intact. The opposite face carries the hose.
+        for v in g.verts[first:]:
+            if v.y < -14:
+                v.y = -14+(v.y+14)*.48
     g.block(-X*3+Z*11+Y*17,(10,10,9),'ink',2)
     g.rod(-X*3+Y*18+Z*14,-X*3+Y*18+Z*18,2.9,'alloy',12)
     g.rod(-X*3+Y*18+Z*18,-X*3+Y*18+Z*20,2.6,'black',16)

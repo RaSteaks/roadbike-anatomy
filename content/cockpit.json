@@ -188,21 +188,30 @@
       "level": 2,
       "name_zh": "码表座与码表",
       "name_en": "Computer & Mount",
-      "summary": "将导航和骑行数据放到把横前方的视线范围。",
-      "description": "前伸臂一端连接把横或一体把底部，另一端用带缺口的圆形卡盘锁住码表。旋转锁定时凸耳滑入止挡下方，屏幕通常接近把横上缘。Garmin、Wahoo、Hammerhead 和 iGPSPORT 等产品需按底座型号确认方向及卡口。较长的机身会占用把横前方空间，底部增挂车灯也会增加颠簸路面上支臂根部承受的弯矩。",
+      "summary": "将导航和骑行数据放到把横前方的视线范围。图中码表按 Wahoo ELEMNT BOLT V2 建模。",
+      "description": "前伸臂一端连接把横或一体把底部，另一端用带缺口的圆形卡盘锁住码表。旋转四分之一圈后凸耳滑入止挡下方，屏幕接近把横上缘。Garmin、Wahoo、Hammerhead 和 iGPSPORT 的卡口不同，需按底座型号确认方向。\n\n图中的 Wahoo ELEMNT BOLT V2 长 77.5、宽 47.2、厚 21.3 毫米。前端收成斜面，以减小迎风面积；面板上方一排 7 颗 LED 可显示功率或心率区间，2.2 英寸彩屏下方是三颗凸起按键，左右侧另有电源和翻页键，没有触屏。USB-C 接口在朝向骑手的后端。",
       "specs": [
         {
-          "label": "安装",
-          "value": "圆管夹 / 专用螺孔"
+          "label": "示例",
+          "value": "Wahoo ELEMNT BOLT V2"
         },
         {
-          "label": "锁定",
-          "value": "旋转式卡盘等"
+          "label": "尺寸",
+          "value": "77.5 × 47.2 × 21.3 mm"
+        },
+        {
+          "label": "屏幕与按键",
+          "value": "2.2″ 彩屏 · 6 键 · 7 颗 LED"
+        },
+        {
+          "label": "安装",
+          "value": "四分之一圈卡口 · 前伸座"
         }
       ],
       "anatomy": [
         "延伸臂决定前伸",
-        "可更换内芯适配部分卡口"
+        "斜面机头与 LED 灯条",
+        "背面四分之一圈卡座"
       ],
       "tips": [
         "为旋转解锁和充电插头保留空间。"
@@ -219,7 +228,9 @@
       "aliases": [
         "Bike Computer",
         "Computer Mount",
-        "码表架"
+        "码表架",
+        "ELEMNT BOLT",
+        "Wahoo"
       ]
     },
     {

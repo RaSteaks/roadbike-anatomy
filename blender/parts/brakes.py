@@ -3,6 +3,7 @@ from config import BARS, BAR, BB, HEAD, STEM, CROWN, FRONT, REAR, ROTORS, STEER
 from lib.geom import X, Y, Z, Vector, radial, curve, Shape
 from lib.hierarchy import part
 from parts.drivetrain import caliper_body, caliper_inlet, pad
+from parts import rotors
 
 
 FRONT_DISC = (FRONT, ROTORS[1]/2, 37, 2.80)
@@ -43,18 +44,6 @@ def braking_band(g,p,r,sector=False):
                  [(lo,-.93),(hi,-.93),(hi,.93),(lo,.93)]]
                 for d,lo,hi in [(12.1,.02,.71),(10.8,.11,.59),(6,.34,.74),
                                 (4.5,.4,.81),(3.1,.24,.97)]],'steel')
-
-
-def rotor(g, p, r):
-    braking_band(g,p,r)
-    g.ring(p, Y, 23, 16.1, 4, 'ink')
-    for i in range(5):
-        a = tau*i/5
-        g.tube([p+radial(a+t)*d for t,d in [(0,19),(.16,31),(.27,r*.57),
-                (.32,r-23),(.34,r-15)]],[(2,9),(1.8,7),(1.6,5),(1.4,6),(1,9)],'ink',20,Y)
-        q = p+radial(a+.34)*(r-20.5)
-        g.ring(q,Y,4.25,1.6,3.6,'alloy',24,.5)
-        g.rod(q-Y*1.9,q+Y*1.9,1.62,'dark',18)
 
 
 def disc_basis(spec):
@@ -155,8 +144,8 @@ def fork_mount(parent, upper, *, high_arch=False):
     for s in (-1,1):
         g.tube([shoulder+Y*s*22, center-face*12+Y*s*22+w*3, center+Y*s*7],
                [(9,12),(9,10),(7,7)], 'paint', 22, Y)
-    bolt_ring(g, center, face, 10, 3.2, 22, 'ink', 32)
-    bolt_ring(g, center+face*11.5, face, 8.5, 3.15, 1.5, 'alloy')
+    bolt_ring(g, center, face, 7.6, 3.2, 22, 'ink', 32)
+    bolt_ring(g, center+face*11.5, face, 7.25, 3.15, 1.5, 'alloy')
     g.finish('MESH_fork-rim-mount')['brake'] = 'rim'
 
 
@@ -178,8 +167,8 @@ def frame_mount(parent, supports):
     for s, anchor in zip((-1,1), supports):
         g.tube([anchor, center-face*6+Y*s*23+w*2, center+Y*s*6],
                [(7,8),(7,8),(7,7)], 'paint', 22, Y)
-    bolt_ring(g, center, face, 10, 3.2, 20, 'ink', 32)
-    bolt_ring(g, center+face*10.5, face, 8.5, 3.15, 1.5, 'alloy')
+    bolt_ring(g, center, face, 7.6, 3.2, 20, 'ink', 32)
+    bolt_ring(g, center+face*10.5, face, 7.25, 3.15, 1.5, 'alloy')
     g.finish('MESH_frame-rim-mount')['brake'] = 'rim'
 
 
@@ -298,25 +287,38 @@ def rim_cables(g):
         (REAR_RIM,1,[(306,4,793),(69,4,762),(-86,4,742)],[(-123,26,733),(-138,30,694)]),
     ):
         internal_route(inside,s,route)
-        end = rim_point(spec,4,29,RIM_BARREL+11)
-        above = rim_point(spec,4,29,RIM_BARREL+28)
-        g.tube(curve([route[-1],*tail,above,end]),2.55,'black',12)
-        g.rod(end.lerp(above,.3),end,3.15,'dark',16)
-        g.ring(end.lerp(above,.27), (above-end).normalized(),3.5,2.5,1.2,'alloy',20)
-        wire = rim_point(spec,4,29,RIM_BARREL-2)
-        anchor = rim_point(spec,10,29,RIM_ANCHOR)
-        tail = rim_point(spec,13,33,RIM_ANCHOR-13)
-        g.tube([wire,anchor,tail],.78,'steel',10)
-        g.rod(anchor.lerp(tail,.83),tail,1.35,'alloy',12)
+        cable_end(g,spec,[route[-1],*tail])
     inside.finish()['internal'] = True
 
 
-def build(cat):
+def cable_end(g,spec,path):
+    # Both cable routes terminate on the existing caliper barrel and pinch bolt.
+    end = rim_point(spec,4,29,RIM_BARREL+11)
+    above = rim_point(spec,4,29,RIM_BARREL+28)
+    g.tube(curve([*path,above,end]),2.55,'black',12)
+    g.rod(end.lerp(above,.3),end,3.15,'dark',16)
+    g.ring(end.lerp(above,.27), (above-end).normalized(),3.5,2.5,1.2,'alloy',20)
+    wire = rim_point(spec,4,29,RIM_BARREL-2)
+    anchor = rim_point(spec,10,29,RIM_ANCHOR)
+    tail = rim_point(spec,13,33,RIM_ANCHOR-13)
+    g.tube([wire,anchor,tail],.78,'steel',10)
+    g.rod(anchor.lerp(tail,.83),tail,1.35,'alloy',12)
+
+
+def rotor_part(cat, kind='freeza'):
+    # The default Shimano kit carries the FREEZA example. Other rotors are
+    # option files with this same node; six-bolt ones bring a Center Lock
+    # adapter because every hub in the catalogue has Center Lock splines.
     g = part(cat, 'rotor', (0,297,27), FRONT+Y*37, direction=(-.35,1,.22))
     g.parent['brake'] = 'disc'
     for axle,radius,offset,_ in (FRONT_DISC, REAR_DISC):
-        rotor(g, axle+Y*offset, radius)
+        rotors.draw(g, kind, axle+Y*offset, radius, adapter=True, fine=False)
     g.finish()
+    return g
+
+
+def build(cat):
+    rotor_part(cat)
 
     g = part(cat, 'caliper', (-80,140,148), disc_basis(FRONT_DISC)[0], direction=(-.56,1,.41))
     g.parent['brake'] = 'disc'
@@ -325,7 +327,7 @@ def build(cat):
         caliper_body(body, front=side=='front')
         for s in (-1,1):
             pad(body,s)
-        body.rod(-Y*20+Z*11,Y*20+Z*11,1.65,'steel')
+        body.rod(-Y*(17 if side=='front' else 20)+Z*11,Y*20+Z*11,1.65,'steel')
         p, u, w = disc_basis(spec)
         body.verts[:] = [p+u*v.x+Y*v.y+w*v.z for v in body.verts]
         if side == 'front':

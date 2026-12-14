@@ -51,7 +51,7 @@ curl -fIsS http://127.0.0.1:9999/models/bike.glb
 
 ## 3. Nginx 反向代理
 
-保留域名 `roadbike.rasteaks.cn` 的 DNS 和 HTTPS 配置。若从另一台电脑迁移，请将该子域名指向云服务器，确认阿里云安全组允许网站所用的 80、443 端口。9999 只供同机 Nginx 使用，无需在安全组中开放。
+下文以 `roadbike.example.com` 为例。请将配置和验证命令中的示例域名换成你的实际域名，并将域名解析到云服务器。确认阿里云安全组允许网站所用的 80、443 端口。9999 只供同机 Nginx 使用，无需在安全组中开放。
 
 **已有此域名的站点**。保留原来的 80 跳转和 443 证书配置。备份原配置，把此域名下的 `root`、`try_files` 和单独处理 `/assets/`、`/models/`、`/previews/` 的静态文件规则替换为以下代理。不要添加第二个同域名的 server 块。
 
@@ -64,7 +64,7 @@ location / {
 }
 ```
 
-**新增站点**。如 Nginx 的 `http` 已包含 `/etc/nginx/conf.d/*.conf`，可以将 [roadbike.conf](roadbike.conf) 安装到该目录。将示例证书路径改为 Linux 主机上实际的证书链与私钥路径。私钥只保存在服务器，不放入站点或 Git 仓库。若主机未启用 IPv6，移除示例里两条 `[::]` 监听。
+**新增站点**。如 Nginx 的 `http` 已包含 `/etc/nginx/conf.d/*.conf`，可以将 [roadbike.conf](roadbike.conf) 安装到该目录。启用前，替换两处 `server_name` 和证书链、私钥的路径。HTTP 跳转会使用对应的 `server_name`。私钥只保存在服务器，不放入站点或 Git 仓库。若主机未启用 IPv6，移除示例里两条 `[::]` 监听。
 
 ```sh
 sudo install -m 0644 deploy/roadbike.conf /etc/nginx/conf.d/roadbike.conf
@@ -75,7 +75,7 @@ sudoedit /etc/nginx/conf.d/roadbike.conf
 
 ```sh
 sudo nginx -t && sudo systemctl enable --now nginx && sudo systemctl reload nginx
-curl -fIsS https://roadbike.rasteaks.cn/models/bike.glb
+curl -fIsS https://roadbike.example.com/models/bike.glb
 ```
 
 如果返回 502，先用第 2 步的本机地址检查服务，并查看 `sudo journalctl -u roadbike -n 80 --no-pager`。如果本机正常，检查代理端口、Nginx 错误日志和系统的访问控制策略。

@@ -1,20 +1,23 @@
 {
   "frameset": [
-    {"id":"sl8","brand":"Specialized","model":"Tarmac SL8","note":"闪电 · 前伸头管与纤细座管","paint":"d6d3c9","trim":"161824","letter":"14151b"},
-    {"id":"dogma","brand":"Pinarello","model":"DOGMA F","note":"皮娜瑞罗 · 波形前叉与非对称后叉","paint":"1f1c20","trim":"e28c47","letter":"dedcd9"},
-    {"id":"aeroad","brand":"Canyon","model":"Aeroad CFR","note":"高截面下管与低位后上叉","paint":"d6d9d7","trim":"181c22","letter":"919595"},
-    {"id":"tcr","brand":"Giant","model":"TCR Advanced Pro","note":"捷安特 · 大斜度上管与紧凑后三角","paint":"1c4e85","trim":"1c4e85","letter":"d1d8e0"},
-    {"id":"propel","brand":"Giant","model":"Propel Advanced SL","note":"捷安特 · 一体式座管（ISP）与顶部夹座","paint":"387e95","trim":"153c54","letter":"e2edec","isp":true},
-    {"id":"madone","brand":"Trek","model":"Madone SLR Gen 8","note":"崔克 · 立管上方留有贯通开口","paint":"b51a25","trim":"412131","letter":"ebdddd"},
-    {"id":"s5","brand":"Cervélo","model":"S5","note":"宽扁头管与贴合后轮的立管","paint":"c9cec0","trim":"a7b2a9","letter":"302338"},
-    {"id":"v4rs","brand":"Colnago","model":"V4Rs","note":"梅花 · 平缓上管与收窄后上叉","paint":"283366","trim":"92b7cd","letter":"e0e4ea"},
-    {"id":"reacto","brand":"Merida","model":"REACTO","note":"美利达 · 加深座管与后轮切口","paint":"c75b12","trim":"202127","letter":"1c1e23"},
-    {"id":"orca","brand":"Orbea","model":"Orca OMX","note":"纤细管型与高位后上叉","paint":"20564f","trim":"20564f","letter":"d3dcd3"},
-    {"id":"factor-one","brand":"Factor","model":"ONE","note":"气动竞赛 · 外置转向结构与宽叉冠","paint":"484a50","trim":"202126","letter":"070809","cockpit":"one-bar","wheelset":"black-62"},
-    {"id":"ostro-vam","brand":"Factor","model":"OSTRO VAM","note":"全能竞赛 · 深头管与薄翼形座杆","paint":"252932","trim":"00a5f4","letter":"e9e8ec","cockpit":"ab02","wheelset":"black-4858"},
-    {"id":"monza","brand":"Factor","model":"MONZA","note":"综合公路 · 下管储物舱与双座杆夹","paint":"16c8bd","trim":"087677","letter":"10151d","cockpit":"hb04","wheelset":"black-45"},
-    {"id":"o2-vam","brand":"Factor","model":"O2 VAM","note":"轻量爬坡 · 超薄上管与外套式座杆","paint":"536c89","trim":"243243","letter":"f9f5ec","cockpit":"black-integrated","wheelset":"black-2833"},
-    {"id":"litening","brand":"CUBE","model":"Litening Aero","note":"扁平上管与宽肩前叉","paint":"234677","trim":"142334","letter":"dae5ea"}
+    {"id":"sl8","brand":"Specialized","model":"Tarmac SL8","note":"闪电 · 前伸头管与纤细座管","brakes":["disc"],"paint":"d6d3c9","trim":"161824","letter":"14151b"},
+    {"id":"dogma","brand":"Pinarello","model":"DOGMA F","note":"皮娜瑞罗 · 波形前叉与非对称后叉","brakes":["disc"],"paint":"1f1c20","trim":"e28c47","letter":"dedcd9"},
+    {"id":"aeroad","brand":"Canyon","model":"Aeroad CFR","note":"高截面下管与低位后上叉","brakes":["disc"],"paint":"d6d9d7","trim":"181c22","letter":"919595"},
+    {"id":"tcr","brand":"Giant","model":"TCR Advanced Pro","note":"捷安特 · 大斜度上管与紧凑后三角","brakes":["disc"],"paint":"1c4e85","trim":"1c4e85","letter":"d1d8e0"},
+    {"id":"propel","brand":"Giant","model":"Propel Advanced SL","note":"捷安特 · 一体式座管（ISP）与顶部夹座","brakes":["disc"],"paint":"387e95","trim":"153c54","letter":"e2edec","isp":true},
+    {"id":"madone","brand":"Trek","model":"Madone SLR Gen 8","note":"崔克 · 立管上方留有贯通开口","brakes":["disc"],"paint":"b51a25","trim":"412131","letter":"ebdddd"},
+    {"id":"s5","brand":"Cervélo","model":"S5","note":"宽扁头管与贴合后轮的立管","brakes":["disc"],"paint":"c9cec0","trim":"a7b2a9","letter":"302338"},
+    {"id":"v4rs","brand":"Colnago","model":"V4Rs","note":"梅花 · 平缓上管与收窄后上叉","brakes":["disc"],"paint":"283366","trim":"92b7cd","letter":"e0e4ea"},
+    {"id":"reacto","brand":"Merida","model":"REACTO","note":"美利达 · 加深座管与后轮切口","brakes":["disc"],"paint":"c75b12","trim":"202127","letter":"1c1e23"},
+    {"id":"orca","brand":"Orbea","model":"Orca OMX","note":"纤细管型与高位后上叉","brakes":["disc"],"paint":"20564f","trim":"20564f","letter":"d3dcd3"},
+    {"id":"factor-one","brand":"Factor","model":"ONE","note":"气动竞赛 · 外置转向结构与宽叉冠","brakes":["disc"],"paint":"484a50","trim":"202126","letter":"070809","cockpit":"one-bar","wheelset":"black-62"},
+    {"id":"ostro-vam","brand":"Factor","model":"OSTRO VAM","note":"全能竞赛 · 深头管与薄翼形座杆","brakes":["disc"],"paint":"252932","trim":"00a5f4","letter":"e9e8ec","cockpit":"ab02","wheelset":"black-4858"},
+    {"id":"monza","brand":"Factor","model":"MONZA","note":"综合公路 · 下管储物舱与双座杆夹","brakes":["disc"],"paint":"16c8bd","trim":"087677","letter":"10151d","cockpit":"hb04","wheelset":"black-45"},
+    {"id":"o2-vam","brand":"Factor","model":"O2 VAM","note":"轻量爬坡 · 超薄上管与外套式座杆","brakes":["disc"],"paint":"536c89","trim":"243243","letter":"f9f5ec","cockpit":"black-integrated","wheelset":"black-2833"},
+    {"id":"litening","brand":"CUBE","model":"Litening Aero","note":"扁平上管与宽肩前叉","brakes":["disc"],"paint":"234677","trim":"142334","letter":"dae5ea"},
+    {"id":"road-logic","brand":"Ritchey","model":"Road Logic Signature · 圈刹","note":"经典红钢架 · 圆管、高位后上叉与外走线","brakes":["rim"],"axle":"qr","paint":"cb1928","trim":"940e19","letter":"f6f3ec"},
+    {"id":"caad12","brand":"Cannondale","model":"CAAD12 · 圈刹","note":"珍珠白铝架 · 扁上管、纤细后上叉与外置座管夹","brakes":["rim"],"axle":"qr","paint":"efeee8","trim":"272d35","letter":"141a22"},
+    {"id":"sl5","brand":"Specialized","model":"S-Works Tarmac SL5 · 圈刹","note":"炭黑碳架 · 弧形上管、宽五通与内藏座杆楔块","brakes":["rim"],"axle":"qr","paint":"292d35","trim":"eceae5","letter":"ee3035"}
   ],
   "groupset": [
     {"id":"dura-ace","brand":"Shimano","model":"DURA-ACE R9200 Di2","rings":[50,34],"cogs":[30,27,24,21,19,17,16,15,14,13,12,11],"driver":"HG","shift":"electronic","disc":"ST-R9270","rim":"ST-R9250"},
@@ -49,5 +52,13 @@
     {"id":"black-45","brand":"Black Inc","model":"FORTY FIVE","front":45,"rear":45,"width":21,"outer":27,"hookless":false,"internalNipples":true,"spokes":[24,24],"shell":"HU-03B"},
     {"id":"black-62","brand":"Black Inc","model":"SIXTY TWO","front":62,"rear":62,"width":23,"outer":29,"hookless":false,"internalNipples":true,"spokes":[20,20],"shell":"HU-08"},
     {"id":"hyper-62","brand":"Black Inc","model":"HYPER 62","front":62,"rear":62,"width":23,"outer":29,"hookless":false,"internalNipples":true,"spokes":[16,20],"shell":"HU-20"}
+  ],
+  "rotor": [
+    {"id":"rotor-freeza","type":"freeza","brand":"Shimano","model":"RT-MT900 FREEZA","label":"钢铝钢夹心 · 散热鳍片","mount":"Center Lock","note":"三层夹心工作带，铝层延伸为五片黑色鳍片","source":"https://bike.shimano.com/en-NA/technologies/details/ice-technologies-freeza.html","sourceName":"Shimano FREEZA 技术"},
+    {"id":"rotor-paceline","type":"paceline","brand":"SRAM","model":"Paceline X","label":"两件式 · 铆接","mount":"Center Lock","note":"七臂铝盘爪铆接圆边钢环","source":"https://www.sram.com/en/service/articles/SRAM-Brake-Rotor-Overview","sourceName":"SRAM 碟片总览"},
+    {"id":"rotor-campagnolo","type":"campagnolo","brand":"Campagnolo","model":"03 DB-160C3","label":"两件式 · 钢辐","mount":"AFS / Center Lock","note":"六根弯曲钢辐连接紧凑的铝芯","source":"https://www.canyon.com/en-ca/gear/bike-parts/brakes/disc-brakes/campagnolo-03-afs%2Fcenterlock-brake-rotor/9101252.html","sourceName":"Campagnolo 03 规格"},
+    {"id":"rotor-centerline","type":"centerline","brand":"SRAM","model":"CenterLine 一体式","label":"一体式 · 六钉","mount":"六钉","note":"整片不锈钢切出弯辐与斜孔","source":"https://www.sram.com/en/service/articles/SRAM-Brake-Rotor-Overview","sourceName":"SRAM 碟片总览"},
+    {"id":"rotor-wave","type":"wave","brand":"Galfer","model":"Wave DB102W","label":"一体式 · 波浪边","mount":"六钉","note":"花瓣外缘与双排长孔","source":"https://galfer.com/bike/products/brake-discs/","sourceName":"Galfer 碟片目录"},
+    {"id":"rotor-floating","type":"floating","brand":"Galfer","model":"浮动波浪碟 DB112FLWCL","label":"浮动式","mount":"Center Lock","note":"五枚浮动销让钢环受热滑移","source":"https://galfer.com/bike/products/brake-discs/","sourceName":"Galfer 碟片目录"}
   ]
 }

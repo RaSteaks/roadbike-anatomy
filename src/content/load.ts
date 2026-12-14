@@ -39,3 +39,8 @@ export function color(id: string) {
   const category = paths.get(id)?.[0]
   return category ? colors[categories.indexOf(category)] : '#2565d6'
 }
+
+export function previewUrl(name = 'bike') {
+  const file = name === 'bike' ? 'bike.webp' : name + '.png'
+  return import.meta.env.BASE_URL + 'previews/' + file
+}

@@ -1,6 +1,6 @@
 """Black Inc road wheel inserts. Match the existing per-wheel L1 carriers."""
 from math import pi, tau, sin, cos
-from config import BSD, REAR, FRONT
+from config import FRONT_FLANGE, BSD, REAR, FRONT
 from lib.geom import X, Y, Z, Shape, radial, arc, curve
 from lib.hierarchy import node
 from parts.lettering import project
@@ -40,7 +40,7 @@ def build(cat, option, *, study=False):
 
 def seats(front, model):
     radius = {'HU-07':22,'HU-08':28,'HU-20':26,'HU-03B':21,'FIVE':20}[model]
-    return [(-34,radius),(24,radius+1)] if front else [(-18,radius+1),(32,radius)]
+    return [(-34,radius),(FRONT_FLANGE,radius+1)] if front else [(-18,radius+1),(32,radius)]
 
 
 def shell(parent,p,side,model,count):

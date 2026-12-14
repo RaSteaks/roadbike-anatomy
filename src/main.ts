@@ -1,13 +1,17 @@
-import { build, choose, saveBuild } from './state/build'
+import { build, choose, rotorOption, saveBuild } from './state/build'
 import { gsap } from 'gsap'
-import { hubFreehubs, state, notify, reduced, select, subscribe } from './state/store'
+import { previewUrl } from './content/load'
+import { preloadBike } from './scene/download'
+import { chooseChain, chooseRotor, hubFreehubs, state, notify, reduced, select, subscribe } from './state/store'
 import { hubOwner, hubSystem } from './state/hubs'
-import { back, explode, setAnimator } from './state/navigate'
+import { chainType } from './state/chains'
+import { back, explodable, explode, setAnimator } from './state/navigate'
 import { readPreference, savePreference } from './state/storage'
 import { breadcrumb, infoPanel, mechanismPanel, results, tree } from './ui/panels'
 import { icon } from './ui/icons'
 import { showLibrary } from './ui/library'
 import { activateHubClip, handleHubButton, setHubPhase, updateHubPanel } from './ui/hub'
+import { dragSheet, setSheet, sheetOpen } from './ui/sheet'
 import './styles/site.css'
 import './styles/hub.css'
 
@@ -24,10 +28,10 @@ el('#app').innerHTML = `
   ${tool('theme', '切换深浅色', 'moon')}
 </header>
 <aside id="directory"><div class="heading">结构目录${tool('close', '关闭目录', 'close')}</div><nav id="tree" aria-label="结构目录"></nav>
-<div class="hint">${icon('info', 16)}<span>点击部件让它跳出<br>再点一次拆开，点空白收回</span></div></aside>
+<div class="directory-foot"><button class="entry library-entry" data-library="">${icon('library', 20)}<span>文档与白皮书</span></button></div></aside>
 <button id="veil" aria-label="收起目录" hidden></button>
 <main>
-  <div id="drawing"><i class="contact"></i><i class="contact"></i><img id="poster" src="${import.meta.env.BASE_URL}previews/bike.png" alt="整车渲染预览"></div>
+  <div id="drawing"><i class="contact"></i><i class="contact"></i><img id="poster" src="${previewUrl()}" alt="整车渲染预览"></div>
   <div class="view-title"><span id="level">L0</span><b id="title">整车视图</b></div>
   <div class="tools">${tool('labels', '显示部件标注', 'tag')}${tool('fit', '适应窗口', 'fit')}${tool('reset', '复位视角', 'reset')}${tool('wide', '收起两侧面板', 'panels')}</div>
   <div id="mechanism"></div>
@@ -40,7 +44,8 @@ el('#app').innerHTML = `
       <input id="slider" type="range" min="0" max="100" value="0" aria-label="爆炸程度">
       <output for="slider">0%</output>
     </div>
-    <div class="gestures">${icon('mouse', 15)} 点击跳出 <i></i> 再点拆开 <i></i> 点空白收回 <i></i> 拖动旋转</div>
+    <div class="gestures mouse">${icon('mouse', 15)} 点击跳出 <i></i> 再点拆开 <i></i> 点空白收回 <i></i> 拖动旋转</div>
+    <div class="gestures touch">轻点跳出 <i></i> 再点拆开 <i></i> 点空白收回 <i></i> 双指缩放</div>
   </div>
 </main>
 <aside id="info"><button id="handle" aria-label="展开或收起部件信息"></button>
@@ -55,7 +60,6 @@ const directory = el('#directory')
 const treeNav = el('#tree')
 const library = el('#library')
 let expanded = new Set<string>()
-const info = el('#info')
 const panel = el('#panel')
 const mechanism = el('#mechanism')
 const mobile = matchMedia('(max-width: 900px)')
@@ -83,20 +87,19 @@ function drawer(open: boolean) {
 }
 el('#menu').onclick = () => drawer(true)
 el('#close').onclick = el('#veil').onclick = () => drawer(false)
-const handle = el('#handle')
-let startY = 0
-handle.onpointerdown = (e) => {
-  startY = e.clientY
-  handle.setPointerCapture(e.pointerId)
+dragSheet(el('#handle'), panel, mobile)
+// On a phone the directory slides in from the left, so a leftward swipe puts it away.
+let swipe: { x: number; y: number } | undefined
+directory.onpointerdown = (e) => {
+  swipe = e.pointerType === 'mouse' ? undefined : { x: e.clientX, y: e.clientY }
 }
-handle.onpointerup = (e) => {
-  const delta = e.clientY - startY
-  if (Math.abs(delta) > 8) info.classList.toggle('expanded', delta < 0)
-  else info.classList.toggle('expanded')
+directory.onpointerup = (e) => {
+  if (!swipe || !mobile.matches) return
+  const dx = e.clientX - swipe.x
+  if (dx < -56 && Math.abs(dx) > 1.5 * Math.abs(e.clientY - swipe.y)) drawer(false)
+  swipe = undefined
 }
-handle.onclick = (e) => {
-  if (!e.detail) info.classList.toggle('expanded')
-}
+directory.onpointercancel = () => (swipe = undefined)
 
 function stop() {
   tween?.kill()
@@ -160,12 +163,24 @@ el('#wide').onclick = () => {
   savePreference('wide', on ? '1' : '0')
 }
 
-let editing = 'frameset'
+// The open group of the build summary; the phone sheet always shows one.
+let editing = ''
+// Which face of a selected part's panel shows: its profile or its build options.
+let tab = 'info'
 function showSection() {
-  for (const section of panel.querySelectorAll<HTMLElement>('[data-section]'))
-    section.classList.toggle('active', section.dataset.section === editing)
+  const open = editing || (mobile.matches ? 'frameset' : '')
+  for (const section of panel.querySelectorAll<HTMLElement>('[data-section]')) {
+    section.classList.toggle('active', section.dataset.section === open)
+    section.querySelector('.kit-head')?.setAttribute('aria-expanded', String(section.dataset.section === open))
+  }
   for (const button of panel.querySelectorAll<HTMLElement>('.kit-nav button'))
-    button.setAttribute('aria-pressed', String(button.dataset.config === editing))
+    button.setAttribute('aria-pressed', String(button.dataset.config === open))
+  const tabs = panel.querySelector('.pane-tabs')
+  const current = tabs ? tab : 'info'
+  for (const button of panel.querySelectorAll<HTMLElement>('.pane-tabs [data-tab]'))
+    button.setAttribute('aria-selected', String(button.dataset.tab === current))
+  for (const pane of panel.querySelectorAll<HTMLElement>('[data-pane]'))
+    pane.hidden = pane.dataset.pane !== current
 }
 
 function changeBuild(control: HTMLButtonElement | HTMLSelectElement) {
@@ -180,7 +195,9 @@ function changeBuild(control: HTMLButtonElement | HTMLSelectElement) {
     control instanceof HTMLButtonElement && control.value
       ? `[data-build="${field}"][value="${control.value}"]`
       : `[data-build="${field}"]`
-  panel.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true })
+  // A control can appear on both faces of the panel; keep focus on the shown one.
+  const shown = [...panel.querySelectorAll<HTMLElement>(selector)].find((c) => c.offsetParent)
+  shown?.focus({ preventScroll: true })
 }
 panel.onchange = (event) => {
   const select = event.target
@@ -198,6 +215,9 @@ function navigation() {
     ? breadcrumb()
     : `<button data-id="">整车</button>${icon('right', 12)}<span>文档与白皮书</span>`
   treeNav.innerHTML = tree(expanded, !library.hidden)
+  const entry = el('.library-entry')
+  if (library.hidden) entry.removeAttribute('aria-current')
+  else entry.setAttribute('aria-current', 'page')
 }
 
 function returnToBike() {
@@ -235,8 +255,37 @@ document.addEventListener('click', (event) => {
     returnToBike()
     return
   }
+  if (data.chain) {
+    const chain = chainType(data.chain)
+    if (chain) chooseChain(chain)
+    if (target.closest('#panel'))
+      panel.querySelector<HTMLElement>(`[data-chain="${data.chain}"]`)?.focus({ preventScroll: true })
+    return
+  }
+  if (data.rotor) {
+    const rotor = rotorOption(data.rotor)
+    if (rotor) chooseRotor(rotor)
+    // The panel is rebuilt; keep focus on the same entry for keyboard users.
+    if (target.closest('#panel'))
+      panel.querySelector<HTMLElement>(`[data-rotor="${data.rotor}"]`)?.focus({ preventScroll: true })
+    return
+  }
   if (data.explode !== undefined) {
     explode()
+    return
+  }
+  if (data.open) {
+    // A row's own explode button: lift the part or group out, then open it.
+    if (state.selected?.id !== data.open) select(data.open)
+    explode()
+    if (!mobile.matches)
+      el<HTMLButtonElement>(`#tree [data-id="${data.open}"]`)?.focus({ preventScroll: true })
+    return
+  }
+  if (data.tab) {
+    tab = data.tab
+    showSection()
+    panel.querySelector<HTMLElement>(`[data-tab="${tab}"]`)?.focus({ preventScroll: true })
     return
   }
   if (data.branch) {
@@ -274,16 +323,24 @@ document.addEventListener('click', (event) => {
     return
   }
   if (data.config) {
-    editing = data.config
+    // On the desktop summary a second click on an open group folds it again.
+    const fold = !mobile.matches && !state.selected && button.classList.contains('kit-head')
+    editing = fold && editing === data.config ? '' : data.config
     if (state.selected) select('')
     showSection()
+    if (!editing) return
     if (mobile.matches) {
-      info.classList.add('expanded')
+      setSheet(true)
       panel.scrollTop = 0
     } else {
       const section = panel.querySelector<HTMLElement>(`[data-section="${editing}"]`)!
       section.scrollIntoView({ block: 'nearest' })
-      section.querySelector<HTMLElement>('select,button')?.focus({ preventScroll: true })
+      const head = section.querySelector<HTMLElement>('.kit-head')
+      if (button.classList.contains('kit-head')) head?.focus({ preventScroll: true })
+      else
+        section
+          .querySelector<HTMLElement>('.kit-body select, .kit-body button')
+          ?.focus({ preventScroll: true })
     }
     return
   }
@@ -297,7 +354,7 @@ document.addEventListener('click', (event) => {
       const chart = panel.querySelector<HTMLAnchorElement>(`[data-chart="${data.chart}"] a`)!
       chart.closest('details')!.open = true
       // Reveal the result without changing the saved panel preference.
-      if (mobile.matches) info.classList.add('expanded')
+      if (mobile.matches) setSheet(true)
       else if (document.body.classList.contains('wide')) widen(false)
       chart.focus({ preventScroll: true })
       // During expansion the narrow column wraps the table into extra lines.
@@ -340,6 +397,18 @@ mechanism.oninput = (event) => {
 mechanism.onchange = (event) => {
   const input = event.target
   if (!(input instanceof HTMLSelectElement)) return
+  if (input.hasAttribute('data-chain-type')) {
+    const chain = chainType(input.value)
+    if (chain) chooseChain(chain)
+    mechanism.querySelector<HTMLSelectElement>('[data-chain-type]')?.focus()
+    return
+  }
+  if (input.hasAttribute('data-rotor-type')) {
+    const rotor = rotorOption(input.value)
+    if (rotor) chooseRotor(rotor)
+    mechanism.querySelector<HTMLSelectElement>('[data-rotor-type]')?.focus()
+    return
+  }
   if (input.hasAttribute('data-hub-system')) {
     const design = hubSystem(input.value)
     if (design) select(design.owner, true, undefined, design)
@@ -363,13 +432,13 @@ document.addEventListener('keydown', (e) => {
     const open =
       directory.classList.contains('visible') ||
       !list.hidden ||
-      info.classList.contains('expanded') ||
+      sheetOpen() ||
       e.target === search
     if (!open && library.hidden) back()
     drawer(false)
     list.hidden = true
     search.blur()
-    info.classList.remove('expanded')
+    setSheet(false)
     return
   }
   if (e.key === '/' && !(e.target instanceof HTMLInputElement)) {
@@ -390,7 +459,7 @@ document.addEventListener('keydown', (e) => {
   // The name and its disclosure button occupy one row for up/down navigation.
   const entries = [
     ...area.querySelectorAll<HTMLButtonElement>(
-      'button[data-id], button[data-enter], button[data-library]',
+      'button[data-id], button[data-enter], button[data-library], button[data-rotor], button[data-chain]',
     ),
   ]
   const i = entries.findIndex(
@@ -428,15 +497,17 @@ subscribe((change) => {
     search.blur()
     search.value = ''
     list.hidden = true
-    info.classList.remove('expanded')
+    setSheet(false)
     // Navigation reveals the selection. Toggling a branch alone must not reset the viewer.
     expanded = new Set(state.path.map((part) => part.id))
+    tab = 'info'
     if (state.hubDetail) expanded.add('hub')
   }
   if (
     change === 'select' ||
     change === 'build' ||
     change === 'restore' ||
+    (state.rotorDetail && change === 'variant') ||
     (state.hubOverview && change === 'mechanism')
   ) {
     navigation()
@@ -454,21 +525,29 @@ subscribe((change) => {
     change === 'build' ||
     change === 'restore' ||
     (state.hubDetail && change === 'variant') ||
+    (state.rotorDetail && change === 'variant') ||
+    (state.chainDetail && change === 'variant') ||
     (state.hubOverview && change === 'mechanism')
   ) {
     const scroll = change === 'select' ? 0 : panel.scrollTop
     panel.innerHTML = infoPanel()
     showSection()
     panel.scrollTop = scroll
+    if (sheetOpen()) setSheet(true)
   }
   if (change !== 'scrub' && change !== 'labels') {
     mechanism.innerHTML = mechanismPanel()
     if (state.hubDetail) updateHubPanel(mechanism)
   }
+  // The current row's explode shortcut goes once there is nothing left to open.
+  const shortcut = treeNav.querySelector<HTMLElement>('.row.current .row-open')
+  if (shortcut) shortcut.hidden = !explodable()
   const mount = mechanism.querySelector('[data-mount]')
   if (mount) mount.setAttribute('aria-pressed', String(state.mounted && state.amount === 0))
   demo.title = state.amount > 0.99 ? '重新组装' : '开始拆解'
   el('#labels').setAttribute('aria-pressed', String(state.labels))
+  // The touch hint shows only on the assembled bike, before anything is opened.
+  el('.dock').classList.toggle('home', !state.selected && !state.amount)
   el('#title').textContent = state.hubDetail
     ? state.hub.system.label
     : (state.detail?.name_zh ?? state.category?.name_zh ?? '整车视图')
@@ -486,8 +565,7 @@ subscribe((change) => {
   const poster = el<HTMLImageElement>('#poster')
   poster.alt = (state.detail?.name_zh ?? '整车') + '渲染预览'
   if (!poster.hidden && document.body.classList.contains('static'))
-    poster.src =
-      import.meta.env.BASE_URL + 'previews/' + (state.detailPreview ?? (percent > 45 ? 'exploded' : 'bike')) + '.png'
+    poster.src = previewUrl(state.detailPreview ?? (percent > 45 ? 'exploded' : 'bike'))
 })
 state.freehub = hubFreehubs.find((type) => type === build.groupset.driver) ?? 'HG'
 notify('select')
@@ -495,6 +573,7 @@ const drawing = el('#drawing')
 const status = el('#status')
 const canvas = document.createElement('canvas')
 if (canvas.getContext('webgl2', { antialias: true, alpha: true })) {
+  preloadBike()
   const { startViewer } = await import('./scene/viewer')
   startViewer(drawing, canvas, status)
 } else {

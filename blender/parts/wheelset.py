@@ -1,5 +1,5 @@
 from math import pi, tau, cos, sin
-from config import FRONT, REAR, BSD, BUILDS, R
+from config import FRONT_FLANGE, FRONT, REAR, BSD, BUILDS, R
 from lib.geom import X, Y, Z, radial, arc, thread, Shape
 from lib.hierarchy import node
 
@@ -70,7 +70,7 @@ def build(cat, option=BUILDS['wheelset'][0]):
         if front:
             g.lathe(p,Y,[(-40,8),(-40,14),(-36,17),(-32,17),(-24,13),(-10,11.8),
                            (11,12),(20,16),(24,18),(28,18),(30,15),(30,8)],'carbon',60)
-            for y in [-34,24]:
+            for y in [-34,FRONT_FLANGE]:
                 flange(g,p,y,21,12,False)
             g.ring(p-Y*26,Y,15.1,13,.95,'steel')
         else:
@@ -131,7 +131,7 @@ def build(cat, option=BUILDS['wheelset'][0]):
                 else:
                     index = i//2
                     b = tau*(index+(-2 if index%2==0 else 2))/12
-                y = (-34 if drive else 24) if front else (-18 if drive else 32)
+                y = (-34 if drive else FRONT_FLANGE) if front else (-18 if drive else 32)
                 r = 21 if front else (24 if drive else 22)
                 start = p+Y*y+radial(b)*r
                 end = p+radial(a)*base

@@ -2,14 +2,16 @@
 import sys
 from pathlib import Path
 import bpy
+import bmesh
+from mathutils import Matrix
 from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from config import BAR, BB, BUILDS, FRONT, REAR
-from details import shifter
-from lib.geom import Shape, Y, radial, tau
+from config import BAR, BB, BUILDS, FRONT, HANGER_EYE, HEAD, REAR, STEER, STEM
+from details import rear_derailleur, shifter
+from lib.geom import Shape, Y, Z, radial, tau
 from lib.hierarchy import empty, node
-from parts import black_inc, brakes, cockpit, frameset, groupset, saddle, wheelset
+from parts import black_inc, brakes, cockpit, frameset, groupset, rim_frames, rotors, saddle, wheelset
 
 
 def tree(obj):
@@ -17,11 +19,29 @@ def tree(obj):
                                [tuple(face.vertices) for face in obj.data.polygons])
 
 
-def inspect(option):
+def transmission_meshes():
+    # Bake world-space BVHs once. A frame swap retains the drivetrain's
+    # original anchors, so the same surfaces can be tested on every frame.
+    meshes = {}
+    for option in BUILDS['groupset']:
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        groupset.build(empty('Transmission'),option)
+        bpy.context.view_layer.update()
+        for key in ('crankset','passive-spider','meter-spider','cassette','rear-derailleur','chain'):
+            meshes[option['id'],key] = tree(bpy.data.objects['MESH_'+key])
+    return meshes
+
+
+def inspect(option, transmissions):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     root = empty('Assembly')
     frameset.build(node(root,'frameset',(0,0,0)),option)
-    brakes.build(node(root,'groupset',(0,0,0)))
+    qr = option.get('axle')=='qr'
+    group = node(root,'groupset',(0,0,0))
+    if qr:
+        rim_frames.brake_parts(group,option)
+    else:
+        brakes.build(group)
     wheelset.build(node(root,'wheelset',(0,0,0)))
     bpy.context.view_layer.update()
     results = []
@@ -31,24 +51,53 @@ def inspect(option):
         support = tree(obj(body))
         # Sample both the centre and perimeter. A centre ray alone misses
         # a bore partly blocked by the fused end of a stay or fork blade.
-        openings = [(FRONT,5.9)] if side=='front' else [(REAR,5.9),(BB,20)]
+        openings = [(FRONT,4.5 if qr else 5.9)] if side=='front' else [(REAR,5 if qr else 5.9),(BB,20)]
+        if qr:
+            # A circular hole alone would trap the QR axle. Sample its entire
+            # vertical exit path through both dropouts, including the lips.
+            axle,r = openings[0]
+            for d in (3,7,12,16):
+                openings.append((axle-Z*d,r))
+            if support.overlap(tree(obj('thru-axle'))):
+                results.append(f'{side} QR skewer interference')
+            if side=='front' and support.overlap(tree(obj('frame_monocoque'))):
+                results.append('fork crown intersects head tube')
         for center,radius in openings:
             rays = [center]+[center+radial(tau*i/12)*radius for i in range(12)]
             if any(support.ray_cast((p-Y*100)*.001,Y,.2)[0] is not None for p in rays):
                 results.append(f'{side} obstructed bore at {center}')
+        if side=='rear':
+            if support.overlap(tree(obj('tire-front'))):
+                results.append('down tube intersects front tyre')
+            if support.overlap(tree(obj('fork_steerer'))):
+                results.append('steerer intersects head tube')
+            if support.ray_cast((HEAD+STEER*10)*.001,-STEER,.2)[0] is not None:
+                results.append('blocked steering passage')
+            for (model,key),mesh in transmissions.items():
+                if support.overlap(mesh):
+                    results.append(f'{model} {key} intersects frame')
         tire = tree(obj('tire-'+side))
-        disc = tree(obj('caliper-'+side))
+        disc = None if qr else tree(obj('caliper-'+side))
         rim_obj = obj('rim-brake-'+side)
         rim = tree(rim_obj)
-        for mode in ('disc','rim'):
+        for mode in (('rim',) if qr else ('disc','rim')):
             mount = tree(obj(part+'-'+mode+'-mount'))
             if not mount.overlap(support):
                 results.append(f'{side} {mode} disconnected mount')
+            if qr and not mount.overlap(rim):
+                results.append(f'{side} centre mount misses caliper')
             if mount.overlap(tire):
                 results.append(f'{side} {mode} mount intersects tyre')
         for piece, mesh in [('disc',disc),('rim',rim),('frame',support)]:
-            if mesh.overlap(tire):
+            if mesh is not None and mesh.overlap(tire):
                 results.append(f'{side} {piece} intersects tyre')
+        if qr:
+            cable = tree(obj('brake-cable'))
+            if cable.overlap(tire) or not cable.overlap(rim):
+                results.append(f'{side} disconnected or obstructed cable')
+            if rim.overlap(support):
+                results.append(f'{side} caliper intersects QR frame')
+            continue
         if disc.overlap(support):
             results.append(f'{side} caliper intersects frame')
         # Only the threaded spindle through the fork crown should cross the
@@ -78,7 +127,54 @@ def check_wheels():
             assert meshes, (wheel['id'],side)
             for mesh in meshes:
                 assert not valve.overlap(tree(mesh)), (wheel['id'],mesh.name,'valve collision')
-        print(wheel['id'],'valves PASS',flush=True)
+        brakes.build(empty('Brake'))
+        bpy.context.view_layer.update()
+        caliper = tree(bpy.data.objects['MESH_caliper-front'])
+        # Sweep one spoke pitch of the repeating pattern, including the
+        # alternating crossing direction. The five-spoke wheel repeats at 72°.
+        spoke = next(o for o in spokes.children_recursive if o.name.split('.')[0]=='MESH_spokes-front')
+        vertices = [spoke.matrix_world@v.co-FRONT*.001 for v in spoke.data.vertices]
+        faces = [tuple(p.vertices) for p in spoke.data.polygons]
+        count = wheel.get('spokes',[24])[0]
+        for degree in range(0,72 if count==5 else 1440//count,2):
+            rotate = Matrix.Rotation(tau*degree/360,3,'Y')
+            swept = BVHTree.FromPolygons([rotate@v+FRONT*.001 for v in vertices],faces)
+            assert not swept.overlap(caliper), (wheel['id'],degree,'front caliper collision')
+        print(wheel['id'],'valves and front spokes PASS',flush=True)
+
+
+def check_r9250():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    root = empty('RD-R9250')
+    frameset.build(node(root,'frameset',(0,0,0)))
+    groupset.build(node(root,'groupset',(0,0,0)))
+    bpy.context.view_layer.update()
+    hanger = tree(bpy.data.objects['MESH_hanger'])
+    mech = tree(bpy.data.objects['MESH_rear-derailleur'])
+    # Probe from inside the frame. The bolt end must lie within the
+    # eye's thickness, with clearance all around it, even at the neck.
+    for i in range(12):
+        start = (REAR+HANGER_EYE+Y*6+radial(i*tau/12)*4.4)*.001
+        assert hanger.ray_cast(start,-Y,.010)[0] is None, 'blocked hanger eye'
+        assert mech.ray_cast(start,-Y,.010)[0] is not None, 'missing or offset hanger bolt'
+    for part in ('thru-axle','frame_monocoque','chain','cassette'):
+        assert not mech.overlap(tree(bpy.data.objects['MESH_'+part])), 'RD-R9250 intersects '+part
+
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    rear_derailleur.build()
+    scene = bpy.context.scene
+    for obj in scene.objects:
+        if obj.animation_data:
+            for track in obj.animation_data.nla_tracks:
+                track.mute = track.name!='mech_shift'
+    scene.frame_set(0)
+    sprockets = tree(scene.objects['MESH_rd-sprockets'])
+    for frame in (0,24,30,53,60):
+        scene.frame_set(frame)
+        for part in ('rd-cage','rd-pulleys'):
+            mesh = tree(scene.objects['Shift_'+part].children[0])
+            assert not sprockets.overlap(mesh), (part,frame,'sprocket collision')
+    print('RD-R9250 hanger and shift clearance PASS',flush=True)
 
 
 def check_controls():
@@ -100,10 +196,55 @@ def check_controls():
         bpy.context.view_layer.update()
         wrap = tree(next(o for o in bar.children_recursive
                          if o.type=='MESH' and o.parent.get('id')=='bar-tape'))
+        mount = next(o for o in bar.children if o.get('id')==('stem' if option['type']=='split' else 'integrated-cockpit'))
+        bodies = [tree(o) for o in mount.children if o.type=='MESH' and not o.name.startswith('MESH_bar-cap')]
+        computer = tree(next(o for o in bar.children_recursive if o.name.startswith('MESH_computer-mount')))
+        assert any(body.overlap(computer) for body in bodies), (option['id'],'detached computer mount')
+        if option['type']=='integrated':
+            # The collar and bridge must form one shell. Overlapping separate
+            # solids leave a second wall between the bore and the stem.
+            shell = tree(next(o for o in mount.children if o.name.startswith('MESH_integrated_bar')))
+            forward = Y.cross(STEER)
+            for h in (-6,0):
+                origin = STEM+STEER*h
+                wall = shell.ray_cast(origin*.001,forward,.016)[3]
+                assert wall is not None and .0144<wall<.0147, (option['id'],'missing integral collar')
+                assert shell.ray_cast((origin+forward*15)*.001,forward,.014)[0] is None, (
+                    option['id'],'internal stem seam')
+        # Probe the bore and both sides of the seating face independently.
+        for i in range(12):
+            ray = radial((i+.5)*tau/12,STEER)
+            start = STEM-STEER*20
+            assert not any(body.ray_cast((start+ray*14.35)*.001,STEER,.04)[0]
+                           is not None for body in bodies), (option['id'],'blocked clamp')
+            assert any(body.ray_cast((start+ray*18)*.001,STEER,.0011)[0]
+                       is not None for body in bodies), (option['id'],'unseated clamp')
         for (model,make),mesh in controls.items():
             # Only the clamp and hood should touch the wrapped handlebar.
             assert bool(wrap.overlap(mesh)) == (make is shifter.hood), (option['id'],model,make.__name__)
         print(option['id'],'controls PASS',flush=True)
+
+
+def check_rotors():
+    # Each rotor option swaps into the same node. Both discs must run
+    # between the pads and clear the hub, spokes, fork and frame.
+    for kind in rotors.TYPES:
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        root = empty('Assembly')
+        frameset.build(node(root,'frameset',(0,0,0)))
+        brakes.build(node(root,'groupset',(0,0,0)))
+        wheelset.build(node(root,'wheelset',(0,0,0)))
+        for obj in [o for o in bpy.data.objects if o.name.startswith('MESH_rotor')]:
+            bpy.data.objects.remove(obj, do_unlink=True)
+        option = empty('Option')
+        brakes.rotor_part(option, kind)
+        bpy.context.view_layer.update()
+        disc = next(o for o in option.children_recursive if o.type=='MESH')
+        swept = tree(disc)
+        hits = [o.name for o in bpy.context.scene.objects if o.type=='MESH' and o!=disc
+                and not o.name.startswith('MESH_rim-brake') and swept.overlap(tree(o))]
+        assert not hits, (kind,hits)
+        print(kind,'rotor PASS',flush=True)
 
 
 if __name__=='__main__' and bpy.app.background:
@@ -113,12 +254,21 @@ if __name__=='__main__' and bpy.app.background:
         for obj in bpy.context.scene.objects:
             if obj.type=='MESH':
                 assert all(p.area>1e-15 for p in obj.data.polygons), (obj.name,'zero area')
+                # Closing the mirrored halves must not leave any centre
+                # walls, wire edges or open seams around the cutout.
+                bm = bmesh.new()
+                bm.from_mesh(obj.data)
+                assert all(edge.is_manifold for edge in bm.edges), (obj.name,'open or shared edge')
+                bm.free()
     print('Saddle PASS',flush=True)
+    check_r9250()
     check_wheels()
     check_controls()
+    check_rotors()
+    transmissions = transmission_meshes()
     failed = []
     for item in BUILDS['frameset']:
-        errors = inspect(item)
+        errors = inspect(item, transmissions)
         print(item['id'], errors or 'PASS', flush=True)
         failed.extend(errors)
     assert not failed, failed

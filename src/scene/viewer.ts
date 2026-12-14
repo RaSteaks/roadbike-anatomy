@@ -30,7 +30,8 @@ import {
 import { back, explodable, explode, reveal, target } from '../state/navigate'
 import { hubOwner } from '../state/hubs'
 import { icon } from '../ui/icons'
-import { categories, color, catalog } from '../content/load'
+import { setSheet, sheetOpen } from '../ui/sheet'
+import { categories, color, catalog, previewUrl } from '../content/load'
 import { loadModel } from './model-registry'
 import { blackIncHub, build, defaults, installedHub, saveBuild } from '../state/build'
 import type { Model } from './model-registry'
@@ -54,10 +55,20 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
   host.append(canvas, labels.domElement, tip)
   const controls = new OrbitControls(camera, canvas)
   // Names the lifted part and offers the next level beside it.
+  // It is placed in screen space each frame so it never orbits out of view.
   const chip = document.createElement('div')
   chip.className = 'pop'
-  const chipAnchor = new CSS2DObject(chip)
-  chipAnchor.center.set(0.5, 1.3)
+  chip.hidden = true
+  labels.domElement.append(chip)
+  let chipBox: Box3 | undefined
+  let chipSize: { w: number; h: number } | undefined
+  let chipSide: 'above' | 'below' | 'inside' = 'above'
+  const corner = new Vector3()
+  const overlays = [
+    ...(host.parentElement?.querySelectorAll<HTMLElement>(
+      '.view-title, .tools, .zoom, .dock, #mechanism',
+    ) ?? []),
+  ]
   controls.minDistance = 0.018
   controls.maxDistance = 12
   controls.zoomSpeed = 0.74
@@ -119,7 +130,7 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
     renderer.render(scene, camera)
     if (model.outline.color) outline(model.outline.color, model.outline.width)
     labels.render(scene, camera)
-    const rects = chipAnchor.parent ? [chip.getBoundingClientRect()] : []
+    const rects = chipBox ? [positionChip()] : []
     // Keep the nearest uncluttered title for parts that project onto each other.
     for (const anchor of anchors) {
       const el = anchor.element
@@ -198,6 +209,8 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
       'rear-derailleur': [0.73, 0.21, 1],
       'rim-section': [1, 0.41, 0.44],
       'pedal-cleat': [0.45, 0.66, 1],
+      // The outboard face, where the rivet heads and lockring sit.
+      rotor: [0.42, 0.3, -1],
     }
     if (detail) direction.fromArray(views[detail.detail!] ?? [0.44, 0.34, 1])
     if (state.clip === 'mech_rim_brake') direction.set(1, 0.14, 0.19)
@@ -370,21 +383,102 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
 
   function placeChip() {
     const box = selectionBounds(state.selected!.id)
-    if (box.isEmpty()) return false
-    box.getCenter(chipAnchor.position)
-    chipAnchor.position.y = box.max.y
-    return true
+    chipBox = box.isEmpty() ? undefined : box
+    return Boolean(chipBox)
+  }
+
+  // Sit above the part's on-screen footprint, else below it, else inside its
+  // top edge; always clamped into the drawing and clear of the overlays, so
+  // the chip stays reachable however far the view turns or zooms.
+  function positionChip() {
+    const w = host.clientWidth
+    const h = host.clientHeight
+    const pad = 12
+    const gap = 10
+    chipSize ??= { w: chip.offsetWidth, h: chip.offsetHeight }
+    const { w: cw, h: ch } = chipSize
+    let left = Infinity
+    let right = -Infinity
+    let top = Infinity
+    let bottom = -Infinity
+    const { min, max } = chipBox!
+    for (let i = 0; i < 8; i++) {
+      corner.set(i & 1 ? max.x : min.x, i & 2 ? max.y : min.y, i & 4 ? max.z : min.z)
+      corner.project(camera)
+      // A corner behind the camera means the part surrounds the view.
+      if (corner.z > 1) {
+        left = top = 0
+        right = w
+        bottom = h
+        break
+      }
+      const x = ((corner.x + 1) * w) / 2
+      const y = ((1 - corner.y) * h) / 2
+      left = Math.min(left, x)
+      right = Math.max(right, x)
+      top = Math.min(top, y)
+      bottom = Math.max(bottom, y)
+    }
+    const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), Math.max(lo, hi))
+    const minX = pad
+    const maxX = w - pad - cw
+    const minY = pad
+    const maxY = h - pad - ch
+    // Centre over the part's visible span; off-screen parts pull it to the nearest edge.
+    let x = clamp((Math.max(left, 0) + Math.min(right, w)) / 2 - cw / 2, minX, maxX)
+    const visibleTop = Math.max(top, 0)
+    const visibleBottom = Math.min(bottom, h)
+    const above = visibleTop - gap - ch
+    const below = visibleBottom + gap
+    const fitsAbove = above >= minY && above <= maxY
+    const fitsBelow = below >= minY && below <= maxY
+    let y: number
+    // Keep the side it already took while both fit, so orbiting doesn't flicker.
+    if (fitsAbove && !(chipSide === 'below' && fitsBelow)) {
+      y = above
+      chipSide = 'above'
+    } else if (fitsBelow) {
+      y = below
+      chipSide = 'below'
+    } else {
+      y = clamp(visibleTop + gap, minY, maxY)
+      chipSide = 'inside'
+    }
+    // Step clear of the title, toolbars and the explode dock.
+    const frame = host.getBoundingClientRect()
+    for (const overlay of overlays) {
+      const r = overlay.getBoundingClientRect()
+      if (!r.width || !r.height) continue
+      const oLeft = r.left - frame.left - 6
+      const oRight = r.right - frame.left + 6
+      const oTop = r.top - frame.top - 6
+      const oBottom = r.bottom - frame.top + 6
+      if (x >= oRight || x + cw <= oLeft || y >= oBottom || y + ch <= oTop) continue
+      if (oTop + oBottom < h) y = oBottom
+      else y = oTop - ch
+      // A part wedged between overlays can still fall back to a side shift.
+      if (y < minY || y > maxY) {
+        y = clamp(y, minY, maxY)
+        x = oLeft + oRight < w ? clamp(oRight, minX, maxX) : clamp(oLeft - cw, minX, maxX)
+      }
+    }
+    x = Math.round(x)
+    y = Math.round(y)
+    chip.style.transform = `translate(${x}px, ${y}px)`
+    return new DOMRect(frame.left + x, frame.top + y, cw, ch)
   }
 
   function mark() {
-    chipAnchor.removeFromParent()
+    chipBox = undefined
+    chip.hidden = true
     const part = state.selected
     if (!model || !part || !explodable() || !placeChip()) return
     const front = state.hubOverview && state.wheel === 'front'
     // Only rear hubs have a mechanism scene; the panel button says the same.
     const action = state.hubOverview && (front || blackIncHub()) ? '对照后花鼓' : '拆开'
     chip.innerHTML = `<b>${front ? '前花鼓' : partName(part)}</b><button data-explode>${icon('layers', 14)}${action}</button>`
-    scene.add(chipAnchor)
+    chip.hidden = false
+    chipSize = undefined
     prefetch()
   }
 
@@ -392,7 +486,8 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
   // once the group is open. Mounted views and detail scenes lift nothing.
   function liftTarget() {
     const part = state.selected
-    if (!part || state.detail || state.clip || state.hubOverview || state.brakeView) return ''
+    if (!part || state.detail || state.clip || state.hubOverview || state.brakeView || state.brakePreview)
+      return ''
     return part.level === 1 || state.amount > 0.08 ? state.category!.id : part.id
   }
   const lift = { id: '', t: 0, offset: new Vector3() }
@@ -410,7 +505,7 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
   function raise() {
     applyLift()
     model!.pose()
-    if (chipAnchor.parent) placeChip()
+    if (chipBox) placeChip()
     invalidate()
   }
   function updateLift() {
@@ -490,7 +585,8 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
     let pending = models.get(name)
     if (!pending) {
       const request = loadModel(name, (pct) => {
-        if (current === name) status.textContent = '载入模型 ' + pct + '%'
+        if (current !== name) return
+        status.textContent = pct === 100 ? '正在解析模型…' : '载入模型 ' + pct + '%'
       })
       pending = request
       models.set(name, request)
@@ -589,12 +685,13 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
     if (token !== revision) return
     // A still stands in only while a download is still running.
     if (downloading && !ready.has(name)) {
-      poster.src = import.meta.env.BASE_URL + 'previews/' + (state.detailPreview ?? 'bike') + '.png'
+      poster.src = previewUrl(state.detailPreview)
       poster.hidden = false
     }
     try {
       const loaded = await pending
       if (token !== revision) return
+      if (downloading) status.textContent = '正在装配…'
       try {
         await loaded.configure()
       } catch (error) {
@@ -651,7 +748,7 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
     } catch (error) {
       models.delete(name)
       if (token !== revision) return
-      poster.src = import.meta.env.BASE_URL + 'previews/' + (state.detailPreview ?? 'bike') + '.png'
+      poster.src = previewUrl(state.detailPreview)
       poster.hidden = false
       status.textContent = '模型加载失败，显示渲染预览。重新选择可重试。'
       console.error(error)
@@ -689,17 +786,38 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
     camera.updateProjectionMatrix()
     renderer.setSize(w, h)
     labels.setSize(w, h)
+    chipSize = undefined
     if (!flight?.isActive()) frame(false)
   }).observe(host)
 
   type Wheel = 'front' | 'rear' | undefined
   const side = (name: string) => /-(front|rear)(?:-|$)/.exec(name)?.[1] as Wheel
-  function pick(e: PointerEvent) {
+  type Hit = { id: string; cog: number | undefined; wheel: Wheel }
+  // A fingertip covers far more than a pixel, and tubes, cables and spokes are
+  // thin on a phone. When the exact point misses, look in rings around it and
+  // take the part most of the nearest ring lands on.
+  function pick(e: PointerEvent): Hit {
+    const exact = pickAt(e.clientX, e.clientY)
+    if (exact.id || e.pointerType === 'mouse') return exact
+    for (const radius of [9, 18]) {
+      const hits: Hit[] = []
+      for (let i = 0; i < 8; i++) {
+        const angle = (i * Math.PI) / 4
+        const hit = pickAt(e.clientX + radius * Math.cos(angle), e.clientY + radius * Math.sin(angle))
+        if (hit.id) hits.push(hit)
+      }
+      if (!hits.length) continue
+      const count = (hit: Hit) => hits.filter((other) => other.id === hit.id).length
+      return hits.reduce((best, hit) => (count(hit) > count(best) ? hit : best))
+    }
+    return exact
+  }
+  function pickAt(x: number, y: number): Hit {
     if (!model) return { id: '', cog: undefined, wheel: undefined }
     const rect = canvas.getBoundingClientRect()
     const point = new Vector2(
-      ((e.clientX - rect.left) / rect.width) * 2 - 1,
-      1 - ((e.clientY - rect.top) / rect.height) * 2,
+      ((x - rect.left) / rect.width) * 2 - 1,
+      1 - ((y - rect.top) / rect.height) * 2,
     )
     raycaster.setFromCamera(point, camera)
     const hits = raycaster.intersectObject(model.root)
@@ -769,7 +887,10 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
       return
     const hit = pick(e)
     if (!hit.id) {
-      back()
+      // An open sheet on a phone is the nearest thing to put away.
+      if (sheetOpen() && getComputedStyle(document.getElementById('handle')!).display !== 'none')
+        setSheet(false)
+      else back()
       return
     }
     const same =

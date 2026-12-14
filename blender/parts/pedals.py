@@ -125,6 +125,8 @@ def shoe(g,p):
                            mirror(edge)-Z*4+Y*3,mirror(edge)])
         sole.append([p+X*x+Y*w*k+Z*(z+d) for k,d in
                      ((-1,1),(-1,-2),(-.92,-5),(-.67,-7),(0,-8),(.67,-7),(.92,-5),(1,-2),(1,1))])
+    # Outside the collar the mirrored upper meets at a single crest.
+    # Collapse the coincident crest edges before triangulating the toe.
     g.loft(sides,'microfiber',closed=False)
     g.loft(lining,'leather',closed=False)
     g.tube([row[0] for row in lining]+[row[-1] for row in reversed(lining[:-1])],2.4,'rubber',9)
@@ -164,4 +166,4 @@ def shoe(g,p):
             lace = curve([surface(i+sign*j,-.82+.71*j,2) for j in range(3)],5)
             g.tube(lace,.96,'ink',7)
             g.rod(surface(end,.6,-1),surface(end,.6,3),2.7,'carbon',10)
-    g.finish()
+    g.finish(collapse_edges=True)

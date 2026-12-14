@@ -133,12 +133,21 @@ def lattice(g, s, a, b):
             g.rod(peak, pt(rows[2], (j+.5)/m, 10), .85, 'alloy', 5)
 
 
+def shell_rows():
+    # Densify the rim without moving the measured cross sections or
+    # changing the lattice and rail pickup points. Clamp at the slot ends.
+    widths = curve([row[:3] for row in STATIONS],2)
+    heights = curve([(row[3],row[4],0) for row in STATIONS],2)
+    return [(p.x,p.y,max(0,p.z),q.x,min(1,q.y)) for p,q in zip(widths,heights)]
+
+
 def build(cat, detail=False):
+    rows = shell_rows()
     g = part(cat, 'saddle-cover', (0, 0, 152), CLAMP+Z*(37+TOP))
     for s in (-1, 1):
         g.loft([[at(row, s, *p) for p in skin_face(row, 0, TOP, SHELL[0]-SKIN)
-                 + skin_face(row, SKIN, FOAM[1], SHELL[0])[::-1]] for row in STATIONS], 'leather')
-    g.finish(collapse_edges=True)
+                 + skin_face(row, SKIN, FOAM[1], SHELL[0])[::-1]] for row in rows], 'leather')
+    g.finish(collapse_edges=True,join_center=True)
 
     g = part(cat, 'saddle-padding', (0, 0, 97), CLAMP+Z*(37+FOAM[0]))
     for s in (-1, 1):
@@ -147,17 +156,17 @@ def build(cat, detail=False):
                 lattice(g, s, a, b)
             # A thin printed base skin keeps the beams on one bonded footprint.
             g.loft([[at(row, s, *p) for p in slab(row, FOAM[0], FOAM[0]+1.2, 1, 1, 0)]
-                    for row in STATIONS], 'foam')
+                    for row in rows], 'foam')
         else:
             g.loft([[at(row, s, *p) for p in slab(row, *FOAM, radii(row)[1]-SKIN,
                                                     radii(row)[2]-SKIN*radii(row)[0], 0)]
-                    for row in STATIONS], 'foam')
-    g.finish(collapse_edges=True)
+                    for row in rows], 'foam')
+    g.finish(collapse_edges=True,join_center=True)
 
     g = part(cat, 'saddle-shell', (0, 0, 39), CLAMP+Z*(37+SHELL[0]))
     for s in (-1, 1):
         g.loft([[at(row, s, *p) for p in slab(row, *SHELL, 1.4, 1.2*radii(row)[0], 1.6)]
-                for row in STATIONS], 'carbon')
+                for row in rows], 'carbon')
         # Raised lip around the cutout carries load past the opening.
         g.tube([at(row, s, row[2]+SKIN+1.6, SHELL[0]+crown(row, row[2]+SKIN+1.6)-.6)
                 for row in STATIONS[5:12]], 1.5, 'carbon', 8)
@@ -168,17 +177,22 @@ def build(cat, detail=False):
                 [(-92,46),(-86,45),(-80,44),(-73,41)]],
                [(5,3.8),(9,5.7),(8,5.6),(4,3.6)],'ink',24,Y)
     g.block(Vector((CLAMP.x+111, 0, underside(111, 0)-2.6)), (18, 22, 7), 'ink', 3)
-    g.finish(collapse_edges=True)
+    g.finish(collapse_edges=True,join_center=True)
 
     g = part(cat, 'saddle-shape', (0, 0, 192), CLAMP+Z*48)
+    opening = [i for i,row in enumerate(rows) if row[2]>0]
+    rim = rows[opening[0]-1:opening[-1]+2]
     for s in (-1, 1):
         path = []
-        for row in STATIONS[4:-1]:
+        # End the piping where the slot closes. Running both mirrored
+        # strands down the solid nose left a doubled ridge and two cut ends.
+        for row in rim:
             f, _, ri = radii(row)
             r = ri+.5
             u = max(0, row[2]+ri-r*.71)
             path.append(at(row, s, u, TOP+crown(row, row[2]+ri)-ri+r*.71))
-        g.tube(path, 1.65, 'dark')
+        g.tube(path, [min(1.4,.35+.55*min(i,len(path)-1-i))
+                      for i in range(len(path))], 'dark',16)
     g.finish()
 
     g = part(cat, 'saddle-rails', (0, 0, -18), CLAMP)

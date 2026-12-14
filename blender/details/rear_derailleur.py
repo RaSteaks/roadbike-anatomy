@@ -5,7 +5,7 @@ from lib.geom import Y, Shape
 from lib.hierarchy import empty, node, part
 from lib.anim import track
 from parts.rear_derailleur import (PIN_AXIS, rear_layout, knuckle, cage, pulley,
-                                   link, link_offsets, rear_battery)
+                                   link, link_mark, link_offsets, rear_battery)
 from parts.groupset import cassette, cassette_layout
 
 
@@ -50,7 +50,9 @@ def build(option=BUILDS['groupset'][0]):
         pivot = empty('ShiftArms' if side<0 else 'ShiftArmsInner',holder,a)
         g = Shape(pivot)
         link(g,a,a+vector,option,side)
-        g.finish()
+        mesh = g.finish()
+        if side<0:
+            link_mark(mesh,upper,lower,option)
         pivot.rotation_mode = 'QUATERNION'
         track(pivot,'mech_shift',{'rotation_quaternion':steps})
     keys = [(frame,(rotation @ vector-vector)*.001) for frame,rotation in steps]

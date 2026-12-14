@@ -17,8 +17,8 @@ def build():
     front_adapter(g, local=True)
     g.finish()
     g=part(root,'caliper-spring',(53,0,25))
-    g.rod(-Y*21+Z*11,Y*21+Z*11,1.65,'steel')
-    g.bolt(-Y*21+Z*11,Y,3,'dark',-1)
+    g.rod(-Y*17+Z*11,Y*21+Z*11,1.65,'steel')
+    g.bolt(-Y*17+Z*11,Y,3,'dark',-1)
     for i in [-1,1]:
         g.tube([X*9*i-Y*3-Z*6,X*9*i-Y*2+Z*9,X*9*i+Z*11,X*9*i+Y*2+Z*9,X*9*i+Y*3-Z*6],
                (1.25,.32),'gold',8,X)

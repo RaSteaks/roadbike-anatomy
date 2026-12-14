@@ -19,6 +19,7 @@ test('standalone roadbike server', async (t) => {
     const html = await page.text()
     assert.equal(await (await fetch(base + '/index.html')).text(), html)
     assert.doesNotMatch(html, /\/src\/main\.ts|@vite\/client/)
+    assert.match(html, /rel="preload" as="image" href="\/previews\/bike\.webp"/)
     const assets = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1])
     assert(assets.some((name) => name.endsWith('.js')))
     assert(assets.some((name) => name.endsWith('.css')))
@@ -41,15 +42,14 @@ test('standalone roadbike server', async (t) => {
       '/models/options/dogma.glb',
       '/models/variants/red-crankset-bb.glb',
       '/previews/bike.png',
+      '/previews/bike.webp',
       '/previews/options/sl8.png',
     ]) {
       const url = base + path
       const head = await fetch(url, { method: 'HEAD' })
       assert.equal(head.status, 200, path)
-      assert.equal(
-        head.headers.get('content-type'),
-        path.endsWith('.png') ? 'image/png' : 'model/gltf-binary',
-      )
+      const types = { png: 'image/png', webp: 'image/webp', glb: 'model/gltf-binary' }
+      assert.equal(head.headers.get('content-type'), types[path.split('.').at(-1)])
       assert.equal(head.headers.get('cache-control'), 'no-cache')
       assert.equal((await head.arrayBuffer()).byteLength, 0)
       const bytes = await readFile('public' + path)

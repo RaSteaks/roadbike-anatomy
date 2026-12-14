@@ -67,13 +67,19 @@ export function wheelAdjustment(nodes: Map<string, Object3D>, preset = defaults.
         const depth = build[section ? state.wheel : side] / 1000
         const baseline = section ? 0.046 : preset[side] / 1000
         const offset = difference - depth + baseline
+        // The brake tracks stay on the stock wheel carriers even when a
+        // replacement rim has a different outside width. Move pads with them.
+        const wall = build.wheelset.outer
+        const widthChange = wall
+          ? wall - 28 + build.width - build.wheelset.width
+          : build.width - defaults.width
         for (let i = 0; i < source.count; i++) {
           point.fromBufferAttribute(source, i).applyMatrix4(toLocal)
           if (shoe) {
             // Move the pads with the braking surface, leaving both pivots fixed.
             const weight = Math.max(0, Math.min(1, (radial.dot(point) - pivot) / span))
             point.addScaledVector(radial, difference * weight)
-            point.z += (Math.sign(point.z) * weight * (build.width - defaults.width)) / 2000
+            point.z += (Math.sign(point.z) * weight * widthChange) / 2000
           } else if (id === 'tube-valve') {
             point.y -= offset
           } else {
@@ -99,6 +105,8 @@ export function wheelAdjustment(nodes: Map<string, Object3D>, preset = defaults.
                 shift += (baseline - depth) * ((0.311 - lip - r) / (baseline - lip))
               if (section) {
                 point.z *= build.width / 22
+              } else if (track) {
+                point.z += (Math.sign(point.z) * widthChange) / 2000
               } else {
                 // Keep the authored external width and sidewall lettering
                 // together when applying a custom internal width.
@@ -129,6 +137,7 @@ export function wheelAdjustment(nodes: Map<string, Object3D>, preset = defaults.
   let previous = ''
   return () => {
     const key = [
+      build.wheelset.id,
       build.diameter,
       build.width,
       build.tireWidth,

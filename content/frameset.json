@@ -27,6 +27,7 @@
     "选码先对比堆高和前伸，再看跨高与胎容。"
   ],
   "brands": [
+    "Cannondale",
     "Canyon",
     "Cervélo",
     "Colnago",
@@ -36,6 +37,7 @@
     "Merida",
     "Orbea",
     "Pinarello",
+    "Ritchey",
     "Specialized",
     "Trek"
   ],
@@ -72,6 +74,7 @@
         "不同厂家的标称尺码不宜直接横比。"
       ],
       "brands": [
+        "Cannondale",
         "Canyon",
         "Cervélo",
         "Colnago",
@@ -81,6 +84,7 @@
         "Merida",
         "Orbea",
         "Pinarello",
+        "Ritchey",
         "Specialized",
         "Trek"
       ],
@@ -88,6 +92,10 @@
         "SUB_frame"
       ],
       "aliases": [
+        "圈刹车架",
+        "Ritchey Road Logic",
+        "Cannondale CAAD12",
+        "Tarmac SL5",
         "上管",
         "下管",
         "立管",
@@ -110,7 +118,7 @@
       "name_zh": "前叉",
       "name_en": "Fork",
       "summary": "让前轮绕头管轴线转向，承受来自前轮的制动力。",
-      "description": "锥形舵管从头管穿过，叉肩把它分成两条叉腿，末端勾爪共同夹住前轴。将转向轴线向下延长，它与地面的交点通常位于轮胎接地点前方。两点的水平距离叫拖曳距 Trail。在轮径和头管角不变时，增大叉偏移量 Rake 或 Offset 会缩短拖曳距。左叉腿的 Flat Mount 安装座还须承受卡钳施加的扭矩。胎径改变也会改变拖曳距。",
+      "description": "直筒或锥形舵管从头管穿过，叉肩把它分成两条叉腿，末端勾爪共同夹住前轴。将转向轴线向下延长，它与地面的交点通常位于轮胎接地点前方。两点的水平距离叫拖曳距 Trail。在轮径和头管角不变时，增大叉偏移量 Rake 或 Offset 会缩短拖曳距。碟刹前叉的左叉腿承受卡钳扭矩，传统圈刹前叉则通过叉冠中央的固定孔支撑夹器。胎径改变也会改变拖曳距。",
       "specs": [
         {
           "label": "舵管示例",
@@ -129,6 +137,7 @@
         "换叉时同时核对轴冠距和偏移量。"
       ],
       "brands": [
+        "Cannondale",
         "Canyon",
         "CUBE",
         "Factor",
@@ -136,6 +145,7 @@
         "Merida",
         "Orbea",
         "Pinarello",
+        "Ritchey",
         "Specialized",
         "Trek"
       ],
@@ -463,12 +473,14 @@
         "按原轴标记核对长度、螺距和轴头形状。"
       ],
       "brands": [
+        "Cannondale",
         "Canyon",
         "CUBE",
         "Giant",
         "Merida",
         "Orbea",
         "Pinarello",
+        "Ritchey",
         "Specialized",
         "Trek"
       ],
@@ -476,6 +488,9 @@
         "SUB_thru-axle"
       ],
       "aliases": [
+        "快拆杆",
+        "QR",
+        "Quick Release",
         "桶轴",
         "贯通轴",
         "Thru Axle"

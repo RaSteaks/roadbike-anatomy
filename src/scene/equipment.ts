@@ -1,6 +1,6 @@
 import type { Object3D } from 'three'
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { build, defaults } from '../state/build'
+import { build, defaults, installedRotor, options } from '../state/build'
 import type { Build } from '../state/build'
 import { wheelAdjustment } from './wheels'
 
@@ -23,6 +23,9 @@ export function equipment(loader: GLTFLoader, nodes: Map<string, Object3D>) {
             const key = obj.userData.id
             if (!key) return
             const anchor = nodes.get(key)!
+            // Rim frames carry their own rear bridge angle. Include the
+            // matching calipers in the same pad adjustment as the base bike.
+            if (key === 'rim-brake') inserts.set(key, obj)
             if (!wheel) {
               parts.set(anchor, [...obj.children])
               return
@@ -36,7 +39,7 @@ export function equipment(loader: GLTFLoader, nodes: Map<string, Object3D>) {
               parts.set(carrier, [...(parts.get(carrier) ?? []), child])
             }
           })
-          return { parts, adjust: wheel && wheelAdjustment(inserts, wheel) }
+          return { parts, adjust: inserts.size ? wheelAdjustment(inserts, wheel) : undefined }
         })
         .catch((error) => {
           cache.delete(id)
@@ -55,11 +58,14 @@ export function equipment(loader: GLTFLoader, nodes: Map<string, Object3D>) {
     const request = build
     const bar = request.cockpit
     const wheel = request.wheelset
+    // The bike file carries the first rotor; others swap into its node.
+    const rotor = installedRotor(request)
     const changes = await Promise.all([
       request.frameset !== defaults.frameset && load(request.frameset.id),
       request.groupset !== defaults.groupset && load(request.groupset.id),
       bar.id !== bar.type && load(bar.id),
       wheel.spokes && load(wheel.id, wheel),
+      rotor !== options.rotor[0] && load(rotor.id),
     ])
     // Install a whole pairing atomically. A slower download cannot undo a
     // newer selection. Restore anchors absent from the next option as well.

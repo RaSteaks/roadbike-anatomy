@@ -1,7 +1,9 @@
 // npm test uses only a temporary Vite listener and an isolated headless Firefox profile.
 import assert from 'node:assert/strict'
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { constants, gunzipSync, gzipSync } from 'node:zlib'
 import { checkBuild } from './smoke-build.mjs'
+import { checkRimFrames } from './check-rim-frames.mjs'
 import { firefox } from 'playwright'
 import { createServer } from 'vite'
 
@@ -11,7 +13,30 @@ await mkdir(dir + '/hub', { recursive: true })
 await mkdir(dir + '/anatomy', { recursive: true })
 // Serve under a project path so root-relative model and preview URLs fail as on GitHub Pages.
 const base = '/roadbike-anatomy/'
-const server = await createServer({ base, server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
+const resumeBike = Promise.withResolvers()
+const bike = await readFile('public/models/bike.glb')
+const compressed = gzipSync(bike)
+const split = Math.floor(compressed.length / 2)
+const server = await createServer({
+  base,
+  server: { host: '127.0.0.1', port: 0 },
+  logLevel: 'error',
+  plugins: [{
+    name: 'slow-gzip-bike',
+    configureServer(server) {
+      server.middlewares.use(base + 'models/bike.glb', (req, res, next) => {
+        if (!req.headers['x-test-gzip']) return next()
+        res.writeHead(200, {
+          'Content-Type': 'model/gltf-binary',
+          'Content-Encoding': 'gzip',
+          'Content-Length': compressed.length,
+        })
+        res.write(compressed.subarray(0, split))
+        resumeBike.promise.then(() => res.end(compressed.subarray(split)))
+      })
+    },
+  }],
+})
 await server.listen()
 const url = server.resolvedUrls.local[0]
 const browser = await firefox.launch({
@@ -137,6 +162,11 @@ async function run(width, height, scheme) {
       await prefetch
       await check(page, 'lifted rear derailleur')
       assert.equal(await page.textContent('h1'), '后拨')
+      const rearPanel = await page.innerText('#panel')
+      assert.match(rearPanel, /RD-R9250 · Di2 12 速/)
+      assert.match(rearPanel, /11T \/ 11T/)
+      assert.match(rearPanel, /导轮架与张紧弹簧/)
+      assert.doesNotMatch(rearPanel, /尾钩 \/ Full Mount|导轮架与离合器/)
       assert.equal(await page.textContent('#level'), 'L2')
       assert.match(await page.textContent('.pop'), /后拨.*拆开/)
       await shot(page, 'lift-rear-derailleur')
@@ -193,7 +223,8 @@ async function run(width, height, scheme) {
       assert(selected.stroke > 500 && selected.tint > 5000, 'distinct outline and shaded hanger')
       if (!mobile) {
         const box = await page.locator('#drawing canvas').boundingBox()
-        await page.mouse.move(box.x + box.width * 0.82, box.y + box.height * 0.33)
+        // Aim at the chainstay below the lockring, clear of the relieved dropout.
+        await page.mouse.move(box.x + box.width * 0.82, box.y + box.height * 0.48)
         assert.equal(await page.locator('.hover').textContent(), '车架')
         const hovered = await hangerColors(page)
         assert(
@@ -429,6 +460,35 @@ async function run(width, height, scheme) {
   }
 }
 try {
+  // Pause halfway through the compressed response. The decoded GLB is already
+  // larger than Content-Length here, so clamping a wrong percentage would fail.
+  const loading = await browser.newPage({ extraHTTPHeaders: { 'x-test-gzip': '1' } })
+  const files = []
+  loading.on('request', (request) => {
+    if (/\/bike\.(glb|png|webp)$/.test(request.url())) files.push(new URL(request.url()).pathname)
+  })
+  try {
+    await loading.goto(url, { waitUntil: 'domcontentloaded' })
+    await loading.locator('#poster').evaluate((img) => img.decode())
+    const partial = gunzipSync(compressed.subarray(0, split), { finishFlush: constants.Z_SYNC_FLUSH })
+    const expected = Math.floor(100 * partial.length / bike.length)
+    await loading.getByText('载入模型 ' + expected + '%', { exact: true }).waitFor({ timeout: 10000 })
+    await shot(loading, 'loading-poster')
+    resumeBike.resolve()
+    await check(loading, 'gzip progress and WebP poster')
+    assert.deepEqual(files, [base + 'previews/bike.webp', base + 'models/bike.glb'])
+    const early = await loading.evaluate(() => {
+      const resources = performance.getEntriesByType('resource')
+      const model = resources.find((r) => r.name.endsWith('/bike.glb'))
+      const viewer = resources.find((r) => r.name.includes('/scene/viewer.ts'))
+      return model.startTime <= viewer.responseEnd
+    })
+    assert(early, 'bike starts downloading before the viewer script finishes')
+  } finally {
+    resumeBike.resolve()
+    await loading.close()
+  }
+  await checkRimFrames(browser, url, check, shot, errors)
   await checkBuild(browser, url, check, shot, errors)
   await checkBuild(browser, url, check, shot, errors, true)
   for (const width of [1440, 390])
@@ -510,8 +570,14 @@ try {
   })
   try {
     const page = await legacy.newPage()
+    const models = []
+    page.on('request', (request) => {
+      if (request.url().endsWith('.glb')) models.push(request.url())
+    })
     await page.goto(url)
     await page.waitForSelector('body.static')
+    assert.equal(await page.getAttribute('#poster', 'src'), base + 'previews/bike.webp')
+    assert.deepEqual(models, [])
     await page.click('#tree [data-id=wheelset]')
     await page.click('#tree [data-id=hub]')
     await page.click('#panel [data-system=exp]')

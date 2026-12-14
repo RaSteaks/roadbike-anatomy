@@ -43,14 +43,62 @@
   padding: 15px 0;
 }
 .kit h3 {
-  margin: 0 0 9px;
+  margin: 0;
   font-size: 14px;
-  gap: 7px;
 }
-.kit h3 svg {
+.kit-head {
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 9px 8px;
+  margin: 0 -8px;
+  width: calc(100% + 16px);
+  font-weight: 600;
+  text-align: left;
+}
+.kit-head > svg:first-child {
   color: var(--muted);
 }
-.kit small {
+.kit-head span {
+  flex: none;
+}
+.kit-head small {
+  flex: 1;
+  min-width: 0;
+  margin: 0 0 0 6px;
+  text-align: right;
+  color: var(--muted);
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kit-head > svg:last-child {
+  color: var(--muted);
+  transition: transform 0.15s ease;
+}
+.kit-head[aria-expanded='true'] > svg:last-child {
+  transform: rotate(90deg);
+}
+.kit-head[aria-expanded='true'] small {
+  color: var(--accent);
+}
+.kit-body {
+  padding: 6px 0 4px;
+}
+/* On the desktop the build reads as a summary; one group opens at a time. */
+@media (min-width: 901px) {
+  .kit {
+    padding: 4px 0;
+  }
+  .kit:not(.active) .kit-body {
+    display: none;
+  }
+  .kit.active {
+    padding-bottom: 14px;
+  }
+}
+.kit small,
+.pane[data-pane="config"] small {
   display: block;
   margin-top: 6px;
   font-size: 12px;
@@ -94,8 +142,10 @@
   cursor: pointer;
   text-overflow: ellipsis;
 }
-.choice select:hover {
-  border-color: var(--accent);
+@media (hover: hover) {
+  .choice select:hover {
+    border-color: var(--accent);
+  }
 }
 .choice svg {
   position: absolute;
@@ -172,6 +222,32 @@
 .current-kit {
   margin: 12px 0 0;
 }
+/* A selected part's panel: its profile, or the options of its group. */
+.pane-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  margin-bottom: 12px;
+  background: var(--stage);
+  border-radius: 8px;
+}
+.pane-tabs button {
+  flex: 1;
+  min-height: 30px;
+  gap: 5px;
+  font-size: 13px;
+  border-radius: 6px;
+  color: var(--muted);
+}
+.pane-tabs button[aria-selected='true'] {
+  color: var(--accent);
+  font-weight: 600;
+  background: var(--surface);
+  box-shadow: 0 1px 4px var(--shade);
+}
+.pane[data-pane='config'] {
+  padding-top: 2px;
+}
 .current-kit button {
   width: 100%;
   justify-content: flex-start;
@@ -198,7 +274,14 @@
   }
   #info:not(.expanded) #config > :not(.quick-build),
   body:not(.static) #info:not(.expanded):has(#config) #panel > :not(#config),
-  #info:not(.expanded) .current-kit {
+  #info:not(.expanded) .current-kit,
+  #info:not(.expanded) .pane-tabs {
+    display: none;
+  }
+  .kit-head {
+    pointer-events: none;
+  }
+  .kit-head > svg:last-child {
     display: none;
   }
   #info:not(.expanded) .quick-build {
@@ -226,10 +309,10 @@
   #info.expanded:has(#config) {
     height: min(43dvh, 392px);
   }
-  #app:has(#info.expanded #config) {
+  #app.sheet-config {
     grid-template-rows: 56px minmax(0, 1fr) min(43dvh, 392px);
   }
-  #app:has(#info.expanded #config) #drawing {
+  #app.sheet-config #drawing {
     top: 10%;
     height: 74%;
   }
@@ -290,7 +373,7 @@
     margin: 0;
     height: 31px;
   }
-  #app:has(#info.expanded #config) {
+  #app.sheet-config {
     grid-template-rows: 46px minmax(0, 1fr);
     grid-template-columns: minmax(0, 1fr) 42%;
   }
@@ -313,8 +396,10 @@
   background: var(--surface);
   font-variant-numeric: tabular-nums;
 }
-.cogs button:hover {
-  border-color: var(--accent);
+@media (hover: hover) {
+  .cogs button:hover {
+    border-color: var(--accent);
+  }
 }
 .cogs button[aria-pressed='true'] {
   color: white;
@@ -368,10 +453,12 @@
 }
 .bar-types + .choice,
 .meter-setting,
-.kit .section-link {
+.kit .section-link,
+.pane[data-pane="config"] .section-link {
   margin-top: 12px;
 }
-.kit .section-link {
+.kit .section-link,
+.pane[data-pane="config"] .section-link {
   color: var(--accent);
   font-size: 13px;
   gap: 4px;

@@ -9,23 +9,27 @@ from lib.materials import FINISH, material
 
 # Typeset brand names. Both the font data and temporary curve stay out of the GLB.
 # Width along the down tube, cap height and relative centre on the working profile.
+# System faces chosen for the character of each wordmark: rounded lowercase
+# for Cervélo and Orbea, geometric DIN for Canyon and Factor, condensed faces
+# for Merida and Trek. They are stand-ins, not the makers' own lettering.
 PRINT = {
     'sl8': ('Arial Bold Italic', 347, 33, .535, .16),
     'dogma': ('Arial Black', 358, 39, .533, .16),
-    'aeroad': ('Arial Black', 332, 51, .508, .26),
+    'aeroad': ('DIN Alternate Bold', 332, 51, .508, .22),
     'tcr': ('Arial Black', 309, 38, .531, .23),
     'propel': ('Arial Black', 318, 43, .525, .23),
-    'madone': ('Arial Black', 316, 36, .519, .16),
-    's5': ('Arial Bold', 346, 61, .49, 0),
+    'madone': ('Impact', 316, 36, .519, .16),
+    's5': ('Arial Rounded Bold', 346, 61, .49, 0),
     'v4rs': ('Arial Bold', 350, 38, .526, .09),
-    'reacto': ('Arial Black', 333, 47, .525, .12),
-    'orca': ('Arial Bold', 294, 31, .518, .16),
+    'reacto': ('DIN Condensed Bold', 333, 47, .525, .12),
+    'orca': ('Arial Rounded Bold', 294, 31, .518, .1),
     'litening': ('Arial Black', 290, 49, .502, .12),
-    'factor-one': ('Arial Bold', 365, 54, .514, .19),
-    'ostro-vam': ('Arial Bold', 373, 51, .508, .17),
-    'monza': ('Arial Bold', 354, 52, .516, .17),
-    'o2-vam': ('Arial Bold', 346, 39, .513, .16),
+    'factor-one': ('DIN Alternate Bold', 365, 54, .514, .19),
+    'ostro-vam': ('DIN Alternate Bold', 373, 51, .508, .17),
+    'monza': ('DIN Alternate Bold', 354, 52, .516, .17),
+    'o2-vam': ('DIN Alternate Bold', 346, 39, .513, .16),
 }
+FACTOR = 'DIN Alternate Bold'
 
 
 def wordmark(shell, option, line):
@@ -44,26 +48,29 @@ def fork_mark(fork, option):
     wide = option['id']=='factor-one'
     path = [BB+X*(474 if wide else 460)+Z*355, BB+X*576+Z*105]
     ink = 'edge' if option['id']=='ostro-vam' else 'script-'+option['id']
-    project(fork,path,'FACTOR','Arial Bold',153,18,.5,.16,ink,'fork-name')
+    project(fork,path,'FACTOR',FACTOR,153,18,.5,.16,ink,'fork-name')
 
 
 def head_mark(shell,option):
     one = option['id']=='factor-one'
     path = [CROWN+STEER*139,CROWN+STEER*6]
     ink = 'alloy' if one else 'script-'+option['id']
-    project(shell,path,'FACTOR','Arial Bold',77 if one else 104,7 if one else 15,
+    project(shell,path,'FACTOR',FACTOR,77 if one else 104,7 if one else 15,
             .5,.16,ink,'head-name',front=True)
 
 
-def project(shell, path, body, family, length, height, center, slant, ink, name, *, front=False):
+def project(shell, path, body, family, length, height, center, slant, ink, name, *,
+            front=False, drive_only=False, top=False, lift=.32, resolution=7):
     text = bpy.data.curves.new('Down tube type', 'FONT')
     text.body = body
     file = Path('/System/Library/Fonts/Supplemental')/(family+'.ttf')
-    if file.exists():
-        text.font = bpy.data.fonts.load(str(file), check_existing=True)
+    if not file.exists():
+        raise FileNotFoundError(file)
+    text.font = bpy.data.fonts.load(str(file), check_existing=True)
     text.space_character = 1.04 if body=='PINARELLO' else 1.08
     text.shear = slant
-    text.resolution_u = 5
+    # Finer glyph outlines: round letters showed flats at close range.
+    text.resolution_u = resolution
     obj = bpy.data.objects.new('Layout', text)
     bpy.context.scene.collection.objects.link(obj)
     bpy.context.view_layer.update()
@@ -79,13 +86,22 @@ def project(shell, path, body, family, length, height, center, slant, ink, name,
     for v in bm.verts:
         v.co.x = (v.co.x-xmin)/(xmax-xmin)*length
         v.co.y = ((v.co.y-ymin)/(ymax-ymin)-.5)*height
+    # Rotate skinny diagonals while each glyph is still planar. A line
+    # of collinear points can otherwise fold into several overlapping
+    # triangles as soon as it is subdivided or projected.
+    bmesh.ops.beautify_fill(bm,faces=list(bm.faces),edges=list(bm.edges))
     # Split long diagonals before projecting. A planar glyph otherwise sinks
     # into the sidewall near its edges when the tube narrows or changes sweep.
+    # A 4.4 mm chord sags about 0.12 mm on a 20 mm tube radius, inside the
+    # 0.32 mm lift. Only the span across the tube (text height) curves, so
+    # split edges by that component and leave runs along the tube long.
     for _ in range(5):
-        edges = [edge for edge in bm.edges if edge.calc_length()>4.4]
+        edges = [edge for edge in bm.edges
+                 if abs(edge.verts[0].co.y-edge.verts[1].co.y)>4.4 or edge.calc_length()>14]
         if not edges:
             break
         bmesh.ops.subdivide_edges(bm, edges=edges, cuts=1, use_grid_fill=True)
+        bmesh.ops.triangulate(bm,faces=[f for f in bm.faces if len(f.verts)>3])
     bmesh.ops.triangulate(bm, faces=list(bm.faces))
     bm.verts.index_update()
     distances = [0.]
@@ -94,19 +110,20 @@ def project(shell, path, body, family, length, height, center, slant, ink, name,
     origin = Vector(shell.parent['origin_mm'])
     g = Shape(shell.parent)
     g.keys = [ink]
-    for s in ([-1] if front else [-1,1]):
+    for s in ([-1] if front or drive_only or top else [-1,1]):
         base = len(g.verts)
         for v in bm.verts:
             d = center*distances[-1]-s*(v.co.x-length*.5)
             i = next(k for k,x in enumerate(distances) if x>d)
             tangent = (path[min(i+1,len(path)-1)]-path[i-1]).normalized()
             p = path[i-1].lerp(path[i],(d-distances[i-1])/(distances[i]-distances[i-1]))
-            outward = X if front else Y*s
-            p += (X.cross(tangent) if front else tangent.cross(Y))*v.co.y
-            hit, loc, normal, _ = shell.ray_cast((p+outward*(108 if front else 85)-origin)*.001, -outward)
+            outward = Z if top else X if front else Y*s
+            p += (Z.cross(tangent) if top else X.cross(tangent) if front else tangent.cross(Y))*v.co.y
+            reach = 40 if top else 108 if front else 85
+            hit, loc, normal, _ = shell.ray_cast((p+outward*reach-origin)*.001, -outward)
             if not hit:
                 raise ValueError(f'{body} lettering misses {name} at {p}')
-            g.verts.append(origin+loc*1000+normal*.32)
+            g.verts.append(origin+loc*1000+normal*lift)
         for face in bm.faces:
             ids = tuple(base+v.index for v in face.verts)
             g.faces.append(ids if s<0 else ids[::-1])

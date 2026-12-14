@@ -49,6 +49,7 @@
 !/public/**/
 !/public/models/**/*.glb
 !/public/previews/**/*.png
+!/public/previews/bike.webp
 
 # 即使位于上述目录内，也排除依赖、缓存、本地配置和测试文件。
 node_modules/

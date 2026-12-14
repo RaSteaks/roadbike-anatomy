@@ -1,8 +1,8 @@
 from math import pi, tau, sin, cos
 import bpy
 import bmesh
-from config import BUILDS, BB, TOP, HEAD, STEER, SEAT, REAR, FRONT, CROWN, CLAMP, STEM
-from lib.geom import X, Y, Z, Vector, radial, thread, Shape, fuse, curve
+from config import BUILDS, BB, TOP, HEAD, STEER, SEAT, REAR, FRONT, CROWN, CLAMP, HANGER_EYE
+from lib.geom import X, Y, Z, Vector, radial, thread, Shape, fuse, curve, cut_bores
 from lib.hierarchy import part
 from lib.materials import FINISH, material
 
@@ -40,10 +40,10 @@ DOWN = {
     'tcr': [(0,0,35,34),(63,66,31,32),(199,217,23,26),(344,378,24,27),(412,446,27,30)],
     'propel': [(0,0,34,38),(65,66,32,37),(192,207,23,36),(340,382,25,37),(414,451,28,40)],
     'madone': [(0,0,33,31),(62,64,30,27),(207,223,22,26),(344,373,22,26),(414,451,28,31)],
-    's5': [(0,0,36,52),(68,60,36,56),(181,176,27,49),(335,331,26,47),
-           (387,391,29,52),(411,441,30,51)],
+    's5': [(0,0,36,52),(68,60,36,56),(168,192,27,46),(315,351,26,42),
+           (378,402,29,46),(411,441,30,51)],
     'v4rs': [(0,0,33,30),(52,53,31,30),(209,222,24,28),(340,369,24,29),(419,449,29,34)],
-    'reacto': [(0,0,36,44),(70,67,33,40),(214,208,26,37),(353,351,25,36),(422,431,29,40)],
+    'reacto': [(0,0,36,44),(70,67,33,40),(201,223,26,35),(341,364,25,34),(422,431,29,40)],
     'orca': [(0,0,33,27),(69,77,29,26),(218,242,22,23),(353,393,22,22),(416,448,26,28)],
     'litening': [(0,0,35,43),(63,66,34,39),(210,225,27,38),(335,359,25,37),(417,445,29,44)],
     'factor-one': [(0,0,36,41),(65,69,30,36),(188,211,24,34),(317,364,22,35),
@@ -105,9 +105,12 @@ def head_and_top(g, name, top, nose):
         'o2-vam': [(22,477,5),(179,498,8),(302,516,13),(364,527,18)],
     }[name]
     shoulder = {'factor-one':12,'ostro-vam':10,'monza':11,'o2-vam':7}.get(name,15)
+    # Finish inside the steering barrel. The ONE has a narrower waist
+    # behind its external fork, so the last section must recede sooner.
+    end = (10,18) if name=='factor-one' else (15,22)
     sculpt(g,[start-X*10, start+X*33+Z*3, *[BB+X*x+Z*z for x,z,d in roof], HEAD-STEER*31],
              [(19,shoulder+2),(17,shoulder),(15,roof[0][2]),(15,roof[1][2]),(16,roof[2][2]),
-              (19,roof[3][2]),(18,28)],.09)
+              (17,roof[3][2]),end],.09)
 
 
 def stays(g, name, junction):
@@ -117,13 +120,19 @@ def stays(g, name, junction):
         # The non-drive chainstay carries the flat-mount pad. The drive
         # side dips behind the crank and wraps around the tyre.
         depth = 14 if name in ('sl8','orca','madone','o2-vam') else 20
-        root = [dropout, dropout+Vector((66,6,-15))]
-        sizes = [(9,14),(8,13)]
         if s==1:
             root = [dropout, dropout+Vector((31,-3,-18)), dropout+Vector((73,-6,-24))]
-            sizes = [(9,13),(8,11),(8,12)]
-        sculpt(g,root+[BB+Vector((-191,s*50,27)), BB+Vector((-89,s*39,10)), BB+Y*s*22],
-                 sizes+[(8,depth),(11,depth+5),(15,27)])
+            sculpt(g,root+[BB+Vector((-191,50,27)), BB+Vector((-89,39,10)), BB+Y*22],
+                   [(9,13),(8,11),(8,12),(8,depth),(11,depth+5),(15,27)])
+        else:
+            # Hold the dropout outside the lockring before narrowing the
+            # chainstay between the 32 mm tyre and the inner chainring.
+            dropout -= Y*1.5
+            sculpt(g,[dropout,dropout+Vector((29,0,-7)),dropout+Vector((72,7,-15)),
+                      BB+Vector((-191,-48,27)),BB+Vector((-119,-34,14)),
+                      BB+Vector((-82,-29,9)),BB+Vector((-50,-27,6)),BB-Y*21],
+                   [(4.8,14),(5.3,12),(7,13),(8,depth),(7,depth+2),
+                    (7,depth+4),(7,depth+6),(13,26)])
         end = junction+Y*s*10
         if name=='dogma':
             # Thick upper shoulder, slight asymmetric bend at the tyre and
@@ -150,6 +159,10 @@ def stays(g, name, junction):
                 path[1] = dropout+Vector((50,-10,67))
             path.insert(1,dropout+Vector((23,-6,34)))
             sizes.insert(1,(6,8))
+        if s==-1:
+            sizes[0] = (4.8,12)
+            path.insert(1,dropout+Vector((18,1,29)))
+            sizes.insert(1,(5,sizes[1][1]))
         sculpt(g,path,sizes,.08)
         # A frame-specific brake bridge must actually end on both stays.
         support = min(curve(path), key=lambda p:abs((p-REAR).length-355))
@@ -239,33 +252,19 @@ def blades(g, name):
     return min(curve(pts), key=lambda p:abs(p.z-FRONT.z-80))
 
 
-def machine_bores(body, axle):
+def machine_bores(body, axle, *, external=False):
     # The voxel union fills the axle and BB openings. Cut them afterwards,
     # using the same datums as the removable axles, before projecting decals.
     tool = Shape(body.parent)
     tool.rod(axle-Y*96,axle+Y*96,6.2,'paint',48)
     if axle == REAR:
         tool.rod(BB-Y*52,BB+Y*52,20.5,'paint',64)
-    cutter = tool.finish('Bore tool')
-    bpy.context.view_layer.update()
-    bpy.context.view_layer.objects.active = body
-    cut = body.modifiers.new('Through bores', 'BOOLEAN')
-    cut.operation = 'DIFFERENCE'
-    cut.solver = 'EXACT'
-    cut.object = cutter
-    bpy.ops.object.modifier_apply(modifier=cut.name)
-    mesh = cutter.data
-    bpy.data.objects.remove(cutter,do_unlink=True)
-    bpy.data.meshes.remove(mesh)
-    # Exact cuts tangent to a voxel vertex can leave sub-micron slivers
-    # along the bore. Avoid rewriting unaffected faces and their normals.
-    if any(face.area < 1e-15 for face in body.data.polygons):
-        bm = bmesh.new()
-        bm.from_mesh(body.data)
-        bmesh.ops.dissolve_degenerate(bm,edges=list(bm.edges),dist=1e-7)
-        bm.to_mesh(body.data)
-        bm.free()
-        body.data.update()
+        # Cut the steering passage after fusion, including the two bearing
+        # seats. The ONE has a narrow inner pivot behind its external blade.
+        bore = [(-38,15.5),(2,15.5),(34,8.9),(117,8.9),(143,12.4),(154,13.7)] if external else [
+            (-38,26.5),(8,26.5),(9,22.5),(46,15.8),(133,15.8),(135,18.7),(155,18.7)]
+        tool.tube([CROWN+STEER*h for h,r in bore],[r for h,r in bore],'paint',64,Y)
+    cut_bores(body, tool)
 
 
 def finish(obj, name, fork):
@@ -306,6 +305,9 @@ def build(cat, option=BUILDS['frameset'][0], *, study=False):
     factor = option['brand']=='Factor'
     FINISH['paint'] = (option['paint'], .38, .29)
     FINISH['trim'] = (option['trim'], .46, .31)
+    if option.get('axle')=='qr':
+        from parts import rim_frames
+        return rim_frames.build(cat,option,study=study)
     height, join, seat, post, nose = PROFILES[name]
     top = BB+SEAT*height
     junction = BB+SEAT*join
@@ -317,8 +319,9 @@ def build(cat, option=BUILDS['frameset'][0], *, study=False):
     # Taper both ends of the transition inside the steering barrel. A flat
     # tube cap that reaches the skin leaves a visible shelf under the headset.
     shoulder = [(min(w,23) if z>360 else w,d) for x,z,w,d in line[:-1]]
+    tip = (10,18) if name=='factor-one' else (16,22)
     sculpt(g,[BB+X*x+Z*z for x,z,w,d in line[:-1]]+[CROWN+STEER*42],
-           shoulder+[(18,25)],.09)
+           shoulder+[tip],.09)
 
     # The S5 wraps the wheel. The climbing frames leave a straight, thin tube.
     cut = max(0, seat-21)
@@ -335,6 +338,10 @@ def build(cat, option=BUILDS['frameset'][0], *, study=False):
         tube[4] += X*6
         sizes[1] = (25,53)
         sizes[2] = (20,48)
+    if name in ('aeroad','reacto','s5'):
+        # Continue the rear-wheel cutout through the shoulder of the seat tube.
+        for i in (1,2,3):
+            tube[i] += X*5
     if name == 'madone':
         # Each seatstay continues diagonally into the upper tube. Between
         # them an open tunnel passes below the short cantilevered seat mast.
@@ -363,8 +370,8 @@ def build(cat, option=BUILDS['frameset'][0], *, study=False):
     resolution = 1.92
     if factor:
         resolution = 1.05 if study else 1.55
-    fuse(shell, resolution, smooth_steps=15)
-    machine_bores(shell, REAR)
+    fuse(shell, resolution, smooth_steps=20)
+    machine_bores(shell, REAR, external=name=='factor-one')
     finish(shell, name, False)
     from parts.lettering import wordmark
     wordmark(shell, option, line)
@@ -410,15 +417,15 @@ def build(cat, option=BUILDS['frameset'][0], *, study=False):
     g = part(cat, 'fork', (246, 0, -55), (510, 0, 591))
     # A continuous return wall leaves the top of the steerer open in L2.
     if name=='factor-one':
-        profile = [(-7,14),(35,8),(118,8),(173,13)]
+        profile = [(-7,14),(35,8),(118,8),(169,13.5),(173,14.3),(204,14.3)]
     else:
-        profile = [(-19,25),(0,23),(45,15),(207,14.3)]
+        profile = [(-19,25),(0,23),(45,15),(204,14.3)]
     g.lathe(CROWN,STEER,profile+[(h,r-2.2) for h,r in reversed(profile)],'carbon',48)
     g.finish('MESH_fork_steerer')
     g = Shape(g.parent)
     anchor = factor_fork(g,name) if factor else blades(g,name)
     fork = g.finish('MESH_fork_blades')
-    fuse(fork, 1.0 if study else 1.62, smooth_steps=12 if factor else 6)
+    fuse(fork, 1.0 if study else 1.62, smooth_steps=16 if factor else 10)
     machine_bores(fork, FRONT)
     finish(fork, name, True)
     if factor:
@@ -436,20 +443,33 @@ def build(cat, option=BUILDS['frameset'][0], *, study=False):
     brakes.fork_mount(g.parent, anchor, high_arch=name=='factor-one')
 
     g = part(cat, 'headset', (25, 0, 150), HEAD)
-    if factor:
-        g.tube([CROWN-STEER*3,CROWN],(22 if name=='factor-one' else 27,33),'black',48,Y)
-        for low,high,w,d in [(-1,3,21,28),(3,13,20,25),(13,21,19,22),(21,26,19,21)]:
-            # Split spacer seams follow the steering axis, even with a
-            # non-circular outside profile and a round central bore.
-            g.loft([[HEAD+STEER*h+Y*(a*cos(t))+STEER.cross(Y)*(b*sin(t))
-                     for h,a,b in [(low,14.5,14.5),(low,w-.6,d-.6),(low+.5,w,d),
-                                   (high-.5,w,d),(high,w-.6,d-.6),(high,14.5,14.5)]]
-                    for t in (i*tau/48 for i in range(48))],'carbon',loop=True)
-    else:
-        for d, r, w, mat in [(-144, 29, 4, 'black'), (3, 25, 6, 'carbon'), (8, 22, 4, 'alloy'),
-                             (14, 20, 7, 'ink'), (22, 20, 7, 'carbon'), (66, 19, 4, 'ink')]:
-            g.ring(HEAD+STEER*d,STEER,r,23.2 if d < 0 else 14.5,w,mat,48,.48)
-        g.bolt(STEM+STEER*24, STEER, 5)
+    external = name=='factor-one'
+    g.ring(CROWN-STEER*1.5,STEER,24 if external else 28,15 if external else 23.6,3,'black',64)
+    # Split aerodynamic spacers with a round bore and a forward cable fairing.
+    # Both the SL8 and Black Inc stacks land on the same stem mounting plane.
+    # Sample a single taper on both sides of each joint, leaving only
+    # the small edge bevel visible between removable spacers.
+    forward = Y.cross(STEER)
+    levels = (0,3,13,21,26) if factor else (0,6,11,21,26)
+    for low,high in zip(levels,levels[1:]):
+        for side in (0,pi):
+            rows = []
+            for i in range(33):
+                angle = side+.005+(pi-.01)*i/32
+                c,s = cos(angle),sin(angle)
+                ray = forward*c+Y*s
+                row = [HEAD+STEER*low+ray*14.7]
+                for h,bevel in ((low,.22),(low+.24,0),((low+high)/2,0),(high-.24,0),(high,.22)):
+                    t = (1-h/26)**2
+                    width = 21 + (1 if factor else 3)*t
+                    depth = 22 + (3 if factor else 2.5)*t
+                    outer = forward*(depth*c+max(0,c)**2*(4-1.5*t))+Y*(width*s)
+                    row.append(HEAD+STEER*h+outer-ray*bevel)
+                rows.append(row+[HEAD+STEER*high+ray*14.7])
+            g.loft(rows,'carbon' if factor else 'ink')
+    if name!='factor-one':
+        g.ring(HEAD-STEER*4,STEER,18.6,14.8,7.9,'alloy',64,.5)
+        g.ring(CROWN+STEER*4.5,STEER,26.3,23.4,6.8,'alloy',64,.5)
     g.finish()
     g = part(cat, 'bottom-bracket', (0, 176, -73), BB)
     g.ring(BB,Y,16.6,15,57,'ink',48)
@@ -501,7 +521,9 @@ def build(cat, option=BUILDS['frameset'][0], *, study=False):
     g = part(cat, 'hanger', (-134, -79, 0), p)
     g.ring(p, Y, 15, 6, 5, 'dark')
     g.ring(p-Y*2.4,Y,12,8.8,1.4,'ink',40)
-    g.tube([p-Z*9, p-X*3-Z*23, p-X*12-Z*32], (4, 9), 'dark')
-    g.ring(p-X*14-Z*34, Y, 10, 5, 8, 'alloy')
-    g.tube(thread(p-X*14-Z*34-Y*3.5,Y,5.1,7,7),.27,'dark',6)
+    eye = REAR+HANGER_EYE
+    # Stop the neck in the annulus, before it closes the threaded bore.
+    g.tube([p-Z*9,p-X*3-Z*23,eye+X*5+Z*6],[(4,9),(4,8),(4,6)],'dark',24,Y)
+    g.ring(eye,Y,10,5,8,'alloy')
+    g.tube(thread(eye-Y*3.5,Y,5.1,7,7),.27,'dark',6)
     g.finish()

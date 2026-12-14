@@ -9,10 +9,11 @@ from config import BUILDS, CATEGORIES, PUBLIC
 from lib.hierarchy import empty, node
 from details import (hub_dt_ratchet, hub_pawl, hub_shimano, hub_enve, hub_onyx, headset, rim_section, crankset_bb,
                      front_derailleur, rear_derailleur, chain, caliper, shifter, saddle_layers,
-                     pedal_cleat, cassette, rim_brake)
+                     pedal_cleat, cassette, rim_brake, rotor)
 from parts import frameset, wheelset, groupset, cockpit, saddle, pedals
 from render_previews import render
 from lib.anim import explode, pose
+from parts.rotors import TYPES as ROTORS
 
 
 def bike():
@@ -47,6 +48,10 @@ def replacement(module, option):
         keep = {'frame','fork','seatpost'}
         if option['brand']=='Factor':
             keep.add('headset')
+        if option.get('axle')=='qr':
+            from parts import rim_frames
+            rim_frames.brake_parts(root,option)
+            keep.update(('headset','thru-axle','hanger','rim-brake','brake-cable'))
         for obj in list(root.children):
             if obj['id'] not in keep:
                 for child in obj.children_recursive:
@@ -56,6 +61,24 @@ def replacement(module, option):
         if obj.name.startswith('CAM_'):
             bpy.data.objects.remove(obj, do_unlink=True)
     return root
+
+
+def rotor_option(kind):
+    # Only the rotor node; same origin as the bike so its meshes swap in place.
+    from parts import brakes
+    root = empty('Option')
+    brakes.rotor_part(root, kind)
+    for obj in list(bpy.context.scene.objects):
+        if obj.name.startswith('CAM_'):
+            bpy.data.objects.remove(obj, do_unlink=True)
+    return root
+
+
+def show_variant(scene, kind, key='rotorType'):
+    for obj in scene.objects:
+        if obj.get(key):
+            for child in [obj, *obj.children_recursive]:
+                child.hide_render = obj[key] != kind
 
 
 def thumbnail(scene, option, category):
@@ -106,7 +129,7 @@ def build(name, make):
     rest = [(obj, obj.matrix_basis.copy()) for obj in scene.objects]
     if not name.startswith('thumbs/'):
         export(name)
-    if '--skip-previews' in sys.argv or name.startswith('variants/'):
+    if '--skip-previews' in sys.argv or name.startswith(('variants/', 'options/rotor-')):
         return
     for obj, matrix in rest:
         obj.matrix_basis = matrix
@@ -118,7 +141,8 @@ def build(name, make):
                 or obj.get('bed') not in (None,'hookless','beaded') or obj.get('nipple','external')!='external'
                 or obj.get('hubStyle','zipp')!='zipp' or obj.get('lacing')=='2to1' or (obj.get('optional') and name=='bike') or obj.get('cockpit')=='split' or obj.get('shift')=='mechanical'
                 or obj.get('brake')=='rim' or obj.get('teeth') not in (None,60 if name=='detail/hub-enve' else 36)
-                or obj.get('hubSystem') in ('classic','zr1')
+                or obj.get('hubSystem') in ('classic','zr1') or obj.get('rotorType') not in (None,'freeza')
+                or obj.get('chainType') not in (None,'m9100')
                 or obj.get('freehub','HG')!='HG' or obj.get('driver','HG')!='HG'):
             for child in [obj, *obj.children_recursive]:
                 child.hide_render = True
@@ -143,7 +167,8 @@ def build(name, make):
                  'detail/front-derailleur': (.52,-1,.20), 'detail/cassette': (.88,-.50,.24), 'detail/rim-brake': (1,-.58,.34),
                  'detail/caliper': (1,-.6,.42), 'detail/crankset-bb': (1,-.68,.29),
                  'detail/chain': (.76,-.65,.72), 'detail/rim-section': (1,-.41,.35),
-                 'detail/saddle-layers': (.67,-1,.44), 'detail/rear-derailleur': (.88,-1,.28)}
+                 'detail/saddle-layers': (.67,-1,.44), 'detail/rear-derailleur': (.88,-1,.28),
+                 'detail/rotor': rotor.VIEW}
         direction = views.get(name, (.46,-1,.32))
         render(name.split('/')[-1], direction)
         # The WebGL fallback uses a still for each mechanism even when two
@@ -157,17 +182,37 @@ def build(name, make):
                 for child in [obj,*obj.children_recursive]:
                     child.hide_render = hidden
             render('hub-'+alternative, direction)
+        if name=='detail/chain':
+            for kind in chain.TYPES[1:]:
+                show_variant(scene, kind, 'chainType')
+                render('chain-'+kind, direction)
+        if name=='detail/rotor':
+            # A still per construction for the fallback page, then small
+            # assembled thumbnails for the rotor selector.
+            for kind in [k for k in ROTORS if k!='freeza']:
+                show_variant(scene, kind)
+                render('rotor-'+kind, direction)
+            for obj, matrix in rest:
+                obj.matrix_basis = matrix
+            for obj in scene.objects:
+                obj.animation_data_clear()
+            bpy.context.view_layer.update()
+            for kind in ROTORS:
+                show_variant(scene, kind)
+                render('options/rotor-'+kind, (.12,1,.06), 240)
 
 
 if __name__ == '__main__' and bpy.app.background:
     jobs = {'bike': bike}
     for module in (hub_dt_ratchet, hub_pawl, hub_shimano, hub_enve, hub_onyx, headset, rim_section, crankset_bb,
                    front_derailleur, rear_derailleur, chain, caliper, shifter, saddle_layers,
-                     pedal_cleat, cassette, rim_brake):
+                     pedal_cleat, cassette, rim_brake, rotor):
         jobs['detail/'+module.__name__.split('.')[-1].replace('_','-')] = module.build
     for item in BUILDS['cockpit']:
         if item['id']!=item['type']:
             jobs['options/'+item['id']] = partial(replacement, cockpit, item)
+    for item in BUILDS['rotor'][1:]:
+        jobs['options/'+item['id']] = partial(rotor_option, item['type'])
     for key, module in [('frameset', frameset), ('groupset', groupset), ('wheelset', wheelset)]:
         for item in BUILDS[key][1:]:
             prefix = 'thumbs/' if key=='wheelset' and 'spokes' not in item else 'options/'

@@ -154,6 +154,12 @@
 - [Chain Compatibility Park Tool](https://www.parktool.com/en-us/blog/repair-help/chain-compatibility)
 - [What PowerLock do I use for my Flattop 12-speed chain – SRAM](https://support.sram.com/hc/en-us/articles/6042741344667-What-PowerLock-do-I-use-for-my-Flattop-12-speed-chain)
 
+- [Shimano CN-M9100 规格](https://bike.shimano.com/products/components/pdp.P-CN-M9100.html)
+- [Shimano CN-M8100 规格](https://bike.shimano.com/en-NA/products/components/pdp.P-CN-M8100.html)
+- [SRAM RED CN-RED-E1](https://www.sram.com/en/sram/models/cn-red-e1)
+- [SRAM Force CN-FRC-D1](https://www.sram.com/en/sram/models/cn-frc-d1)
+- [SRAM PC-1130](https://www.sram.com/en/sram/models/cn-1130-a1)
+
 ## 飞轮及关联部件
 
 `cassette`、`rd-sprockets`
@@ -165,7 +171,7 @@
 
 ## 碟刹卡钳及关联部件
 
-`caliper`、`rotor`、`hose`、`rim-brake`、`caliper-body`、`caliper-pistons`、`caliper-pads`、`caliper-spring`、`caliper-disc`
+`caliper`、`rotor`、`hose`、`rim-brake`、`caliper-body`、`caliper-pistons`、`caliper-pads`、`caliper-spring`、`caliper-disc`、`rotor-track`、`rotor-carrier`、`rotor-core`、`rotor-rivets`、`rotor-fixings`
 
 - [Product Detail Page](https://bike.shimano.com/en-NA/products/service-and-upgrade-parts/pdp.P-BP-L05A-RF.html)
 - [Product Detail Page](https://bike.shimano.com/products/components/pdp.P-BR-R8170.html)
@@ -176,6 +182,12 @@
 - [Product Detail Page](https://bike.shimano.com/products/components/pdp.P-BR-R9210-F.html)
 
 - [Shimano 平装卡钳与转换座规格](https://si.shimano.com/en/pdfs/dm/RADBR01/DM-RADBR01-11-ENG.pdf#page=41)
+- [Shimano ICE TECHNOLOGIES FREEZA](https://bike.shimano.com/en-NA/technologies/details/ice-technologies-freeza.html)
+- [SRAM 碟片总览（CenterLine、Paceline、HS2 的厚度与接口）](https://www.sram.com/en/service/articles/SRAM-Brake-Rotor-Overview)
+- [Galfer 自行车碟片目录](https://galfer.com/bike/products/brake-discs/)
+- [Hope 浮动六钉碟片](https://www.hopetech.com/products/brakes/discs/floating-6-bolt-rotor/)
+- [Campagnolo 03 AFS/Centerlock 碟片规格](https://www.canyon.com/en-ca/gear/bike-parts/brakes/disc-brakes/campagnolo-03-afs%2Fcenterlock-brake-rotor/9101252.html)
+- [BikeRadar · 碟片类型说明](https://www.bikeradar.com/advice/buyers-guides/disc-brake-rotors)
 
 ## 车把系统及关联部件
 

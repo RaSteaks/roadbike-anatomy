@@ -4,7 +4,7 @@ from lib.geom import X, Y, Z, Vector, radial, curve, Shape
 from lib.hierarchy import part
 from parts.crankset import finish_crank, crank, spider, chainring, spindle_radius, pitch_radius
 from parts.rear_derailleur import (rear_layout, knuckle, rear_connector, link_offsets,
-                                   link, pulley, cage, rear_battery)
+                                   link, link_mark, pulley, cage, rear_battery)
 from parts.front_derailleur import front_position, front_mech, front_battery, front_connector
 from details.shifter import controls, hood, lever
 
@@ -93,9 +93,11 @@ def chain_plate(g, a, b, flat, outside):
     span = (b-a).length
     # The ends wrap the rollers. A flat outer edge distinguishes the AXS
     # plates while keeping the same pin centers and lateral chainline.
+    # The middle of each straight land needs no extra vertex. Collinear
+    # cap triangles here used to collapse during 16-bit export.
     shoulder = 3.1 if flat else 2.27
     half = [(-3.75,0),(-3.1,1.98),(-1.54,3.22),(.45,3.4),(2.42,2.88),
-            (4.35,shoulder),(span*.5,shoulder),(span-4.35,shoulder),(span-2.42,2.88),
+            (4.35,shoulder),(span-4.35,shoulder),(span-2.42,2.88),
             (span-.45,3.4),(span+1.54,3.22),(span+3.1,1.98),(span+3.75,0)]
     outline = half+[(x,-min(z,2.27) if 2.42<x<span-2.42 else -z)
                     for x,z in reversed(half[1:-1])]
@@ -170,8 +172,9 @@ def build(cat, option=BUILDS['groupset'][0]):
         side = 2.45 if outside else 1.56
         for s in (-1,1):
             chain_plate(g,p+Y*s*side,q+Y*s*side,flattop and outside,outside)
-        g.ring(p,Y,1.57,.67,6.1,'steel',12,.12)
-        g.ring(p,Y,3.62,1.66,2.3,'dark',16,.18)
+        # Coarse sections: at bike scale a 12-sided roller reads as round.
+        g.ring(p,Y,1.57,.67,6.1,'steel',10,.12)
+        g.ring(p,Y,3.62,1.66,2.3,'dark',12,.18)
     g.finish()
 
     g = part(cat, 'front-derailleur', (123,-160,130), BB+Vector((-30,-48,123)),
@@ -180,14 +183,14 @@ def build(cat, option=BUILDS['groupset'][0]):
     front_mech(g,front,option)
     g.finish()
 
-    g = part(cat, 'rear-derailleur', (-118,-215,-103), GUIDE, direction=(-.55,-1,.15))
+    g = part(cat, 'rear-derailleur', (-118,-215,-103), GUIDE, direction=(-.16,-1,.09))
     knuckle(g,REAR,upper,option)
     for side,offset in zip((-1,1),link_offsets(option)):
         link(g,upper+offset,lower+offset,option,side)
     cage(g,guide,tension,lower,option)
     pulley(g,guide,pulleys[0],option,phases[2])
     pulley(g,tension,pulleys[1],option,phases[1])
-    g.finish()
+    link_mark(g.finish(),upper,lower,option)
 
     g = part(cat, 'shifter', (224,-45,64), SHIFTER_PIVOT-Y*BAR/2-X*21)
     for side in (-1,1):

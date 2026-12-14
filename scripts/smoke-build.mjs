@@ -179,16 +179,15 @@ export async function checkBuild(browser, url, check, shot, errors, mobile = fal
     assert(unpaired.equals(defaultBike), 'reset restores wheel carriers and bars')
     if (!mobile) {
       const rimBrake = page.locator('[data-build=brake][value=rim]')
-      await press('brake', 'rim')
-      assert.match(await page.innerText('#config'), /ST-R9250/)
-      await pick('groupset', 'ultegra')
-      assert.match(await page.innerText('#config'), /ST-R8150/)
-      await checkDocs('shifter', 'RACBR10', 'ST-R8150-L', 'ST-R8150-R')
+      assert(await rimBrake.isDisabled())
+      assert.match(await page.innerText('#config'), /ST-R9270 · 当前车架仅支持碟刹/)
+      await checkDocs('shifter-cable', 'RACBR10', 'ST-R9250-L', 'ST-R9250-R')
       await page.click('.brand')
-      await press('brake', 'disc')
+      await pick('groupset', 'ultegra')
+      assert(await rimBrake.isDisabled())
+      await checkDocs('shifter-cable', 'RACBR10', 'ST-R8150-L', 'ST-R8150-R')
       await checkDocs('shifter', 'RADBR10', 'ST-R8171-L', 'ST-R8171-R')
       await page.click('.brand')
-      await press('brake', 'rim')
       await pick('groupset', '105-di2')
       assert(await rimBrake.isDisabled())
       assert.equal(await rimBrake.getAttribute('aria-pressed'), 'false')
@@ -272,16 +271,18 @@ export async function checkBuild(browser, url, check, shot, errors, mobile = fal
       assert.equal(await field('meter').inputValue(), 'pedal')
       assert.equal(await field('tire').inputValue(), 'tubular')
       assert.equal(await field('nipple').inputValue(), 'bonded')
-      // Simulate a build saved before the shifter and rim constraints.
+      // A legacy rim-capable lever cannot override the disc frame.
       await page.evaluate(() =>
         localStorage.setItem(
           'roadbike.build.v1',
-          'groupset=105-di2&brake=rim&tire=clincher&bed=hookless&meter=unknown&frameset=propel',
+          'groupset=ultegra&brake=rim&tire=clincher&bed=hookless&meter=unknown&frameset=propel',
         ),
       )
       await page.reload()
       await check(page, 'legacy incompatible settings')
       assert.equal(await field('frameset').inputValue(), 'propel')
+      assert.equal(await field('groupset').inputValue(), 'ultegra')
+      assert.match(await page.innerText('#config'), /ST-R8171/)
       assert.equal(await field('meter').inputValue(), 'crank')
       assert.equal(await field('bed').inputValue(), 'hooked')
       assert.equal(await rimBrake.getAttribute('aria-pressed'), 'false')
@@ -419,9 +420,9 @@ export async function checkBuild(browser, url, check, shot, errors, mobile = fal
       await tab('groupset')
       await pick('groupset', 'rival')
       assert.equal(await field('groupset').inputValue(), 'rival')
-      await press('brake', 'rim')
+      assert(await page.locator('[data-build=brake][value=rim]').isDisabled())
       await page.click('#handle')
-      await check(page, 'mobile SRAM Rival 22 rim brake')
+      await check(page, 'mobile SRAM Rival 22 on disc frame')
       await shot(page, '390-config-collapsed')
       await page.click('.quick-build button')
       await field('reset').click()
@@ -456,19 +457,28 @@ export async function checkBuild(browser, url, check, shot, errors, mobile = fal
     await page.click('.brand')
     await pick('groupset', 'chorus')
     assert.equal(await field('groupset').inputValue(), 'chorus')
-    await press('brake', 'rim')
+    assert(await page.locator('[data-build=brake][value=rim]').isDisabled())
+    const savedBike = await page.evaluate(() => localStorage.getItem('roadbike.build.v1'))
     await visit('rim-brake')
+    assert.equal(await page.locator('[data-mount]').count(), 0)
+    assert.match(await page.innerText('.current-kit'), /当前车架仅支持碟刹/)
     await shot(page, 'rim-front')
     await page.click('[data-wheel=rear]')
     await wait()
     await shot(page, 'rim-rear')
-    await visit('shifter')
-    await page.click('[data-enter=shifter]')
-    await wait()
+    await visit('brake-cable')
+    await shot(page, 'rim-cable')
+    await visit('shifter-cable')
     assert(files.includes('chorus-shifter.glb'))
     assert(await page.locator('.label[data-id=shifter-cable]').count())
     assert.equal(await page.locator('.label[data-id=shifter-master]').count(), 0)
     await shot(page, 'chorus-shifter')
+    assert.equal(await page.evaluate(() => localStorage.getItem('roadbike.build.v1')), savedBike)
+    await visit('shifter')
+    await page.click('[data-enter=shifter]')
+    await wait()
+    assert(await page.locator('.label[data-id=shifter-master]').count())
+    assert.equal(await page.locator('.label[data-id=shifter-cable]').count(), 0)
     await visit('cassette')
     assert.equal(await page.locator('.road-docs a[href*="shimano.com"]').count(), 0)
     assert(await page.isVisible('.road-docs a[href$="C-CS-SUPER-RECORD-12S-TM1EN"]'))
@@ -574,7 +584,7 @@ async function checkWheelFit(page) {
     // Load the actual GLB through the viewer and measure the assembled geometry
     // in mm. Include both extremes and a round trip to the default wheel size.
     const { loadModel } = await import('./src/scene/model-registry.ts')
-    const { saveBuild, defaults } = await import('./src/state/build.ts')
+    const { choose, saveBuild, defaults } = await import('./src/state/build.ts')
     const { Raycaster } = await import('./@id/three')
     const bike = await loadModel('bike', () => {})
     const fit = []
@@ -592,6 +602,20 @@ async function checkWheelFit(page) {
     state.selected = undefined
     if (stowed < 0.38 || stowed > 0.55 || exposed < 0.85)
       throw new Error('unexpected hose heights ' + stowed + ' / ' + exposed)
+
+    if (choose('brake', 'rim').brake !== 'disc') throw new Error('SL8 accepted rim brakes')
+    for (const id of ['rim-brake', 'brake-cable']) {
+      state.selected = catalog.get(id)
+      bike.highlight()
+      if (bike.bounds(id).isEmpty()) throw new Error('missing comparison ' + id)
+      for (const part of ['frame', 'fork', 'rim', 'caliper', 'rotor']) {
+        if (!bike.bounds(part).isEmpty()) throw new Error(id + ' displayed with ' + part)
+      }
+    }
+    state.selected = undefined
+    bike.highlight()
+    if (bike.bounds('caliper').isEmpty() || !bike.bounds('rim-brake').isEmpty())
+      throw new Error('comparison did not restore disc brakes')
 
     // Resizing before the viewer finishes indexing would only exercise the
     // ordinary raycaster. Build the trees on the original 700C tires first.
@@ -613,9 +637,8 @@ async function checkWheelFit(page) {
         width: 19,
         tireWidth: 23,
         bed: 'hooked',
-        brake: 'rim',
       },
-      { ...defaults, diameter: 622, front: 80, rear: 28, width: 25, tireWidth: 32, brake: 'rim' },
+      { ...defaults, diameter: 622, front: 80, rear: 28, width: 25, tireWidth: 32 },
       defaults,
     ]) {
       saveBuild(selection)

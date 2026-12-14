@@ -25,6 +25,19 @@ export const nipples = {
   molded: '一体成型（五辐）',
 }
 
+export type Rotor = (typeof options.rotor)[number]
+// The "跟随套件" choice shows a teaching example from the kit's brand,
+// not the rotor each groupset ships with.
+const brandRotors: Record<string, string> = {
+  Shimano: 'rotor-freeza',
+  SRAM: 'rotor-paceline',
+  Campagnolo: 'rotor-campagnolo',
+}
+
+export function rotorOption(id?: string | null) {
+  return options.rotor.find((item) => item.id === id)
+}
+
 interface WheelSetup {
   bed: keyof typeof beds
   tire: keyof typeof tires
@@ -51,6 +64,7 @@ export const defaults = {
   cockpit: options.cockpit[0],
   wheelset: options.wheelset[0],
   hub: 'auto' as 'auto' | HubSystem['id'],
+  rotor: 'auto' as string,
   brake: 'disc' as 'disc' | 'rim',
   diameter: diameters[0],
   front: options.wheelset[0].front,
@@ -82,6 +96,7 @@ export let build: Build = compatible({
   cockpit: options.cockpit.find((x) => x.id === saved.get('cockpit')) ?? defaults.cockpit,
   wheelset: wheels,
   hub: hubSystem(saved.get('hub') ?? '')?.id ?? 'auto',
+  rotor: rotorOption(saved.get('rotor'))?.id ?? 'auto',
   brake: saved.get('brake') === 'rim' ? 'rim' : 'disc',
   diameter: diameters.find((x) => x === Number(saved.get('diameter'))) ?? defaults.diameter,
   front: depths.find((x) => x === Number(saved.get('front'))) ?? wheels.front,
@@ -89,10 +104,28 @@ export let build: Build = compatible({
   width: widths.find((x) => x === Number(saved.get('width'))) ?? wheels.width,
 })
 
+// The GLBs include teaching mounts even on disc-only frames. Only the
+// catalogue describes which brakes can actually be selected for a build.
+export function canFitRimBrake(next: Build) {
+  return next.frameset.brakes.includes('rim') && Boolean(next.groupset.rim)
+}
+
 // Keep the last control the rider chose. These are conservative teaching
 // combinations, not a tyre manufacturer's compatibility or pressure table.
 function compatible(next: Build, field?: string) {
-  if (!next.groupset.rim) next.brake = 'disc'
+  // A rim-only frame owns the brake choice, including on reload. Retain a
+  // compatible lever, otherwise use a rim-capable series from the same brand.
+  if (!next.frameset.brakes.includes('disc')) {
+    next.brake = 'rim'
+    if (!next.groupset.rim) {
+      next.groupset = options.groupset.find((g) => g.brand === next.groupset.brand && g.rim)
+        ?? defaults.groupset
+    }
+    next.diameter = 622
+    next.tireWidth = Math.min(next.tireWidth, 30)
+  } else if (!canFitRimBrake(next)) {
+    next.brake = 'disc'
+  }
   if (next.wheelset.monocoque || next.nipple === 'molded')
     next.nipple = presetTires(next.wheelset).nipple
   if (field === 'bed') {
@@ -116,6 +149,14 @@ function compatible(next: Build, field?: string) {
 
 export function installedHub() {
   return hubSystem(build.hub) ?? wheelHub(build.wheelset)
+}
+
+export function kitRotor(next: Build = build) {
+  return rotorOption(brandRotors[next.groupset.brand]) ?? options.rotor[0]
+}
+
+export function installedRotor(next: Build = build): Rotor {
+  return rotorOption(next.rotor) ?? kitRotor(next)
 }
 
 export function blackIncHub() {
@@ -152,6 +193,7 @@ export function choose(field: string, value: string): Build {
   if (field === 'cockpit' || field === 'barModel')
     next.cockpit = options.cockpit.find((x) => x.id === value) ?? build.cockpit
   if (field === 'hub') next.hub = hubSystem(value)?.id ?? 'auto'
+  if (field === 'rotor') next.rotor = rotorOption(value)?.id ?? 'auto'
   // Applying a reference pairing is explicit. Changing a frame alone keeps
   // the rider's wheel dimensions, hub override and chosen handlebar.
   if (field === 'pairing')
@@ -182,7 +224,8 @@ export function assembly(part?: string) {
   let cockpit = build.cockpit.type
   let shift = build.groupset.shift
   if (part) {
-    if (['caliper', 'rotor', 'hose', 'rotor-mount', 'shifter-master'].includes(part)) brake = 'disc'
+    if (['caliper', 'hose', 'shifter-master'].includes(part) || part.startsWith('rotor'))
+      brake = 'disc'
     if (['rim-brake', 'brake-cable', 'shifter-cable'].includes(part)) brake = 'rim'
     if (part === 'integrated-cockpit') cockpit = 'integrated'
     if (part === 'stem' || part === 'handlebar') cockpit = 'split'

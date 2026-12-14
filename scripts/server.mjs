@@ -13,12 +13,15 @@ const types = {
   '.css': 'text/css; charset=utf-8',
   '.glb': 'model/gltf-binary',
   '.png': 'image/png',
+  '.webp': 'image/webp',
 }
 
 export async function createSite() {
   // Compile once, before listening. No dev server, HMR or dist directory is involved.
   const result = await build({
     root,
+    // The systemd service has a read-only checkout. Avoid bundling the config to disk.
+    configLoader: 'runner',
     mode: 'production',
     build: { write: false, copyPublicDir: false, reportCompressedSize: false },
   })
@@ -37,19 +40,19 @@ export async function createSite() {
   // Only names from the two public asset trees can reach the filesystem.
   // The large GLBs stay on disk and are streamed on demand.
   const publicDir = join(root, 'public')
-  for (const [folder, extension] of [
-    ['models', '.glb'],
-    ['previews', '.png'],
+  for (const [folder, extensions] of [
+    ['models', ['.glb']],
+    ['previews', ['.png', '.webp']],
   ]) {
     const entries = await readdir(join(publicDir, folder), { recursive: true, withFileTypes: true })
     for (const entry of entries) {
-      if (!entry.isFile() || extname(entry.name) !== extension) continue
+      if (!entry.isFile() || !extensions.includes(extname(entry.name))) continue
       const path = join(entry.parentPath, entry.name)
       const url = '/' + relative(publicDir, path).split(sep).join('/')
       if (!url.includes('/.')) files.set(url, { path })
     }
   }
-  for (const url of ['/index.html', '/models/bike.glb', '/previews/bike.png']) {
+  for (const url of ['/index.html', '/models/bike.glb', '/previews/bike.webp']) {
     if (!files.has(url)) throw new Error('Missing site asset: ' + url)
   }
 

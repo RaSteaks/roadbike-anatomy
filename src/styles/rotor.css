@@ -1,0 +1,18 @@
+.rotor-catalog h4 {
+  margin: 12px 0 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.rotor-catalog > button img {
+  flex: none;
+  width: 54px;
+  height: auto;
+  aspect-ratio: 240 / 156;
+  object-fit: contain;
+}
+.rotor-nav select {
+  flex: 1;
+  min-width: 0;
+  font-weight: 620;
+}

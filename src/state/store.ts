@@ -2,7 +2,10 @@ import { catalog, paths } from '../content/load'
 import type { Part } from '../content/load'
 import { hubOwner, hubPreview, hubSystem } from './hubs'
 import type { HubSystem } from './hubs'
-import { build, installedHub } from './build'
+import { assembly, build, installedHub, installedRotor } from './build'
+import type { Rotor } from './build'
+import { kitChain } from './chains'
+import type { Chain } from './chains'
 
 // Blender's mating profile reaches its crest at five sixths of a tooth pitch.
 export const hubCrest = 5 / 6
@@ -30,9 +33,20 @@ export const state = {
   get hubDetail() {
     return this.detail?.id === this.hub.system.owner
   },
+  // Construction shown in the rotor detail; the bike keeps its own rotor.
+  rotor: installedRotor() as Rotor,
+  get rotorDetail() {
+    return this.detail?.id === 'rotor'
+  },
+  chain: kitChain(build.groupset.id) as Chain,
+  get chainDetail() {
+    return this.detail?.id === 'chain'
+  },
   get detailPreview() {
     if (this.hubDetail && this.detail?.detail)
       return hubPreview(this.hub.system, this.detail.detail)
+    if (this.rotorDetail && this.rotor.type !== 'freeza') return 'rotor-' + this.rotor.type
+    if (this.chainDetail && this.chain.id !== 'm9100') return 'chain-' + this.chain.id
     return this.detail?.detail
   },
   get hubOverview() {
@@ -54,6 +68,9 @@ export const state = {
   get brakeView() {
     return !this.detail && (this.selected?.id === 'caliper' || this.selected?.id === 'rim-brake')
   },
+  get brakePreview() {
+    return !this.detail && assembly(this.selected?.id).brake !== build.brake
+  },
   get path() {
     return paths.get(this.selected?.id ?? '') ?? []
   },
@@ -71,7 +88,19 @@ export const sidedParts = ['rim', 'caliper', 'rim-brake', 'hub']
 
 // The GLBs require separate owners for each mechanism. Present one hub in
 // the directory, with the parts of the mechanism being inspected underneath.
+// Layers each construction has; one-piece rotors have no carrier or rivets.
+export function rotorLayers(type: string) {
+  const layers = ['rotor-track', 'rotor-fixings']
+  if (type !== 'centerline' && type !== 'wave') layers.push('rotor-carrier', 'rotor-rivets')
+  if (type === 'freeza') layers.push('rotor-core')
+  return layers
+}
+
 export function visibleChildren(part: Part) {
+  if (part.id === 'rotor') {
+    const type = (state.rotorDetail ? state.rotor : installedRotor()).type
+    return part.children?.filter((child) => rotorLayers(type).includes(child.id))
+  }
   if (part.id === 'wheelset')
     return part.children?.filter((child) => child.id === 'hub' || !hubOwner(child.id))
   if (part.id === 'hub') {
@@ -84,6 +113,8 @@ export function visibleChildren(part: Part) {
 
 export function partName(part: Part) {
   if (hubOwner(part.id)) return '花鼓'
+  if (part.id === 'rd-cage' && build.groupset.id === 'dura-ace') return '导轮架与张紧弹簧'
+  if (part.id === 'thru-axle' && build.frameset.axle === 'qr') return '前后快拆杆'
   if (part.id === 'seatpost' && build.frameset.isp) return '一体式座管与顶部夹座'
   if (part.id === 'rim-tape') {
     if (build.tire === 'tubular') return '管胎粘接层'
@@ -99,6 +130,32 @@ export function subscribe(listener: (change: Change) => void) {
 }
 export function notify(change: Change) {
   listeners.forEach((listener) => listener(change))
+}
+
+let pendingRotor: Rotor | undefined
+let pendingChain: Chain | undefined
+
+export function chooseChain(chain: Chain) {
+  if (state.chainDetail) {
+    state.chain = chain
+    notify('variant')
+    return
+  }
+  pendingChain = chain
+  select('chain', true)
+}
+
+export function chooseRotor(rotor: Rotor) {
+  if (state.rotorDetail) {
+    state.rotor = rotor
+    // A part missing from the next construction returns to the whole rotor.
+    if (state.selected && state.selected.id !== 'rotor' && !rotorLayers(rotor.type).includes(state.selected.id))
+      state.selected = state.detail
+    notify('variant')
+    return
+  }
+  pendingRotor = rotor
+  select('rotor', true)
 }
 
 export function select(
@@ -118,6 +175,12 @@ export function select(
       ? next
       : undefined
   const previous = state.layer
+  // Opening the rotor detail starts from the fitted rotor unless a
+  // construction was picked in the comparison list.
+  if (detail?.id === 'rotor' && detail !== state.detail) state.rotor = pendingRotor ?? installedRotor()
+  if (detail?.id === 'chain' && detail !== state.detail)
+    state.chain = pendingChain ?? kitChain(build.groupset.id)
+  pendingRotor = pendingChain = undefined
   const preset = installedHub()
   const matching = detail?.id === preset.owner ? preset : hubOwner(detail?.id)
   const design = system ?? (detail !== state.detail ? matching : undefined)
@@ -146,7 +209,7 @@ export function select(
   }
   if (id === 'caliper' || id === 'rim-brake') {
     state.wheel = 'front'
-    state.mounted = true
+    state.mounted = assembly(id).brake === build.brake
   }
   if (id === 'rim' && state.selected?.id !== 'rim' && state.detail !== next) state.wheel = 'rear'
   // A part clicked on the bike opens on the wheel it was picked from.

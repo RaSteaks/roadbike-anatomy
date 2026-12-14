@@ -16,6 +16,9 @@
   color: var(--ink);
   background: var(--surface);
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
@@ -43,6 +46,16 @@ dd {
 }
 body {
   overflow: hidden;
+  /* No pull-to-refresh or rubber band behind the fixed layout. */
+  overscroll-behavior: none;
+}
+/* Rapid taps on controls must not zoom the page. */
+button,
+select,
+input,
+label,
+a {
+  touch-action: manipulation;
 }
 button,
 input,
@@ -61,9 +74,11 @@ button {
   gap: 8px;
   border-radius: 7px;
 }
-button:hover {
-  color: var(--accent);
-  background: var(--faint);
+@media (hover: hover) {
+  button:hover {
+    color: var(--accent);
+    background: var(--faint);
+  }
 }
 svg {
   flex: none;
@@ -90,8 +105,7 @@ nav#path,
 .view-title,
 .gestures,
 .scrubber,
-.detail-row,
-.hint {
+.detail-row {
   display: flex;
   align-items: center;
 }
@@ -119,8 +133,10 @@ header {
   width: 35px;
   height: 35px;
 }
-.brand:hover {
-  background: none;
+@media (hover: hover) {
+  .brand:hover {
+    background: none;
+  }
 }
 #path {
   gap: 8px;
@@ -258,21 +274,26 @@ aside {
   flex: 1;
   scrollbar-width: thin;
 }
+/* Directory rows: the current place is a tinted row with the part's colour
+   bar; hovering only lightens the row, so the two never read alike. */
 .entry {
-  min-height: 61px;
+  min-height: 42px;
   display: flex;
   width: 100%;
+  min-width: 0;
   text-align: left;
   justify-content: flex-start;
-  padding: 9px 12px;
-  gap: 13px;
-  font-weight: 570;
-  margin-bottom: 3px;
+  padding: 8px 10px;
+  gap: 11px;
+  font-weight: 560;
 }
 .entry span {
   flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.entry span small,
 .feature small {
   display: block;
   margin-top: 2px;
@@ -282,69 +303,143 @@ aside {
   color: var(--part);
   stroke-width: 1.6;
 }
-.branch {
+.entry.home {
+  margin-bottom: 8px;
+}
+.row {
   position: relative;
+  display: flex;
+  align-items: center;
+  border-radius: 7px;
+  margin-bottom: 1px;
 }
-.branch [data-branch] {
-  position: absolute;
-  inset: 0 0 0 auto;
-  width: 36px;
+.row .entry {
+  flex: 1;
 }
-.entry > svg:last-child,
-.branch [data-branch] {
+.row .entry,
+.row .entry:hover {
+  background: none;
+  color: inherit;
+}
+.row-open,
+.row-branch {
+  flex: none;
+  width: 30px;
+  height: 30px;
   color: var(--muted);
 }
-.branch [aria-expanded='true'] svg {
+.row-branch {
+  margin-right: 3px;
+}
+.row-branch svg {
+  transition: transform 0.15s ease;
+}
+.row-branch[aria-expanded='true'] svg {
   transform: rotate(90deg);
 }
-.entry.home {
-  min-height: 46px;
-  margin-bottom: 10px;
+/* The explode shortcut waits on rows the pointer is not over. */
+@media (hover: hover) {
+  .row:not(.current):not(:hover):not(:focus-within) .row-open {
+    opacity: 0;
+  }
 }
-.entry[aria-current],
-.branch:hover .entry,
-.entry:hover {
+.row.current,
+.entry.home[aria-current],
+.library-entry[aria-current] {
   color: var(--accent);
   background: var(--faint);
 }
-.entry.level2,
-.entry.level3 {
-  font-size: 13px;
-  font-weight: 480;
-  min-height: 36px;
-  padding: 8px 11px 8px 20px;
-  margin-bottom: 1px;
+.row.current::before,
+.entry.home[aria-current]::before,
+.library-entry[aria-current]::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--part, var(--accent));
 }
-.entry.level3 {
-  padding-left: 38px;
+.entry.home,
+.library-entry {
+  position: relative;
+}
+.row.current .row-open {
+  color: var(--accent);
+}
+@media (hover: hover) {
+  .row:hover,
+  .entry.home:not([aria-current]):hover,
+  .library-entry:not([aria-current]):hover {
+    color: inherit;
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+  .row.current:hover {
+    color: var(--accent);
+    background: var(--faint);
+  }
+  .row-open:hover,
+  .row-branch:hover {
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+  }
+}
+/* An open group keeps its children under one guide line. */
+.group {
+  margin-bottom: 4px;
+}
+.group > .row:not(:first-child),
+.group > .group {
+  margin-left: 20px;
+}
+.group > .row:not(:first-child)::after,
+.group > .group::after {
+  content: '';
+  position: absolute;
+  left: -9px;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--border);
+}
+.group > .group {
+  position: relative;
+}
+.row.level2,
+.row.level3 {
+  font-size: 13px;
+}
+.row.level2 .entry,
+.row.level3 .entry {
+  font-weight: 480;
+  min-height: 34px;
+  padding: 6px 10px;
+}
+.row.level3 {
   font-size: 12px;
 }
-.branch .entry {
-  padding-right: 36px;
-}
 .entry i {
+  flex: none;
   background: var(--part);
   width: 5px;
   height: 5px;
   border-radius: 50%;
 }
-.entry.level3 i {
+.row.level3 .entry i {
   background: var(--muted);
   width: 3px;
   height: 3px;
 }
-.hint {
-  margin: 14px 24px 24px;
+.directory-foot {
+  flex: none;
+  margin: 8px 13px 16px;
+  padding-top: 8px;
   border-top: 1px solid var(--border);
-  padding-top: 18px;
-  align-items: flex-start;
-  color: var(--muted);
-  gap: 10px;
-  font-size: 12px;
-  line-height: 1.8;
 }
-.hint svg {
-  margin-top: 3px;
+.library-entry > svg {
+  color: var(--accent);
+  stroke-width: 1.6;
 }
 #panel {
   padding: 0 25px 26px;
@@ -354,6 +449,38 @@ aside {
 }
 .panel-title {
   margin-top: 2px;
+}
+/* The panel keeps naming what it shows while its content scrolls. */
+@media (min-width: 901px) {
+  .panel-head,
+  .config-head {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    margin-inline: -25px;
+    padding-inline: 25px;
+    background: var(--surface);
+  }
+  .panel-head {
+    padding-top: 2px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 14px;
+  }
+  .panel-head:not(:has(.pane-tabs)) {
+    padding-bottom: 1px;
+  }
+  .config-head {
+    padding-block: 12px 10px;
+    margin-top: -12px;
+    border-bottom: 1px solid var(--border);
+  }
+}
+@media (min-width: 901px) and (max-width: 1100px) {
+  .panel-head,
+  .config-head {
+    margin-inline: -18px;
+    padding-inline: 18px;
+  }
 }
 h1 {
   font-size: clamp(23px, 1.95vw, 32px);
@@ -443,9 +570,11 @@ dd {
   margin-top: 16px;
   font-weight: 550;
 }
-.primary:hover {
-  background: #0f4ab0;
-  color: white;
+@media (hover: hover) {
+  .primary:hover {
+    background: #0f4ab0;
+    color: white;
+  }
 }
 .compare {
   color: var(--accent);
@@ -549,6 +678,9 @@ main {
   border-radius: 5px;
 }
 .pop {
+  position: absolute;
+  top: 0;
+  left: 0;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -560,6 +692,9 @@ main {
   border-radius: 999px;
   box-shadow: 0 4px 18px var(--shade);
   pointer-events: auto;
+}
+.pop[hidden] {
+  display: none;
 }
 .pop b {
   color: var(--ink);
@@ -573,9 +708,11 @@ main {
   color: white;
   font-weight: 550;
 }
-.pop button:hover {
-  background: #0f4ab0;
-  color: white;
+@media (hover: hover) {
+  .pop button:hover {
+    background: #0f4ab0;
+    color: white;
+  }
 }
 .view-title,
 .tools,
@@ -663,8 +800,10 @@ main {
   height: 37px;
   flex: none;
 }
-#demo:hover {
-  background: #0e48ae;
+@media (hover: hover) {
+  #demo:hover {
+    background: #0e48ae;
+  }
 }
 #slider {
   flex: 1;
@@ -707,6 +846,17 @@ output {
   color: var(--muted);
   margin-top: 15px;
   font-size: 12px;
+}
+.gestures.touch {
+  display: none;
+}
+@media (pointer: coarse) {
+  .gestures.mouse {
+    display: none;
+  }
+  .gestures.touch {
+    display: flex;
+  }
 }
 .gestures i {
   width: 3px;
@@ -761,6 +911,9 @@ output {
   #tree {
     padding-inline: 9px;
   }
+  .directory-foot {
+    margin-inline: 9px;
+  }
   .entry {
     padding-inline: 10px;
     gap: 10px;
@@ -787,9 +940,14 @@ output {
   }
   nav#path,
   .brand b,
-  .gestures,
-  .search kbd {
+  .search kbd,
+  .dock:not(.home) .gestures {
     display: none;
+  }
+  .gestures {
+    margin-top: 8px;
+    gap: 7px;
+    font-size: 11px;
   }
   .brand {
     font-size: 16px;
@@ -864,9 +1022,35 @@ output {
   #handle {
     display: flex;
     flex: none;
-    height: 25px;
+    height: 28px;
     width: 100%;
     touch-action: none;
+  }
+  #info.dragging {
+    transition: none;
+    user-select: none;
+  }
+  #directory {
+    touch-action: pan-y;
+    padding-left: env(safe-area-inset-left);
+  }
+  /* Landscape phones put the notch and rounded corners at the sides. */
+  header {
+    padding-left: max(10px, env(safe-area-inset-left));
+    padding-right: max(10px, env(safe-area-inset-right));
+  }
+  .view-title {
+    left: max(14px, env(safe-area-inset-left));
+    max-width: calc(100% - 180px);
+  }
+  .view-title b {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tools {
+    right: max(12px, env(safe-area-inset-right));
   }
   #handle::before {
     content: '';
@@ -880,7 +1064,8 @@ output {
     display: none;
   }
   #panel {
-    padding: 0 20px 35px;
+    padding: 0 max(20px, env(safe-area-inset-right)) calc(35px + env(safe-area-inset-bottom))
+      max(20px, env(safe-area-inset-left));
   }
   .panel-title {
     display: flex;
@@ -921,7 +1106,7 @@ output {
   }
   #mechanism {
     top: 61px;
-    left: 14px;
+    left: max(14px, env(safe-area-inset-left));
   }
   #mechanism .caption {
     max-width: 310px;
@@ -960,6 +1145,14 @@ output {
     flex-wrap: wrap;
   }
   .caption {
+    display: none;
+  }
+  .dock {
+    bottom: 8px;
+    width: min(60%, 380px);
+  }
+  .scrubber label,
+  .gestures {
     display: none;
   }
 }
@@ -1010,4 +1203,32 @@ output {
 .label.below::after {
   top: auto;
   bottom: calc(100% + 18px);
+}
+
+/* Fingers need larger targets than a cursor. */
+@media (pointer: coarse) {
+  .tool {
+    width: 42px;
+    height: 42px;
+  }
+  #demo {
+    width: 42px;
+    height: 42px;
+  }
+  .pop {
+    font-size: 14px;
+    padding: 5px 5px 5px 14px;
+  }
+  .pop button {
+    padding: 9px 15px 9px 12px;
+  }
+  .label {
+    padding: 7px 11px;
+  }
+  /* iOS zooms the whole page into any field set below 16px and stays there. */
+  #search,
+  #library input,
+  select {
+    font-size: 16px !important;
+  }
 }

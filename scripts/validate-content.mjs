@@ -1,7 +1,11 @@
 import { readModel } from './glb.mjs'
 import { checkMotion } from './check-motion.mjs'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
+import { NodeIO } from '@gltf-transform/core'
+import { ALL_EXTENSIONS } from '@gltf-transform/extensions'
+import { MeshoptDecoder } from 'meshoptimizer'
+import { BufferAttribute, Triangle } from 'three'
 
 const categories = ['frameset', 'wheelset', 'groupset', 'cockpit', 'saddle', 'pedals']
 const catalog = categories.map((id) => JSON.parse(readFileSync(`content/${id}.json`, 'utf8')))
@@ -42,7 +46,7 @@ function validate(node, level) {
 }
 for (const category of catalog) validate(category, 1)
 const details = [...parts.values()].filter((p) => p.detail)
-assert.equal(details.length, 17)
+assert.equal(details.length, 18)
 console.log(`内容通过 · ${catalog.length} 大类 · ${parts.size} 节点 · ${details.length} 细节场景`)
 
 const bike = readModel('bike')
@@ -129,6 +133,12 @@ for (const [category, items] of Object.entries(options)) {
         assert(options.wheelset.some((wheel) => wheel.id === item.wheelset), item.id)
       }
       const frame = index ? readModel('options/' + item.id) : bike
+      if (item.axle === 'qr') {
+        assert.deepEqual(item.brakes, ['rim'], item.id)
+        assert(!frame.json.nodes.some((n) => n.extras?.brake === 'disc'), item.id)
+        for (const name of ['frame-rim-mount', 'fork-rim-mount', 'rim-brake-front', 'rim-brake-rear'])
+          assert(frame.json.nodes.some((n) => n.name === 'MESH_' + name), item.id + ' ' + name)
+      }
       assert(
         frame.json.nodes.some((n) => n.name === 'MESH_frame-name' && n.extras.lettering),
         item.id,
@@ -150,7 +160,11 @@ for (const [category, items] of Object.entries(options)) {
     const { json, bytes } = readModel('options/' + item.id)
     assert(bytes < 2000000, item.id)
     const ids = {
-      frameset: ['frame', 'fork', 'seatpost', ...(item.brand === 'Factor' ? ['headset'] : [])],
+      frameset: [
+        'frame', 'fork', 'seatpost',
+        ...(item.brand === 'Factor' || item.axle === 'qr' ? ['headset'] : []),
+        ...(item.axle === 'qr' ? ['thru-axle', 'hanger', 'rim-brake', 'brake-cable'] : []),
+      ],
       cockpit: [
         ...(item.type === 'split' ? ['stem', 'handlebar'] : ['integrated-cockpit']),
         'bar-tape',
@@ -158,6 +172,7 @@ for (const [category, items] of Object.entries(options)) {
         'computer-mount',
       ],
       wheelset: ['hub', 'rim', 'spokes'],
+      rotor: ['rotor'],
       groupset: [
         'crankset',
         'power-meter',
@@ -203,5 +218,47 @@ for (const [category, items] of Object.entries(options)) {
     }
   }
 }
+// Every construction in the selector has a still and its own variant in the
+// detail scene, under exactly the layers the directory lists for it.
+const rotorDetail = readModel('detail/rotor').json
+for (const item of options.rotor) {
+  const variants = rotorDetail.nodes.filter((n) => n.extras?.rotorType === item.type)
+  assert(variants.length >= 2, item.id)
+  assert(readFileSync('public/previews/' + (index(item) ? 'rotor-' + item.type : 'rotor') + '.png').length, item.id)
+}
+function index(item) {
+  return options.rotor.indexOf(item)
+}
+// The chain comparison (src/state/chains.ts) shows one chainType at a time.
+const chainDetail = readModel('detail/chain').json
+for (const [i, id] of ['m9100', 'm8100', 'red', 'force', 'pc1130', 'generic'].entries()) {
+  const variants = chainDetail.nodes.filter((n) => n.extras?.chainType === id)
+  assert.equal(variants.length, 5, id)
+  assert(readFileSync('public/previews/' + (i ? 'chain-' + id : 'chain') + '.png').length, id)
+}
 console.log('搭配通过 · 选件缩略图、装配节点、锚点、套件细节与动画')
 await checkMotion(options.groupset)
+
+// Check the actual decoded buffers. A valid Blender face can collapse when
+// its positions are quantized, even if its three indices are still distinct.
+await MeshoptDecoder.ready
+const io = new NodeIO()
+  .registerExtensions(ALL_EXTENSIONS)
+  .registerDependencies({ 'meshopt.decoder': MeshoptDecoder })
+const files = readdirSync('public/models', { recursive: true }).filter((f) => f.endsWith('.glb'))
+const triangle = new Triangle()
+for (const file of files) {
+  const doc = await io.read('public/models/' + file)
+  for (const mesh of doc.getRoot().listMeshes()) {
+    for (const primitive of mesh.listPrimitives()) {
+      const positions = new BufferAttribute(primitive.getAttribute('POSITION').getArray(), 3)
+      const indices = primitive.getIndices().getArray()
+      assert(indices.length && indices.length % 3 === 0, file + ' ' + mesh.getName())
+      for (let i = 0; i < indices.length; i += 3) {
+        triangle.setFromAttributeAndIndices(positions, indices[i], indices[i + 1], indices[i + 2])
+        if (!(triangle.getArea() > 0)) assert.fail(`${file} ${mesh.getName()} invalid face ${i / 3}`)
+      }
+    }
+  }
+}
+console.log('网格通过 ·', files.length, '个 GLB，未检测到零面积三角面')

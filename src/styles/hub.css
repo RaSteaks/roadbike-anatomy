@@ -232,6 +232,12 @@ main:has(.hub-panel) #drawing.detail {
     height: 62px;
   }
 }
+/* Touch-sized tools are taller; keep the hub controls clear of them. */
+@media (max-width: 900px) and (pointer: coarse) {
+  body:not(.static) main:has(.hub-panel) {
+    grid-template-rows: 62px auto minmax(0, 1fr) 72px;
+  }
+}
 @media (min-width: 1160px), (min-width: 640px) and (max-width: 900px) {
   body:not(.static) main:has(.hub-panel:not([data-mode='exploded'])) {
     grid-template-columns: min(370px, 50%) minmax(0, 1fr);

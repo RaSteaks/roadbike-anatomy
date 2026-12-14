@@ -1,29 +1,125 @@
 from math import pi, tau, sin, cos, tan, radians
-from config import STEM, BARS, BAR
-from lib.geom import X, Y, Z, Vector, curve, fuse, Shape
+from config import STEM, BARS, BAR, STEER
+from lib.geom import X, Y, Z, Vector, curve, fuse, Shape, cut_bores
 from lib.hierarchy import part
+
+
+# Use local steering coordinates for both the barrel and the stem root.
+FORWARD = Y.cross(STEER)
+BRIDGE = STEM+FORWARD*16.5
+
+
+def clamp(parent, split=False, opposed=False):
+    g = Shape(parent)
+    if split:
+        g.lathe(STEM, STEER, [(-19,14.55),(-19,19.8),(-18.6,20.6),(-17,21.2),
+                (15.8,21.2),(18,20.6),(19,19.5),(19,14.55)],'ink',64,tau-.075,pi+.0375)
+    # The AB02 rear view shows opposed bolt heads on the split collar.
+    reach = 11 if split else 14.6
+    for h in (-9,9):
+        center = STEM+STEER*h-FORWARD*(19 if split else 20)
+        if split:
+            for side in (-1,1):
+                g.rod(center+Y*side*.65,center+Y*side*reach,4.9,'ink',32)
+        g.rod(center-Y*reach,center+Y*reach,2.3,'steel')
+        sign = 1 if opposed and h>0 else -1
+        g.ring(center+Y*sign*reach,Y,4.3,2.4,.8,'alloy',32)
+        g.bolt(center+Y*sign*(reach+.8),Y,3.6,'steel',sign)
+    g.finish('MESH_steerer-clamp')
+
+    # One recessed preload cap per cockpit. The bolt extends into the hollow
+    # steerer, which ends 3 mm below the clamping face.
+    g = Shape(parent)
+    g.lathe(STEM,STEER,[(19,3),(19,19.3),(19.6,19.65),(20.5,19.5),
+            (21.6,17.7),(22.4,11),(22.5,6),(22,5.5),(20.2,5.5),(20.2,3)],'ink',64)
+    if opposed:
+        # The teardrop cover extends into the bridge. Leave the fastener round.
+        for point in g.verts:
+            reach = (point-STEM).dot(FORWARD)
+            if reach>8:
+                point += FORWARD*((reach-8)*.42)
+    g.rod(STEM-STEER*5,STEM+STEER*21,2.75,'steel',24)
+    g.ring(STEM+STEER*3,STEER,12,2.85,21,'dark',48,.7)
+    g.bolt(STEM+STEER*21.5,STEER,4.85,'alloy')
+    g.finish('MESH_bar-cap')
+
+
+def integrated_root(bar, *, low=False, wide=False, opposed=False):
+    clamp(bar.parent, opposed=opposed)
+    # Extend past the seating faces for remeshing. The teardrop base matches
+    # the top spacer, then flows into the shoulders of the forward bridge.
+    # Support the longer AB02/03 cap all the way to its leading edge.
+    lip = 5 if opposed else 0
+    rows = []
+    for h,w,d,nose in [(-23,21,22,4),(-14,21,22,4),(-5,21,22,8),
+                       (7,21,21,8),(15,20.8,20.6,2+lip*.8),
+                       (19,19.6,19.6,lip),(23,19.6,19.6,lip)]:
+        row = []
+        for i in range(64):
+            angle = tau*i/64
+            x = d*cos(angle)+nose*max(0,cos(angle))**2
+            row.append(STEM+STEER*h+FORWARD*x+Y*(w*sin(angle)))
+        rows.append(row)
+    bar.loft(rows,'carbon')
+    # Mould both pinch bosses into the shell before opening the rear slot.
+    for h in (-9,9):
+        center = STEM+STEER*h-FORWARD*20
+        bar.rod(center-Y*14.5,center+Y*14.5,5.6,'carbon',32)
+
+    # Sections normal to the forward axis. The ONE bridge drops only after
+    # it clears the spacer nose. Other bars taper into the flat centre wing.
+    stations = [(6,-2,19,15),(19,-4,18,14),(29,-6,18,11),(41,-20,21,9),
+                (56,-39,23,8),(78,-46,26,7)] if low else [
+        (6,0,20,18),(16,0,19,17),(26,-1,17.8,15),(40,-5,17,13),
+        (60,-12,20,11),(79,-18,27,10),(103,-25,54 if wide else 44,10)]
+    centers = curve([STEM+FORWARD*x+STEER*h for x,h,w,d in stations],5)
+    radii = curve([(w,d,0) for x,h,w,d in stations],5)
+    bar.loft([[center+Y*r.x*cos(tau*i/48)+STEER*r.y*sin(tau*i/48)
+               for i in range(48)] for center,r in zip(centers,radii)],'carbon')
+
+
+def finish_integrated(bar, study=False):
+    body = bar.finish('MESH_integrated_bar')
+    fuse(body,.78 if study else 1.12,19)
+    # Cut after blending so the seating faces stay flat and the slot and
+    # through bore survive smoothing. Keep the cutter local to the barrel.
+    faces = Shape(bar.parent)
+    for sign in (-1,1):
+        faces.rod(STEM+STEER*sign*19,STEM+STEER*sign*26,27.5,'carbon',80)
+    cut_bores(body,faces)
+    bore = Shape(bar.parent)
+    profile = [-FORWARD*29-Y*.7]
+    for i in range(97):
+        angle = -pi+.048+(tau-.096)*i/96
+        profile.append((FORWARD*cos(angle)+Y*sin(angle))*14.55)
+    profile.append(-FORWARD*29+Y*.7)
+    bore.loft([[STEM+STEER*h+point for point in profile] for h in (-25,25)],'carbon')
+    cut_bores(body,bore)
+    return body
+
+
+def bar_clamp(stem):
+    # Leave a through bore between the saddle and the removable faceplate.
+    stem.ring(BARS,Y,21,16,43,'ink',48,1.4,pi-.12,pi*.5+.06)
+    stem.ring(BARS,Y,20,16,41,'dark',48,1.1,pi-.18,-pi*.5+.09)
+    for side in (-1,1):
+        for sign in (-1,1):
+            point = BARS+Y*side*15+Z*sign*19
+            stem.rod(point-X*10,point+X*11,3.75,'ink',24)
+            stem.bolt(point+X*11,X,3.1,'steel')
 
 
 def build(cat):
     stem = part(cat, 'stem', (0,-90,112), STEM+X*47)
     stem.parent['cockpit'] = 'split'
-    stem.tube([STEM-Z*19, STEM+Z*19], (23,21), 'ink', 36)
-    stem.tube([STEM, STEM+X*32, BARS], [(19,18), (15,13), (21,20)], 'carbon', 24)
-    stem.ring(BARS, Y, 21, 15, 46, 'ink', 40, 2)
-    for s in (-1,1):
-        for t in (-1,1):
-            p = BARS+Y*s*16+Z*t*15
-            stem.rod(p-X*3,p+X*16,5,'dark')
-            stem.bolt(p+X*17,X,3.7)
-        stem.bolt(STEM-X*17-Y*16+Z*9*s,Y,4,'steel',-1)
-    stem.ring(STEM+Z*20,Z,17,5,3,'dark')
-    stem.bolt(STEM+Z*21,Z,5,'steel')
+    clamp(stem.parent, True)
+    stem.tube([BRIDGE, BRIDGE+FORWARD*8, STEM+X*46+Z*5, BARS-X*17],
+              [(13,14),(14,13),(15,13),(20,13)],'carbon',32)
+    bar_clamp(stem)
     stem.finish()
     integrated = part(cat,'integrated-cockpit',(-51,0,222),STEM)
     integrated.parent['cockpit'] = 'integrated'
-    integrated.tube([STEM-Z*19, STEM+Z*16], (23,22), 'carbon', 36)
-    integrated.tube([STEM-X*5, STEM+X*42, BARS-X*30, BARS],
-                    [(20,16),(18,11),(26,10),(54,10)], 'carbon',32)
+    integrated_root(integrated,wide=True)
     integrated.tube([BARS-Y*56, BARS, BARS+Y*56], (10,27),'carbon',32,Z)
     bar = part(cat,'handlebar',(72,0,0),BARS)
     wrap = part(cat,'bar-tape',(172,0,-110),BARS-Y*190)
@@ -48,18 +144,18 @@ def build(cat):
         plug.ring(path[-1],X,14.6,3.5,6,'alloy',32,1.5)
         plug.bolt(path[-1]-X*3,X,4,'ink',-1)
     # Keep the entire one-piece bar on a single animated mounting point.
-    fuse(integrated.finish('MESH_integrated_bar'), 1.8)
-    integrated = Shape(integrated.parent)
-    integrated.ring(STEM+Z*16,Z,16,5,3,'ink')
-    integrated.bolt(STEM+Z*17,Z,5,'alloy')
-    integrated.finish()
+    finish_integrated(integrated)
     for g in (bar,wrap,plug):
         g.finish()
-    computer(cat,BARS-Z*16)
+    computer(cat,BARS-Z*9)
 
 
 def computer(cat,anchor):
     g = part(cat,'computer-mount',(207,0,92),BARS+X*120)
+    # The recessed underside insert carries the arm below the wing.
+    g.block(anchor-Z*2,(26,16,6),'dark',2)
+    for x in (-8,8):
+        g.bolt(anchor+X*x-Z*5,Z,2.65,'alloy',-1)
     g.tube(curve([anchor,BARS+X*30-Z*25,BARS+X*66-Z*25,BARS+X*114-Z*16]),
            (10,5),'ink',24,Y)
     p = BARS+X*116
@@ -67,16 +163,73 @@ def computer(cat,anchor):
     for s in (-1,1):
         g.ring(p-Z*11,Z,16,12,4,'ink',16,.45,1.04,s*pi/2-.52)
         g.bolt(p+Y*s*16-Z*17,Z,2.35,'steel',-1)
-        for x in (-20,2):
-            g.block(p+X*x+Y*s*27.5,(12,3,5),'rubber',1.2)
-    g.block(p,(91,55,19),'black',8)
-    g.block(p+Z*9,(83,49,2),'ink',.8)
-    g.block(p+Z*9.9,(76,44,1.5),'screen',.6)
-    for i in range(3):
-        g.block(p+X*(22-i*22)+Z*11,(1,44,1),'ink',.3)
-    for i in range(8):
-        g.block(p+X*(i*4-18)+Y*8+Z*11,(2,7+4*sin(i),1),'ink',.25)
-    g.finish()
+    elemnt_bolt(g,p)
+    body = g.finish()
+    # Wahoo's rounded lowercase logotype on the sloping nose.
+    from parts.lettering import project
+    project(body,[p+X*31.5+Y*15,p+X*31.5-Y*15],'wahoo','Arial Rounded Bold',24,5.2,.5,0,
+            'edge','computer-logo',top=True,lift=.12,resolution=4)
+
+
+# Wahoo ELEMNT BOLT V2: 77.5 x 47.2 x 21.3 mm (Wahoo product information).
+BOLT_L, BOLT_W, BOLT_H = 77.5, 47.2, 21.3
+BOLT_BASE = -9.5
+
+
+def bolt_top(x):
+    """Upper surface height along the body: flat face, then the aero nose."""
+    nose = BOLT_L/2-14.5
+    if x <= nose:
+        return BOLT_BASE+BOLT_H
+    t = (x-nose)/14.5
+    return BOLT_BASE+BOLT_H-11.5*t**1.6
+
+
+def bolt_section(x, n=4):
+    # Rounded rectangle across the body; the plan corners and the nose
+    # narrow the section towards each end.
+    half = BOLT_L/2
+    w = BOLT_W/2
+    for end, radius in ((-half, 7.5), (half, 11)):
+        d = radius-abs(x-end)
+        if d > 0:
+            w -= radius-(radius**2-d*d)**.5
+    top, bottom = bolt_top(x), BOLT_BASE
+    r = min(3.2, (top-bottom)/2-.01, w-.01)
+    rows = []
+    for cy, cz, a0 in ((w-r,top-r,0),(-w+r,top-r,pi/2),(-w+r,bottom+r,pi),(w-r,bottom+r,3*pi/2)):
+        for i in range(n+1):
+            a = a0+pi/2*i/n
+            rows.append((cy+r*cos(a), cz+r*sin(a)))
+    return rows
+
+
+def elemnt_bolt(g,p):
+    half = BOLT_L/2
+    xs = [-half+.02, -half+.6, -half+1.8, -half+3.8, -half+6.5]
+    xs += list(range(-30,24,4))
+    xs += [half-14.5+i*1.7 for i in range(9)]+[half-.6, half-.02]
+    g.loft([[p+X*x+Y*y+Z*z for y,z in bolt_section(x)] for x in xs],'black')
+    top = BOLT_BASE+BOLT_H
+    # Portrait 2.2-inch colour screen in a glossy bezel.
+    g.block(p+X*.5+Z*(top-.05),(48,39,.5),'ink',.4)
+    g.block(p+X*.5+Z*(top+.12),(44.7,33.5,.4),'screen',.3)
+    for x,w in ((-8,33),(8,33),(16,16)):
+        g.block(p+X*x+Y*(16.75-w/2)+Z*(top+.33),(.5,w,.1),'ink',.05)
+    # Seven QuickLook LEDs in a row above the screen.
+    for i,mat in enumerate(['blue','blue','yellow','yellow','yellow','red','red']):
+        g.rod(p+X*27.4+Y*(12-i*4)+Z*(top-.2),p+X*27.4+Y*(12-i*4)+Z*(top+.18),.95,mat,12)
+    # Three convex buttons along the rider's edge.
+    for y in (-15,0,15):
+        g.block(p+X*-30.6+Y*y+Z*(top+.35),(10.5,13.2,1.5),'rubber',.7)
+    # Power on the left, page rocker on the right.
+    for x,side in ((14,1),(6,-1),(17,-1)):
+        g.block(p+X*x+Y*side*(BOLT_W/2+.2)+Z*3,(8,4.2,1.4),'rubber',.6,Y)
+    # USB-C port in the rear face and the quarter-turn cleat underneath.
+    g.block(p-X*(half+.05)+Z*1,(9,3.3,.6),'dark',1.4,X)
+    g.ring(p+Z*(BOLT_BASE-.75),Z,13.6,3,1.5,'dark',32,.4)
+    for i in range(4):
+        g.ring(p+Z*(BOLT_BASE-1.9),Z,13.6,9,.9,'dark',4,.15,.42,i*pi/2-.21)
 
 
 def road_bar(cat, option, *, study=False):
@@ -86,30 +239,15 @@ def road_bar(cat, option, *, study=False):
     one = key=='one-bar'
     if split:
         stem = part(cat,'stem',(0,-90,112),STEM+X*47)
-        stem.tube([STEM-Z*20, STEM+Z*20],(22,20),'ink',48)
-        stem.tube([STEM, STEM+X*38, BARS-X*15, BARS],
-                  [(19,17),(15,13),(18,16),(20,18)],'carbon',36)
-        stem.ring(BARS,Y,21,15.9,43,'ink',48,1.4,pi+.25,pi*.46)
-        stem.ring(BARS,Y,20,15.9,41,'dark',48,1.1,pi-.36,-pi*.44)
-        for s in (-1,1):
-            for t in (-1,1):
-                point = BARS+Y*s*15+Z*t*16
-                stem.rod(point-X*14,point+X*11,4.4,'ink',24)
-                stem.bolt(point-X*14,X,3.5,'steel',-1)
+        clamp(stem.parent, True)
+        stem.tube([BRIDGE, BRIDGE+FORWARD*7, STEM+X*44+Z*5, BARS-X*17],
+                  [(13,14),(14,13),(15,13),(19,13)],'carbon',36)
+        bar_clamp(stem)
         bar = part(cat,'handlebar',(72,0,0),BARS)
         bar.rod(BARS-Y*34,BARS+Y*34,15.9,'carbon',48)
     else:
         bar = part(cat,'integrated-cockpit',(-51,0,222),STEM)
-        stem = bar
-        if one:
-            # The centre of the ONE forms a low bridge into two forward swept wings.
-            bar.tube([STEM-X*14-Z*17,STEM+X*25-Z*18,BARS-X*50-Z*26,BARS-X*18-Z*27],
-                     [(18,10),(22,10),(23,9),(26,7)],'carbon',48)
-        else:
-            h = 22 if key=='hb04' else 19.5
-            bar.tube([STEM-Z*h,STEM+Z*h],(22,21),'carbon',48)
-            bar.tube([STEM-X*2,STEM+X*36,BARS-X*32,BARS],
-                     [(20,17),(16,14),(21,12),(44,10)],'carbon',48)
+        integrated_root(bar, low=one, opposed=key in ('ab02','ab03'))
     wrap = part(cat,'bar-tape',(172,0,-110),BARS-Y*190)
     plug = part(cat,'bar-end',(-100,0,-113),BARS-Y*208-Z*120)
     chord, thickness = {'one-bar':(27,6),'hb04':(16,11),'ab02':(20,8),
@@ -165,24 +303,13 @@ def road_bar(cat, option, *, study=False):
         bar.finish()
         stem.finish()
     else:
-        body = bar.finish('MESH_integrated_bar')
-        fuse(body,.78 if study else 1.28,8)
+        body = finish_integrated(bar,study)
         if one:
             from parts.lettering import project
             for s in (-1,1):
                 line = [BARS+Y*s*y+Z*z for y,z in [(27,-21),(50,-14),(85,-4),(104,0)]]
-                project(body,line if s>0 else line[::-1],'FACTOR','Arial Bold',52,6,.51,.12,
+                project(body,line if s>0 else line[::-1],'FACTOR','DIN Alternate Bold',52,6,.51,.12,
                         'steel','wing-'+str(s),front=True)
-    cap = Shape(stem.parent)
-    if one:
-        cap.tube([STEM-X*16-Z*10,STEM+X*9-Z*8,STEM+X*44-Z*11],
-                 [(11,2),(18,2),(9,1.8)],'ink',36)
-    else:
-        cap.ring(STEM+Z*20,Z,16,4,3,'black',44)
-        cap.bolt(STEM+Z*21,Z,4,'alloy')
-        for sign in (-1,1):
-            cap.bolt(STEM-X*17-Y*13+Z*sign*10,Y,3.6,'steel',-1)
-    cap.finish('MESH_bar-cap')
     if key=='ab03':
         extensions(bar.parent)
     wrap.finish()

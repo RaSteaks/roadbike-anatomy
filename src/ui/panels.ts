@@ -1,5 +1,13 @@
-import { beds, blackIncHub, build, installedHub, meters, nipples, tires } from '../state/build'
-import { configurator, gears, selectedBuild, tireSize, wheelSize } from './configurator'
+import { beds, blackIncHub, build, installedHub, installedRotor, meters, nipples, tires } from '../state/build'
+import {
+  configurable,
+  configurator,
+  gears,
+  sectionControls,
+  selectedBuild,
+  tireSize,
+  wheelSize,
+} from './configurator'
 import { catalog, categories, color } from '../content/load'
 import type { Part } from '../content/load'
 import { partName, state, visibleChildren } from '../state/store'
@@ -7,27 +15,35 @@ import { icon } from './icons'
 import { currentHub, hubComparison, hubPanel } from './hub'
 import { roadDocuments, roadLineups, roadResults } from './road'
 import { hubOwner, hubPreview, hubSystems, shortHubTitle } from '../state/hubs'
+import { chainComparison, chainPanel, chainResults, chainSource, chainSpecs, chainSummary } from './chain'
+import { rotorComparison, rotorPanel, rotorResults, rotorSource, rotorSpecs, rotorSummary } from './rotor'
 
 export function tree(expanded: ReadonlySet<string>, library = false) {
   const row = (part: Part): string => {
     const active =
       state.selected === part || (part.id === 'hub' && Boolean(hubOwner(state.selected?.id)))
     const children = visibleChildren(part)
+    const open = children && expanded.has(part.id)
+    const name = partName(part)
+    // Groups open into an exploded view, parts with a detail scene into it.
+    const opens = (part.level === 1 || Boolean(part.detail)) && state.detail !== part
     const entry = `<button class="entry level${part.level}" style="--part:${color(part.id)}"
-      data-id="${part.id}" ${active && !library ? 'aria-current="true"' : ''}>
-      ${part.level === 1 ? icon(part.id, 24) : '<i></i>'}
-      <span>${partName(part)}${part.level === 1 ? '<small>' + part.name_en + '</small>' : ''}</span>
-      ${part.detail && !part.children ? icon('layers', 15) : ''}</button>`
-    if (!children) return entry
-    const open = expanded.has(part.id)
-    return `<div class="branch">${entry}
-      <button data-branch="${part.id}" aria-label="${partName(part)}子目录" aria-expanded="${open}">${icon('right', 14)}</button>
-      </div>${open ? children.map(row).join('') : ''}`
+      data-id="${part.id}" ${active && !library ? 'aria-current="true"' : ''}
+      ${part.level === 1 ? `title="${name} · ${part.name_en}"` : ''}>
+      ${part.level === 1 ? icon(part.id, 20) : '<i></i>'}<span>${name}</span></button>`
+    const actions =
+      (opens
+        ? `<button class="row-open" data-open="${part.id}" aria-label="拆开${name}" title="拆开">${icon('layers', 14)}</button>`
+        : '') +
+      (children
+        ? `<button class="row-branch" data-branch="${part.id}" aria-label="${name}子目录" aria-expanded="${open}">${icon('right', 14)}</button>`
+        : '')
+    const rowHtml = `<div class="row level${part.level}${active && !library ? ' current' : ''}${open ? ' open' : ''}"
+      style="--part:${color(part.id)}">${entry}${actions}</div>`
+    return open ? `<div class="group">${rowHtml}${children.map(row).join('')}</div>` : rowHtml
   }
-  return `<button class="entry home" data-id="" ${state.selected || library ? '' : 'aria-current="true"'}>${icon('bike', 24)}整车总览</button>
-    ${categories.map(row).join('')}
-    <button class="entry level1" style="--part:var(--accent)" data-library="" ${library ? 'aria-current="page"' : ''}>
-      ${icon('library', 24)}<span>文档与白皮书<small>Technical Library</small></span></button>`
+  return `<button class="entry home" data-id="" ${state.selected || library ? '' : 'aria-current="true"'}>${icon('bike', 20)}<span>整车总览</span></button>
+    ${categories.map(row).join('')}`
 }
 
 export function breadcrumb() {
@@ -42,6 +58,18 @@ export function breadcrumb() {
 }
 
 function currentSpecs(p: Part) {
+  if (build.frameset.axle === 'qr') {
+    if (p.id === 'thru-axle')
+      return [{ label: '固定方式', value: '前后快拆（QR）' }, { label: '勾爪', value: '下开口' }]
+    if (p.id === 'frame' || p.id === 'fork')
+      return [
+        { label: '车架', value: build.frameset.model },
+        { label: '制动座', value: p.id === 'frame' ? '后上叉刹车桥' : '前叉冠中心孔' },
+        { label: '轮轴', value: '快拆' },
+      ]
+  }
+  if (p.id === 'rotor') return rotorSpecs()
+  if (p.id === 'chain') return chainSpecs()
   if (p.id === 'hub' && state.hubDetail)
     return [
       { label: '结构', value: state.hub.system.label },
@@ -50,11 +78,18 @@ function currentSpecs(p: Part) {
     ]
   if (p.id === 'hub' && state.wheel === 'front')
     return [
-      { label: '前筒轴', value: '12 × 100 mm' },
+      build.frameset.axle === 'qr' ? { label: '前轮', value: '快拆' } : { label: '前筒轴', value: '12 × 100 mm' },
       { label: '支承', value: '两侧轴承' },
       { label: '制动', value: build.brake === 'disc' ? 'Center Lock' : '圈刹' },
     ]
   const kit = build.groupset
+  if (p.id === 'rear-derailleur' && kit.id === 'dura-ace')
+    return [
+      { label: '型号', value: 'RD-R9250 · Di2 12 速' },
+      { label: '图中安装', value: '尾钩与转接连杆' },
+      { label: '导向轮 / 张紧轮', value: '11T / 11T' },
+      { label: '总容量', value: '37T' },
+    ]
   if (p.id === 'integrated-cockpit' && build.cockpit.reach)
     return [
       { label: '把组', value: build.cockpit.model },
@@ -180,7 +215,7 @@ function overview() {
       { label: '堆高 / 前伸', value: '565 / 390 mm' },
       { label: '双盘与飞轮', value: gears() },
       build.brake === 'disc'
-        ? { label: '前后碟片', value: '160 / 140 mm' }
+        ? { label: '前后碟片', value: '160 / 140 mm · ' + installedRotor().label }
         : { label: '圈刹', value: '前后双轴夹器' },
     ])}
     <h3>机构精选</h3>
@@ -210,6 +245,19 @@ export function infoPanel() {
   const title = front ? '前花鼓' : partName(p)
   let en = hubPage && owner ? hub.title : p.name_en
   let summary = p.summary
+  if (build.frameset.axle === 'qr') {
+    if (p.id === 'thru-axle') {
+      en = 'Quick Release'
+      summary = '快拆杆穿过空心轮轴，偏心手柄和调节螺母夹紧两侧的开口勾爪。'
+    }
+    if (p.id === 'frame') summary = build.frameset.note + '，后上叉之间的刹车桥固定后夹器。'
+    if (p.id === 'fork') summary = '叉冠中心孔承接前夹器，左右叉腿末端采用开口勾爪。'
+  }
+  if (build.groupset.id === 'dura-ace') {
+    if (p.id === 'rear-derailleur')
+      summary = '上导轮藏在外壳内侧，转到背面能看到两只导轮。上轮引导链条换挡，下轮收紧回程链条。'
+    if (p.id === 'rd-cage') en = 'Cage & Tension Spring'
+  }
   if (p.id === 'power-meter') {
     const types = {
       spider: ['Spider-based Power Meter', '盘爪连接曲柄和盘片，测量左右腿汇合后传向盘片的扭矩。'],
@@ -228,6 +276,8 @@ export function infoPanel() {
     summary =
       build.tire === 'tubular' ? '粘接层连接管胎底布和专用弧形胎床。' : '衬带隔开内胎与轮圈孔缘。'
   }
+  if (p.id === 'rotor' && (state.rotorDetail || build.brake === 'disc')) summary = rotorSummary()
+  if (p.id === 'chain') summary = chainSummary()
   if (hubPage && owner) summary = hub.label + ' · ' + hub.note
   if (front) summary = '轴心固定在前叉上，左右轴承支撑鼓壳。前轮没有塔基和后轮驱动机构。'
   if (state.hubOverview && !front) summary = hub.title + ' · ' + hub.note
@@ -245,19 +295,28 @@ export function infoPanel() {
     p.id === 'power-meter' && build.meter === 'spider'
       ? '<a class="hub-source" target="_blank" rel="noopener" href="https://www.sigeyishop.com/faq/">SIGEYI AXO 适配说明 ↗</a>'
       : ''
-  return `<div class="panel-title"><h1>${title}</h1><div lang="en">${en}</div></div>
+  const tabs = configurable()
+    ? `<div class="pane-tabs" role="tablist" aria-label="${title}">
+      <button role="tab" data-tab="info" aria-selected="true">档案</button>
+      <button role="tab" data-tab="config" aria-selected="false">${icon('adjust', 14)}搭配</button></div>`
+    : ''
+  return `<div class="panel-head"><div class="panel-title"><h1>${title}</h1><div lang="en">${en}</div></div>${tabs}</div>
+    ${tabs ? `<div class="pane" data-pane="config" hidden>${sectionControls(state.category!.id)}</div>` : ''}
+    <div class="pane" data-pane="info">
     <p class="summary">${summary}</p>${action}${selectedBuild()}
     ${state.hubOverview && !front ? hubComparison() : ''}
     <h3>关键参数</h3>${specs(currentSpecs(p))}
     ${state.category?.id === 'groupset' && p.level > 1 ? roadDocuments(p.id, state.path[1].id) : ''}
     ${links ? '<h3>组成部件</h3><div class="parts">' + links + '</div>' : ''}
     ${p.id === 'groupset' ? roadLineups(true) : ''}
-    ${source}${meterSource}
+    ${source}${meterSource}${p.id === 'rotor' ? rotorSource() : ''}${p.id === 'chain' ? chainSource() : ''}
     <h3>工作原理</h3><p>${p.description.replaceAll('\n\n', '</p><p>')}</p>
     ${hubPage && owner ? hubComparison() : ''}
+    ${p.id === 'rotor' ? rotorComparison() : ''}
+    ${p.id === 'chain' ? chainComparison() : ''}
     <h3>结构要点</h3><ul>${p.anatomy.map((item) => '<li>' + item + '</li>').join('')}</ul>
     <h3>主流品牌</h3><p class="brands">${p.brands.join('、')}</p>
-    <h3>选购与保养</h3><p>${p.tips.join(' ')}</p>${note}`
+    <h3>选购与保养</h3><p>${p.tips.join(' ')}</p>${note}</div>`
 }
 
 export function mechanismPanel() {
@@ -266,12 +325,15 @@ export function mechanismPanel() {
     <button data-wheel="rear" aria-pressed="${state.wheel === 'rear'}">后轮</button>`
   if (state.hubOverview)
     return `<div class="detail-row hub-switch">${sides}<button data-mount>查看装配</button></div>`
+  if (state.brakeView && state.brakePreview) return `<div class="detail-row">${sides}</div>`
   if (state.brakeView)
     return `<div class="detail-row">${sides}<button data-mount>查看装配</button></div>`
   if (state.selected?.id === 'rim' || owner?.id === 'rim')
     return `<div class="detail-row">${owner ? '<button data-id="rim">返回</button>' : ''}${sides}</div>`
   if (!owner) return ''
   if (state.hubDetail) return hubPanel()
+  if (owner.id === 'rotor') return rotorPanel()
+  if (owner.id === 'chain') return chainPanel()
   if (owner.id === 'cassette')
     return `<div class="detail-row"><button data-id="cassette">${icon('left', 14)} 返回</button>
       <button data-enter="cassette">全部齿片</button></div>
@@ -322,6 +384,8 @@ export function results(term: string) {
       )
       .join('') +
       roadResults(query) +
+      rotorResults(query) +
+      chainResults(query) +
       (query.length >= 2 && '文档与白皮书 用户手册 技术手册 technical library documents white paper'.includes(query)
         ? '<button data-library="">文档与白皮书<small>Technical Library</small></button>'
         : '') +

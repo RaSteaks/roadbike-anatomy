@@ -1,4 +1,4 @@
-from math import sin, cos
+from math import sin, cos, tau
 from lib.geom import X, Y, Z, O, Vector, Shape
 from lib.hierarchy import empty, part
 
@@ -12,10 +12,15 @@ def build():
             a=(j-15)*.009
             rows.append([Vector(((311+z)*sin(a),y,(311+z)*cos(a)-311)) for y,z in section])
         g.loft(rows,material)
+    def symmetric(g, profile, material):
+        # A single closed section avoids coincident internal walls at
+        # the centre seam. Both end points already lie on the centreline.
+        segment(g,profile+[(-y,z) for y,z in profile[-2:0:-1]],material)
+
     g=part(root,'rim-wall',(0,0,-20),-Z*24,direction=(1,-.45,.45))
+    symmetric(g,[(0,-46),(3,-46),(7,-42),(11,-31),(14,-15),(14,-4),
+                 (12,-4),(12,-15),(9,-30),(5,-41),(3,-43),(0,-43)],'carbon')
     for s in [-1,1]:
-        segment(g,[(s*y,z) for y,z in [(14,-4),(14,-15),(11,-31),(7,-42),(3,-46),
-                  (0,-46),(0,-43),(3,-43),(5,-41),(9,-30),(12,-15),(12,-4)]],'carbon')
         for j in range(5):
             segment(g,[(s*y,z-j*1.1) for y,z in [(14,-7),(14.1,-7),(14.1,-7.38),(14,-7.38)]],'dark')
     g.finish()
@@ -40,8 +45,7 @@ def build():
         'tubular': [(0,-5),(14,-5),(14,5),(11,3),(8,1),(4,-.6),(0,-1)],
     }.items():
         bed = Shape(g.parent,'bed-'+kind)
-        for s in [-1,1]:
-            segment(bed,[(y*s,z) for y,z in section],'alloy')
+        symmetric(bed,section,'alloy')
         bed.finish()['bed'] = kind
     g=part(root,'rim-tape',(0,0,21),Z,direction=(1,-.45,.55))
     for kind in ('tubular','beaded'):
@@ -55,24 +59,28 @@ def build():
     # Cut through the casing so the tube, open beads and sewn base can be
     # compared without looking through the opaque tyre of the full bicycle.
     g=part(root,'rim-tire',(0,0,40),Z*14,direction=(1,-.46,.25))
+    symmetric(g,[(0,28),(5,27.1),(10,24),(13,19),(14,14),(13,9),(12,9),
+                 (12.6,14),(11.4,18.6),(8.9,22.7),(4.5,25.4),(0,26)],'rubber')
     for s in (-1,1):
-        profile = [(0,28),(5,27.1),(10,24),(13,19),(14,14),(13,9),(12,9),
-                   (12.6,14),(11.4,18.6),(8.9,22.7),(4.5,25.4),(0,26)]
-        segment(g,[(s*y,z) for y,z in profile],'rubber')
-        segment(g,[(s*y,z) for y,z in [(14,14),(13,9),(13.3,9),(14.3,14),(13.3,19),(13,19)]],'tan')
+        segment(g,[(s*y,z) for y,z in [(13.96,14),(12.96,9),(13.3,9),(14.3,14),(13.3,19),(12.96,19)]],'tan')
     g.finish()
     for kind, profile in {
         'beaded': [(13,9),(10,4),(11,2),(10,.4),(8,.4),(7,2),(8,4),(12,9)],
-        'tubular': [(13,9),(11,4),(8,1.5),(4,0),(0,-.5),(0,1),(4,1.5),(7,3),(10,5),(12,9)]
+        'tubular': [(0,-.5),(4,0),(8,1.5),(11,4),(13,9),(12,9),(10,5),(7,3),(4,1.5),(0,1)]
     }.items():
         lower = Shape(g.parent,'casing-'+kind)
-        for s in (-1,1):
-            segment(lower,[(s*y,z) for y,z in profile],'rubber')
+        if kind=='tubular':
+            symmetric(lower,profile,'rubber')
+        else:
+            for s in (-1,1):
+                segment(lower,[(s*y,z) for y,z in profile],'rubber')
         lower.finish()['bed'] = kind
     tube = Shape(g.parent,'inner-tube')
-    for s in (-1,1):
-        arc = [(s*r*sin(i*.15708),13.5+r*cos(i*.15708)) for r,steps in
-               ((11.2,range(21)),(10.4,range(20,-1,-1))) for i in steps]
-        segment(tube,arc,'foam')
+    # Run each meridian through both ends of the hollow tube, including
+    # the return path on the inside. The cut faces are annuli.
+    angles = [(sin((j-15)*.009),cos((j-15)*.009)) for j in range(31)]
+    tube.loft([[Vector(((324.5+r*cos(t))*s,r*sin(t),(324.5+r*cos(t))*c-311))
+                for r,path in ((11.2,angles),(10.4,reversed(angles))) for s,c in path]
+               for t in (i*tau/48 for i in range(48))],'foam',loop=True)
     tube.finish()['tube'] = True
     return root

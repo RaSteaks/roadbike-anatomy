@@ -1,4 +1,4 @@
-import { AnimationMixer, Box3, LoopOnce, Matrix3, Mesh, MeshStandardMaterial, Vector3 } from 'three'
+import { AnimationMixer, Box3, LoaderUtils, LoopOnce, Matrix3, Mesh, MeshStandardMaterial, Vector3 } from 'three'
 import type { Object3D } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshBVH, acceleratedRaycast } from 'three-mesh-bvh'
@@ -6,6 +6,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { color, paths } from '../content/load'
 import { state } from '../state/store'
 import { assembly, build } from '../state/build'
+import { downloadModel, modelUrl } from './download'
 import { equipment } from './equipment'
 import { hubCoastParts, hubHousings, hubSection } from './hub'
 import { selectionLayer } from './outline'
@@ -21,9 +22,8 @@ interface Surface {
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 export async function loadModel(name: string, progress: (percent: number) => void) {
-  const file = await loader.loadAsync(import.meta.env.BASE_URL + 'models/' + name + '.glb', (e) =>
-    progress(e.total ? Math.round((e.loaded * 100) / e.total) : 0),
-  )
+  const data = await downloadModel(name, progress)
+  const file = await loader.parseAsync(data, LoaderUtils.extractUrlBase(modelUrl(name)))
   const root = file.scene
   // AnimationMixer resolves names through its root when sampling paused clips.
   root.animations = file.animations
@@ -136,6 +136,7 @@ export async function loadModel(name: string, progress: (percent: number) => voi
     const intensity = isGroup ? 0.05 : 0.12
     const preview = Boolean(hover) && (!mechanism || hubView)
     const show = assembly(state.selected?.id)
+    const brakePreview = state.brakePreview
     const style = state.hubStyle
     const lacing = !build.wheelset.monocoque && ['c36', 'rapide'].includes(style) ? '2to1' : 'equal'
     const driver = style === 'c36' ? 'HG L2' : build.groupset.driver
@@ -177,6 +178,8 @@ export async function loadModel(name: string, progress: (percent: number) => voi
         obj.visible = installed(obj)
       if (d.optional) obj.visible = d.id === state.selected?.id
       if (d.hubSystem) obj.visible = d.hubSystem === state.hub.system.id
+      if (d.rotorType) obj.visible = d.rotorType === state.rotor.type
+      if (d.chainType) obj.visible = d.chainType === state.chain.id
       if (d.teeth) obj.visible = d.teeth === state.teeth
       if (d.freehub) obj.visible = d.freehub === state.freehub
       if (d.cutaway) obj.visible = !mechanism
@@ -212,7 +215,13 @@ export async function loadModel(name: string, progress: (percent: number) => voi
         state.category &&
         state.category.id !== s.category
       let alpha = 1
-      if (hubOverview && !mounted && !active) alpha = 0
+      // Keep both cable ends in context, but never show the comparison
+      // hardware against a frame with incompatible brake mounts.
+      if (brakePreview && !active) {
+        const cableEnd = (focus === 'brake-cable' && s.part === 'rim-brake') ||
+          (focus === 'hose' && s.part === 'caliper')
+        alpha = cableEnd ? 0.55 : 0
+      } else if (hubOverview && !mounted && !active) alpha = 0
       else if (otherGroup) alpha = state.amount > 0.08 ? 0 : 0.075
       else if (coast && !hubCoastParts.has(s.part)) alpha = 0
       else if (isolate && !active) alpha = hovered ? 0.45 : 0.2

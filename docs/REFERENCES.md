@@ -10,7 +10,16 @@
 | 坐垫 | [Power 底面](https://www.biker-boarder.de/specialized/2335427_pa.html) · [Mirror 分层与开口](https://www.specialized.com/gb/en/romin-evo-pro-with-mirror/p/1000148714) | 对照开孔边缘的包覆、后部导轨支座和底壳。坐垫是多种结构的组合示意，内部晶格按剖面生成。 |
 | 锁踏与锁片 | [PD-R9100](https://ride.shimano.com/products/pd-r9100) · [SM-SH11](https://ride.shimano.com/products/sm-sh11) · [功率计轴芯](https://cigalacycling.de/products/right-pedal-with-sensor-for-assioma-duo) | 俯视与底视分别核对承托面和三孔滑动垫片，侧视核对后扣、轴肩和传感器。不同品牌的传感器仅用于位置对照。 |
 
-模型的轮轴、五通与手变安装点为统一教学基准。开孔检查在车轴和五通中心及周缘发射检测射线，轮组与把组使用网格相交检测。以上检查只覆盖脚本列出的装配状态。照片无法确定公差、内部壁厚或完整运动间隙。
+### 装配优化的补充视角
+
+| 部位 | 参考资料 | 核对内容 |
+| --- | --- | --- |
+| 头碗与把立 | [SL8 手册第 10 页，PDF 第 12 页](https://rideandco.com/wp-content/uploads/2024/06/2024_TARMAC_SL8_USER_MANUAL_FRENCH.pdf#page=12) · [AB02 图库](https://blackinc.cc/products/integrated-aero-barstem-ab02) | 分体面盖与一体把的装配顺序、单个预压顶盖、分体垫圈。背视核对夹缝及两颗反向螺栓，底视核对舵管孔及码表架连接面。 |
+| 前花鼓与制动 | [Zipp 303 S 花鼓分解图](https://www.sram.com/globalassets/document-hierarchy/spare-parts/spare-parts-catalog-archive/2021-zipp-spare-parts-catalog.pdf#page=12) · [Shimano BR-R9270](https://dassets.shimano.com/content/dam/global/cg1SHICCycling/final/ev/ev/EV-BR-R9270-4807.pdf) | 核对碟侧法兰、中心锁紧接口、夹器桥及转接座。法兰横向位置根据教学网格的旋转避让设定。 |
+| 后拨与尾钩 | [Shimano RD-R8150](https://dassets.shimano.com/content/dam/global/cg1SHICCycling/final/ev/ev/EV-RD-R8150-4864A.pdf) · [S5 传动侧与斜上方装车照](https://www.cyclist.co.uk/in-depth/pro-bike-visma-lease-a-bike-unreleased-cervelo-s5-2025) | 区分车架尾钩和后拨连接臂，核对螺栓位置、右后下叉与盘片之间的空间。 |
+| 车架与轮胎 | [REACTO 实拍](https://granfondo-cycling.com/merida-reacto-team-2026-review/) · [Aeroad CFR 分解图](https://www.canyon.com/on/demandware.static/-/Library-Sites-canyon-shared/default/dw4afbb967/explosiondrawings/2024/aeroad/R108-01_BOM_Aeroad%20CFR.pdf) | 结合侧视、斜前、后轮上方及轴端视角检查下管走向、立管切口、轮胎空间和后勾爪。 |
+
+模型的轮轴、五通与手变安装点为统一教学基准。装配脚本在车轴、五通及把立夹孔周缘取样，检查头管通道、前胎与下管、各车架与各套件的静态避让，并每 2° 采样前轮辐条在一个重复区间内与夹器的接触。以上检查只覆盖脚本列出的装配状态。照片无法确定公差、内部壁厚或完整运动间隙。
 
 ## 车架组
 
@@ -33,6 +42,16 @@
 | Factor OSTRO VAM | 两端渐宽的头管、薄翼形座杆 | [产品页](https://factorbikes.com/bikes/ostro-vam) · [头管正面](https://images.ctfassets.net/uyc32o2uod42/3s12xQULLyVZ6M5Xodhz16/8e0c534d7dab01f304376d36ad49570c/Jay_02Ostro_VAM_headtube_hompeage.png) · [驱动侧斜前](https://images.ctfassets.net/uyc32o2uod42/2iGcUr30jiQ7u0ttpR8Kyq/d3fd8220513e7c8633cce06b06dc6057/Studio-OSTRO_VAM-Icon-Blue-Ultegra-4858Silver-ds45.png) · [非驱动侧](https://images.ctfassets.net/uyc32o2uod42/2iYGglBnydpDf1VuZ9oGdE/fd70b2d58e94f9e399bb8ed74ffc4618/pdp-hero-OSTRO-VAM-v2-White-Chrome-nds45.png) · [座杆夹](https://images.ctfassets.net/uyc32o2uod42/68Dm6ziLhyw8dnorRrx9mI/aee8b70467a52c94bb82eccbc8bf54ef/ostro_2024_chrome_detail_002-4716x2358-40ddb90.jpg) | ![OSTRO VAM](../public/previews/options/ostro-vam.png) |
 | Factor MONZA | 收腰头管、下管储物舱与双夹座 | [产品页](https://factorbikes.com/bikes/monza) · [斜前](https://images.ctfassets.net/uyc32o2uod42/2FoXMD6ovQQi5nv9HZK7c3/d3cb14cdb19312d5b42986d74517f0d9/Feature-Card-MONZA-05.jpg) · [叉冠局部](https://images.ctfassets.net/uyc32o2uod42/3tYhMLaYmvlILsXO8S7nsM/d8f6e32a7c860c2025c2b4f88be2ae15/Feature-Card-MONZA-02.jpg) · [储物舱](https://images.ctfassets.net/uyc32o2uod42/4mXAbtwrzV5P3juN1gvpaz/29d43f854facf96e1e3e8b7f97a6a366/Feature-Card-MONZA-03.jpg) · [座管](https://images.ctfassets.net/uyc32o2uod42/7KRHHdeM8rssw0NWmayN9f/16a80d5c2048c198b8daa13c75a4d87d/Feature-Card-MONZA-06.jpg) | ![MONZA](../public/previews/options/monza.png) |
 | Factor O2 VAM | 超薄上管、外置座杆与纤细叉腿 | [产品页](https://factorbikes.com/bikes/o2-vam) · [正面](https://images.ctfassets.net/uyc32o2uod42/3lcfwwWJ42hZTS6eLtbPgW/d8e8d340078f8fd54c7f4d057bcaab31/Benefits-O2-VAM-Orca_Blue_03.jpg) · [斜前](https://images.ctfassets.net/uyc32o2uod42/7nZta9dUaNEuYRAZOCAg0y/e42fbe26fd85af679e225e854b0a5371/Studio-O2-VAM-Orca-Blue-Ultegra-2833ilver-ds45.png) · [头管侧面](https://images.ctfassets.net/uyc32o2uod42/3ES8ONc2VrdSqHJldG9PDP/1ffb1b76898e8c66e1d1b40bdc139bfb/Benefits-O2-VAM-Orca_Blue_02.jpg) · [外置座杆](https://images.ctfassets.net/uyc32o2uod42/5gRTHwe7J3iB3F96OtwT2i/6f70605e6b0da7695ca0b045c0a4df73/Benefits-O2-VAM-Orca_Blue_01.jpg) | ![O2 VAM](../public/previews/options/o2-vam.png) |
+
+### 圈刹公路车架
+
+| 圈刹款 | 多角度参考 | 建模特征 |
+| --- | --- | --- |
+| Ritchey Road Logic Signature Edition | [官方图库及规格](https://ritcheylogic.com/bike/frames/road-logic-frameset) · [正侧](https://cdn.sanity.io/images/pbcwwn3b/production/47d4edea55ad9f05cd4002708e7be4d254f51ce8-1180x640.jpg) · [头管与桥座](https://cdn.sanity.io/images/pbcwwn3b/production/e23441d32ed7b10664653d6b2352f4e833438fa8-1180x640.jpg) · [勾爪](https://cdn.sanity.io/images/pbcwwn3b/production/ecfb5a6a2cf7c92265d37f2d32a87949b8a1072b-1180x640.jpg) | 细圆钢管、接近水平的上管、头管两端扩径、上管止线座和裸露后刹线。 |
+| Cannondale CAAD12 | [Elevate Cycling 58 cm 圈刹版图库](https://elevatecycling.com/products/58cm-cannondale-caad12-alloy-rim-brake-road-frameset-caad-17) | 两侧及前斜视图核对铝架的下管截面、扁上管、细后上叉和白色直叉。座管夹、上管进线口与后端按局部照绘制。 |
+| Specialized S-Works Tarmac SL5 | [Elevate Cycling 54 cm 圈刹版图库](https://elevatecycling.com/products/54cm-specialized-s-works-tarmac-sl5-carbon-rim-brake-frameset-26) | 由左右侧、斜前、五通与后叉近照确定上管弧线、加宽的头管连接、上管后出线口、座杆楔块及粗壮的后下叉。 |
+
+圈刹架使用开口勾爪及独立快拆杆，叉冠和后刹车桥保留贯通的中心孔。三款后夹器按桥座位置分别建模，刹车皮与轮圈刹车边随轮宽联动。车架更换仍沿用图鉴的轮轴、花鼓端面间距、五通、尾钩孔位和把位，未复刻原车各尺码的全部尺寸。轮组对照沿用现有轮圈并示意刹车边，700C 和 30 mm 是本图鉴圈刹示例的选配范围，不能作为实车适配结论。字标采用系统字体排版。
 
 ### Factor Road 的参考搭配
 
@@ -80,6 +99,14 @@
 
 ## 前拨、后拨与手柄
 
+### DURA-ACE RD-R9250
+
+[驱动侧实物图](https://dassets.shimano.com/content/dam/global/cg1SHICCycling/final/products/cg2SHICComponent/cg3SHICRearDerailleur/cg4SHICRearDerailleurDi2spec/RD-R9250-shic219-primary_1.jpg)与[装车近景](https://dassets.shimano.com/content/dam/global/cg1SHICCycling/final/products/cg2SHICComponent/cg3SHICRearDerailleur/cg4SHICRearDerailleurDi2spec/RD-R9250-shic219-primary_4.jpg)用于对照短转接连杆、电机壳、外连杆和导轮架轮廓。上导轮从驱动侧看会被壳体遮挡，转到内侧可以同时观察两轮。[规格表](https://productinfo.shimano.com/en/product/RD-R9250)列出 11T 导轮和 37T 总容量。[零件分解图](https://si.shimano.com/en/pdfs/ev/RD-R9250-4812/EV-RD-R9250-4812.pdf)第 8–13 项可对照张紧弹簧、密封圈、内外板、导轮组和固定螺丝。
+
+本模型采用尾钩安装。尾钩留在车架上，后拨固定轴与下方螺纹孔同轴。装配检查验证该孔位、装车静态避让以及换挡示意中的三个挡位和两个过渡位置。壳体截面和弹簧尺寸按外观拟合，未模拟完整的弹簧受力或动态链条啮合。
+
+### 其他组件与系列对照
+
 - Shimano 参考 [FD-R9250](https://bike.shimano.com/products/components/pdp.P-FD-R9250.html)、[机械前拨结构](https://bike.shimano.com/products/components/pdp.P-FD-R7000-F.html)、[RD-R9250 装车照](https://dassets.shimano.com/content/dam/global/cg1SHICCycling/final/products/cg2SHICComponent/cg3SHICRearDerailleur/cg4SHICRearDerailleurDi2spec/RD-R9250-shic219-primary_4.jpg)、[后拨分解图](https://si.shimano.com/en/pdfs/ev/RD-R9250-4812/EV-RD-R9250-4812.pdf)与 [Ultegra 后拨](https://bike.shimano.com/en-UK/products/components/pdp.P-RD-R8150.html)。
 - SRAM 参考 [RED 前拨](https://www.sram.com/en/sram/models/fd-red-e-e1)、[Rival 前拨](https://www.sram.com/en/service/models/fd-riv-b1)和 [SRAM 2025 零件目录](https://www.sram.com/globalassets/document-hierarchy/spare-parts/spare-parts-catalog-archive/2025-sram-spare-parts-catalog.pdf#page=6)。第 6、10、23、28 页用于对照导轮、电池与手柄内部。
 - Campagnolo 参考 [Super Record Wireless 前拨](https://www.campagnolo.com/us-en/super-record-wireless-front-derailleur/CFDSUPERRECORDWRLDB12S.html)、[Chorus 前拨](https://www.campagnolo.com/ch-en/chorus-front-derailleur/CFDCHORUS12S.html)、[无线后拨](https://media.campagnolo.com/seecommerce/original/C-RD-SUPER-RECORD-WRL-DB-12S-TM2EN)与 [Chorus 后拨](https://media.campagnolo.com/seecommerce/original/C-RD-CHORUS-12S-TM1EN)。
@@ -87,7 +114,7 @@
 
 ## 制动、轮圈与花鼓
 
-- 前 160 mm 平装转换座、后 140 mm 直装依据 [Shimano 平装接口手册](https://si.shimano.com/en/pdfs/dm/RADBR01/DM-RADBR01-11-ENG.pdf#page=41)和 [SRAM 安装图](https://www.sram.com/globalassets/document-hierarchy/frame-fit-specifications/aftermarket/disc-brake-caliper-mounting-specifications-for-road-and-mtb.pdf#page=8)。圈刹参考 [BR-R7000 爆炸图](https://si.shimano.com/en/pdfs/ev/BR-R7000-4325/EV-BR-R7000-4325.pdf)和 [双枢轴夹器手册](https://si.shimano.com/en/pdfs/dm/RACBR01/DM-RACBR01-03-ENG.pdf#page=25)。切换制动时会替换安装结构。制动动画使用固定尺寸的局部示意件。
+- 前 160 mm 平装转换座、后 140 mm 直装依据 [Shimano 平装接口手册](https://si.shimano.com/en/pdfs/dm/RADBR01/DM-RADBR01-11-ENG.pdf#page=41)和 [SRAM 安装图](https://www.sram.com/globalassets/document-hierarchy/frame-fit-specifications/aftermarket/disc-brake-caliper-mounting-specifications-for-road-and-mtb.pdf#page=8)。圈刹参考 [BR-R7000 爆炸图](https://si.shimano.com/en/pdfs/ev/BR-R7000-4325/EV-BR-R7000-4325.pdf)和 [双枢轴夹器手册](https://si.shimano.com/en/pdfs/dm/RACBR01/DM-RACBR01-03-ENG.pdf#page=25)。圈刹夹器单独展示。制动动画使用固定尺寸的局部示意件。
 - 轮圈参考 [Zipp 303 S](https://www.sram.com/en/service/models/wh-303-stld-a1)、[ENVE SES 2.3](https://enve.com/products/ses-2-3)、[Shimano C36](https://bike.shimano.com/products/components/pdp.P-WH-R9270-C36-TL-R.html)、[Roval Rapide CLX II](https://www.specialized.com/ca/fr/roval-rapide-clx-ii/p/205440)、[DT Swiss ARC 1100](https://www.dtswiss.com/en/support/product-support?matnr=WARC110AIDXCA12557) 与 [轮径说明](https://www.dtswiss.com/en/support/wheel-characteristics/rim-diameter-road)。轮组预设提供框高、内宽和对应的后花鼓结构。用户改动后的尺寸仅作结构对照。
 
 ### 后花鼓参考
@@ -104,11 +131,47 @@
 
 整车按预设切换后鼓壳、辐条座与塔基。C36 和 Rapide 后轮以 16∶8 展示支撑角差异，Black Inc 采用各款的辐数，其他后轮共用对称编排。前轮、法兰细节、花键轮廓与交叉编法经过简化。176D 与 ZR1、经典 DT 与 EXP 分别共用同系列的整车外形，在细节视图切换机构。跨品牌组合用于比较，不代表可直接互换。
 
+### 碟片参考
+
+建模前按结构查了正面、背面与斜侧实物图：Galfer 官方产品图提供一体式波浪碟（DB102W）、Center Lock 版（DB102WCL）和浮动碟（DB112FLWCL）的正面，[SRAM 碟片总览](https://www.sram.com/en/service/articles/SRAM-Brake-Rotor-Overview)提供六钉与 Paceline X 的正面及多片叠放的斜侧图，用来核对钢片厚度、倒圆边和铆钉头高度。Shimano RT-MT900 的正面与斜面取自 [bike-components 商品页](https://www.bike-components.com/en-eu/p/rt-mt900-center-lock-brake-rotor-for-xtr-dura-ace-w-internal-teeth-62092)，Campagnolo 03 的正面取自 [Canyon 商品页](https://www.canyon.com/en-ca/gear/bike-parts/brakes/disc-brakes/campagnolo-03-afs%2Fcenterlock-brake-rotor/9101252.html)。Wikimedia Commons 的 [Shimano RT99](https://commons.wikimedia.org/wiki/File:Shimano_RT99_Disc_Rotors_for_Road.jpg)、[Ultegra 装车照](https://commons.wikimedia.org/wiki/File:Shimano_Ultegra_bicycle_disc_brake_(2015)_-_02.jpg) 与 [六钉碟片配 Torx 工具](https://commons.wikimedia.org/wiki/File:Bicycle_disc_brake_rotor_with_Torx_screwdriver_set.jpg) 用于核对鳍片立体形状、卡钳包夹位置和螺栓头。
+
+| 分类 | 模型 | 依据与简化 |
+| --- | --- | --- |
+| 一体式 · 六钉 | SRAM CenterLine 一体式 | 整片不锈钢，六根弯辐、斜向长孔、44 mm 孔距和 T25 螺栓。外形参照 SRAM 六钉碟片，弯辐和孔数为示意。 |
+| 一体式 · 波浪边 | Galfer Wave DB102W | [Galfer 碟片目录](https://galfer.com/bike/products/brake-discs/)中的 160 mm 六钉公路款。16 瓣外缘，双排长孔错开半个节距。 |
+| 两件式 · 铆接 | SRAM Paceline X | 七臂黑色铝盘爪、七颗铆钉、圆边钢环与双排斜孔。SRAM 标注厚度 1.85 mm，仅 Center Lock。 |
+| 两件式 · 钢辐 | Campagnolo 03 DB-160C3 | 六根弯曲钢辐连到紧凑铝芯，六颗铆钉；零售页说明为 AFS/Center Lock 两件式、倒圆外缘。 |
+| 三层夹心 · 鳍片 | Shimano RT-MT900 FREEZA | [FREEZA 技术说明](https://bike.shimano.com/en-NA/technologies/details/ice-technologies-freeza.html)：不锈钢、铝、不锈钢三层，铝层延伸为散热鳍片。五臂盘爪与五颗铆钉照实物，鳍片轮廓简化。 |
+| 浮动式 | Galfer DB112FLWCL | 五个浮动销，销身穿过钢环与盘爪对合的圆孔并留间隙，另加波形垫圈。[Hope 浮动碟](https://www.hopetech.com/products/brakes/discs/floating-6-bolt-rotor/)同为铝中心加不锈钢摩擦面，厚 1.8 mm。 |
+
+所有碟片的摩擦面都在 ±0.925 mm 内，与卡钳来令片的模型行程一致。六钉碟片在整车上经 Center Lock 转接座安装；Center Lock 碟片使用花鼓自带的锁环。分类、尺寸和接口说明见 `content/groupset.json` 的碟片条目。
+
+### 链条参考
+
+链条细节按型号区分结构，不按套件单独出文件。SRAM 官方产品页提供 [RED CN-RED-E1](https://www.sram.com/en/sram/models/cn-red-e1) 的侧视图（Flattop 外板顶边平直、两销之间的减重窗、中空销、PowerLock D1 快扣）和 [PC-1130](https://www.sram.com/en/sram/models/cn-1130-a1) 的斜视图；[Force CN-FRC-D1](https://www.sram.com/en/sram/models/cn-frc-d1) 标注为实心销。Shimano 的 [CN-M9100](https://bike.shimano.com/products/components/pdp.P-CN-M9100.html) 规格列出中空销和加长的内板，[CN-M8100](https://bike.shimano.com/en-NA/products/components/pdp.P-CN-M8100.html) 为实心销；[SM-CN910-12 快扣](https://www.canyon.com/en-pt/gear/bike-parts/drivetrain/chains/shimano-sm-cn910-12-speed-quick-link-chain-connector/10008280.html)取自零售页正反两片的斜视图。Wikimedia Commons 的 [CN-HG901](https://commons.wikimedia.org/wiki/File:Shimano_CN-HG901.jpg)、[Dura-Ace/XTR 链条](https://commons.wikimedia.org/wiki/File:Dura_ace_(XTR)_%C5%82a%C5%84cuch.jpg)和 [SRAM Power Link](https://commons.wikimedia.org/wiki/File:SRAM_Power_Link.jpg) 用于核对销孔凸环、链板收腰和快扣槽形。
+
+| 模型 | 对应套件 | 建模差异 |
+| --- | --- | --- |
+| Shimano DURA-ACE CN-M9100 | DURA-ACE | HYPERGLIDE+ 内板下缘加长，外板销孔凸环，中空销，SM-CN910-12 快扣。 |
+| Shimano CN-M8100 / CN-M7100 | ULTEGRA、105 | 链板与 M9100 相同，实心铆销。两者的表面处理差异未建模。 |
+| SRAM RED CN-RED-E1 | RED | Flattop：内外板顶边平直、外宽略窄；中空销；内外板减重窗；Flattop PowerLock。 |
+| SRAM Force CN-FRC-D1 | Force | Flattop 外形，实心销，无减重窗。 |
+| SRAM PC-1130 | Rival 22 | 11 速传统 8 字形链板，外宽略宽，实心销，11 速 PowerLock。 |
+| 通用示意 | Campagnolo | 保留原来的通用滚子链结构，未按 Campagnolo 原厂链板与接头建模。 |
+
+链宽、板厚和槽形为示意值，只反映相对差异，不能当作兼容性依据。
+
+### 码表与车架字标
+
+码表按 Wahoo ELEMNT BOLT V2 建模。尺寸 77.5 × 47.2 × 21.3 mm 取自 [Wahoo 产品信息](https://support.wahoofitness.com/hc/en-us/articles/22186449789842)。按键与 LED 布局参照 [BikeRadar](https://www.bikeradar.com/reviews/training/gps-computers/cycle-computers/wahoo-elemnt-bolt-v2-review)、[Cycling Weekly](https://www.cyclingweekly.com/reviews/computers-and-heart-rate-monitors/wahoo-elemnt-bolt-v2-bike-computer-long-term-review) 和 [OutdoorGearLab](https://outdoorgearlab.com/reviews/biking/bike-computer/wahoo-fitness-elemnt-bolt-v2) 的正面、侧面、背面与装车照片：屏下三颗凸起按键，左侧电源键，右侧两颗翻页键，顶部一排 7 颗 LED，背面四分之一圈卡座，后端 USB-C。斜面机头与 wahoo 字样另参考 Wikimedia Commons 的 [BOLT 正面](https://commons.wikimedia.org/wiki/File:Wahoo_Elemnt_Bolt_Front.jpg)与[背面](https://commons.wikimedia.org/wiki/File:Wahoo_Elemnt_Bolt_Back.jpg)。屏幕内容和按键纹理未建模。
+
+车架字标改用更接近各品牌字形风格的系统字体：Cervélo 与 Orbea 用圆体小写，Canyon 与 Factor 用 DIN，Merida 用 DIN 窄体，Trek 用 Impact。这些只是替代字体，并非厂商的原版字标。字形曲线采样从 5 提到 7。网格只沿横跨管身的方向细分，因此字标与管面的间隙小于 0.12 mm。整车网页模型不再简化字标网格：原先简化后的长三角形会切入弯曲管面，使字母下缘被遮挡。
+
 ## 结构与术语核对
 
 ### 套件与手柄
 
-选配以表中的具体代次和手柄为准。切换制动会更换手柄的制动机构、管线和夹器示意。附带刹车边的轮圈、圈刹车架安装座均为教学转换，不代表所选碟刹车架或轮组有对应量产版本。
+下表列出各代套件的手柄版本。圈刹车架只列出有拉线圈刹手柄的套件，碟刹车架使用液压碟刹版。未安装的制动结构可单独对照。
 
 | 套件 | 变速 | 液压碟刹手柄 | 拉线圈刹手柄 |
 | --- | --- | --- | --- |
