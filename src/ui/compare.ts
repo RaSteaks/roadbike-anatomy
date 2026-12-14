@@ -38,8 +38,9 @@ const cranks: Record<string, { axle: string; rings: string }> = {
   red: { axle: 'DUB · 28.99 mm 铝轴', rings: '直装一体盘片，无盘爪' },
   force: { axle: 'DUB · 28.99 mm 铝轴', rings: '直装一体盘片，无盘爪' },
   rival: { axle: 'GXP · 24 / 22 mm 阶梯轴', rings: '五爪盘爪 · 110 mm 孔距' },
-  record: { axle: 'Ultra-Torque · 两段半轴端面齿连接', rings: '四爪盘爪 · 112 mm 孔距' },
-  chorus: { axle: 'Ultra-Torque · 两段半轴端面齿连接', rings: '四爪盘爪 · 112 mm 孔距' },
+  // Campagnolo crankset technical manual (rev. 08/10-2026), section 1.
+  record: { axle: 'Ultra-Torque · 两段半轴端面齿连接', rings: '四爪盘爪 · 内盘 88 mm / 外盘 121 mm 孔距' },
+  chorus: { axle: 'Ultra-Torque · 两段半轴端面齿连接', rings: '四爪盘爪 · 内盘 96 mm / 外盘 123 mm 孔距' },
 }
 
 // What sets each brand's version of a component apart, in one sentence.
