@@ -960,9 +960,9 @@ export const glossary: TermGroup[] = [
       },
       {
         id: 'wkg',
-        name: '功重比（W/kg）',
+        name: '功体比（W/kg）',
         en: 'Watts per kilogram',
-        aliases: ['功重比', 'w/kg'],
+        aliases: ['功体比', 'w/kg'],
         text: '功率除以体重。爬坡时的表现主要取决于这个数。',
         see: ['watts'],
       },
