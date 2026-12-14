@@ -16,6 +16,9 @@ export const widths = [...minTireByRim.keys()]
 export const diameters = [622, 584]
 export const tireWidths = [23, 25, 28, 30, 32]
 export const meters = { spider: '盘爪式', crank: '曲柄贴片式', pedal: '脚踏式' }
+export const brakes = { disc: '液压碟刹', 'cable-disc': '线拉碟刹', rim: '拉线圈刹' }
+export const calipers = { disc: 'caliper', 'cable-disc': 'cable-caliper', rim: 'rim-brake' }
+export const brakeLines = { disc: 'hose', 'cable-disc': 'disc-cable', rim: 'brake-cable' }
 export const beds = { hooked: '有钩轮圈', hookless: '无钩轮圈', tubular: '管胎专用圈' }
 export const tires = { tubeless: '真空胎', clincher: '开口胎（配内胎）', tubular: '管胎' }
 export const nipples = {
@@ -65,7 +68,7 @@ export const defaults = {
   wheelset: options.wheelset[0],
   hub: 'auto' as 'auto' | HubSystem['id'],
   rotor: 'auto' as string,
-  brake: 'disc' as 'disc' | 'rim',
+  brake: 'disc' as keyof typeof brakes,
   diameter: diameters[0],
   front: options.wheelset[0].front,
   rear: options.wheelset[0].rear,
@@ -97,7 +100,7 @@ export let build: Build = compatible({
   wheelset: wheels,
   hub: hubSystem(saved.get('hub') ?? '')?.id ?? 'auto',
   rotor: rotorOption(saved.get('rotor'))?.id ?? 'auto',
-  brake: saved.get('brake') === 'rim' ? 'rim' : 'disc',
+  brake: readChoice(brakes, saved.get('brake'), defaults.brake),
   diameter: diameters.find((x) => x === Number(saved.get('diameter'))) ?? defaults.diameter,
   front: depths.find((x) => x === Number(saved.get('front'))) ?? wheels.front,
   rear: depths.find((x) => x === Number(saved.get('rear'))) ?? wheels.rear,
@@ -108,6 +111,16 @@ export let build: Build = compatible({
 // catalogue describes which brakes can actually be selected for a build.
 export function canFitRimBrake(next: Build) {
   return next.frameset.brakes.includes('rim') && Boolean(next.groupset.rim)
+}
+
+// The cable option pairs a short-pull road lever with a third-party
+// mechanical disc caliper. The shift mechanism is independent of this choice.
+export function canFitCableDisc(next: Build) {
+  return next.frameset.brakes.includes('disc') && Boolean(next.groupset.rim)
+}
+
+export function brakeLever() {
+  return build.brake === 'disc' ? build.groupset.disc : build.groupset.rim!
 }
 
 // Keep the last control the rider chose. These are conservative teaching
@@ -123,7 +136,10 @@ function compatible(next: Build, field?: string) {
     }
     next.diameter = 622
     next.tireWidth = Math.min(next.tireWidth, 30)
-  } else if (!canFitRimBrake(next)) {
+  } else if (
+    (next.brake === 'rim' && !canFitRimBrake(next)) ||
+    (next.brake === 'cable-disc' && !canFitCableDisc(next))
+  ) {
     next.brake = 'disc'
   }
   if (next.wheelset.monocoque || next.nipple === 'molded')
@@ -209,7 +225,7 @@ export function choose(field: string, value: string): Build {
     next.width = preset.width
     next.diameter = 622
   }
-  if (field === 'brake' && (value === 'disc' || value === 'rim')) next.brake = value
+  if (field === 'brake') next.brake = readChoice(brakes, value, build.brake)
   if (field === 'front' || field === 'rear' || field === 'diameter' || field === 'width') {
     const valid = { front: depths, rear: depths, width: widths, diameter: diameters }
     if (valid[field].includes(Number(value))) next[field] = Number(value)
@@ -220,17 +236,21 @@ export function choose(field: string, value: string): Build {
 // Opening an unmounted alternative from the anatomy tree gives a temporary
 // comparison. Returning to the overview always restores the rider's build.
 export function assembly(part?: string) {
-  let brake: string = build.brake
+  let brake = build.brake
   let cockpit = build.cockpit.type
   let shift = build.groupset.shift
   if (part) {
-    if (['caliper', 'hose', 'shifter-master'].includes(part) || part.startsWith('rotor'))
+    if (['caliper', 'hose', 'shifter-master'].includes(part) || (part.startsWith('rotor') && brake === 'rim'))
       brake = 'disc'
-    if (['rim-brake', 'brake-cable', 'shifter-cable'].includes(part)) brake = 'rim'
+    if (part === 'cable-caliper' || part === 'disc-cable') brake = 'cable-disc'
+    if (part === 'rim-brake' || part === 'brake-cable' || (part === 'shifter-cable' && brake === 'disc'))
+      brake = 'rim'
     if (part === 'integrated-cockpit') cockpit = 'integrated'
     if (part === 'stem' || part === 'handlebar') cockpit = 'split'
     if (part === 'shift-cable') shift = 'mechanical'
     if (part === 'di2-axs') shift = 'electronic'
   }
-  return { brake, shift, cockpit }
+  const mount = brake === 'rim' ? 'rim' : 'disc'
+  const actuation = brake === 'disc' ? 'hydraulic' : 'cable'
+  return { brake, mount, actuation, shift, cockpit }
 }

@@ -1,7 +1,10 @@
 import {
   assembly,
   blackIncHub,
+  brakes,
+  brakeLever,
   build,
+  canFitCableDisc,
   canFitRimBrake,
   beds,
   meters,
@@ -21,6 +24,7 @@ import { hubSystems, wheelHub } from '../state/hubs'
 import { state } from '../state/store'
 import { icon } from './icons'
 import { roadLineups } from './road'
+import { groupsetTiers } from './tiers'
 import { rotorChoice, rotorNote } from './rotor'
 import './configurator.css'
 
@@ -128,7 +132,7 @@ function groupControls() {
   const group = build.groupset
   const rimEnabled = canFitRimBrake(build)
   const discEnabled = build.frameset.brakes.includes('disc')
-  const limitation = group.rim ? '当前车架仅支持碟刹' : '此套件版本仅配碟刹'
+  const limitation = group.rim ? '当前车架仅支持碟刹' : '该版手柄仅支持液压制动'
   const byBrand = options.groupset.filter((g) => g.brand === group.brand && (discEnabled || g.rim))
   return `<div class="pair">
       ${choice('brand', '套件品牌', group.brand, [...new Set(options.groupset.map((g) => g.brand))])}
@@ -141,13 +145,20 @@ function groupControls() {
     </div>
     <div class="gear-note">${picture(group.id)}<span>${group.model}<small>2 × ${group.cogs.length} 速 · ${gears()}</small></span></div>
     <div class="config-line">变速<strong>${group.shift === 'electronic' ? '电子变速' : '机械变速'}</strong></div>
-    <div class="config-line">制动<div class="toggle" role="group" aria-label="制动方式">
-      <button data-build="brake" value="disc" aria-pressed="${build.brake === 'disc'}" ${discEnabled ? '' : 'disabled'}>液压碟刹</button>
-      <button data-build="brake" value="rim" aria-pressed="${build.brake === 'rim'}" ${rimEnabled ? '' : 'disabled'}>拉线圈刹</button>
+    <div class="config-line">制动<div class="toggle brake-choices" role="group" aria-label="制动方式">
+      <button data-build="brake" value="disc" aria-pressed="${build.brake === 'disc'}" ${discEnabled ? '' : 'disabled'}>${brakes.disc}</button>
+      <button data-build="brake" value="cable-disc" aria-pressed="${build.brake === 'cable-disc'}" ${canFitCableDisc(build) ? '' : 'disabled'}>${brakes['cable-disc']}</button>
+      <button data-build="brake" value="rim" aria-pressed="${build.brake === 'rim'}" ${rimEnabled ? '' : 'disabled'}>${brakes.rim}</button>
     </div></div>
-    <small>手柄 · ${group[build.brake]}${rimEnabled ? '' : ' · ' + limitation}${discEnabled ? '' : ' · 当前车架仅支持圈刹'}</small>
-    ${build.brake === 'disc' ? rotorSettings() : ''}
+    <small>手柄 · ${brakeLever()} · ${discEnabled ? limitation : '当前车架仅支持圈刹'}</small>
+    ${build.brake === 'cable-disc' ? '<small>教学搭配 · 公路拉线手柄 + TRP Spyre 双边机械卡钳</small>' : ''}
+    <div class="brake-compare">对照卡钳
+      <button data-id="caliper">油压 · 活塞</button>
+      <button data-id="cable-caliper">线拉 · 摇臂</button>
+    </div>
+    ${build.brake !== 'rim' ? rotorSettings() : ''}
     ${meterSettings()}
+    ${groupsetTiers()}
     ${roadLineups()}`
 }
 
@@ -269,6 +280,8 @@ export function configurable() {
 }
 
 export function selectedBuild() {
+  // The three valve samples are independent of the fitted wheelset.
+  if (state.detail?.id === 'tube-valve') return ''
   const part = state.selected
   const category = state.category?.id
   if (part?.id === 'power-pedal')
@@ -276,16 +289,15 @@ export function selectedBuild() {
   if (!part || !category || !(category in titles)) return ''
   const group = build.groupset
   const wheel = build.wheelset
-  const reference = assembly(part.id)
-  const comparison = state.brakePreview
+  const owner = state.detail?.id
+  const reference = assembly(owner && owner !== 'shifter' ? owner : part.id)
+  const comparison = state.brakePreview && reference.mount !== assembly().mount
     ? '结构对照 · 当前车架仅支持' + (build.brake === 'rim' ? '圈刹' : '碟刹')
     : '结构对照 · 当前未装配'
   const comparing =
     reference.brake !== build.brake ||
     reference.cockpit !== build.cockpit.type ||
-    reference.shift !== group.shift ||
-    (state.detail?.id === 'caliper' && build.brake === 'rim') ||
-    (state.detail?.id === 'rim-brake' && build.brake === 'disc')
+    reference.shift !== group.shift
   const note = {
     frameset: build.frameset.brand + ' ' + build.frameset.model,
     groupset: group.brand + ' ' + group.model,

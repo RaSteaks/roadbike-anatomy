@@ -652,6 +652,43 @@ main {
 }
 .label {
   pointer-events: auto;
+  flex-direction: column;
+  gap: 1px;
+  /* The leader below is 20px plus its dot; labels hang that far above their point. */
+  margin-top: -24px;
+}
+.label.below {
+  margin-top: 24px;
+}
+.label small,
+.hover small {
+  display: block;
+  max-width: 14em;
+  white-space: normal;
+  text-align: center;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.label b,
+.hover b {
+  font-weight: 600;
+}
+/* Crowded views show a part's purpose only while it is pointed at. */
+.label.terse small {
+  display: none;
+}
+.label.terse:is(:hover, :focus-visible) {
+  z-index: 9 !important;
+}
+.label.terse:is(:hover, :focus-visible) small {
+  display: block;
+}
+/* A phone has room for names only; tapping one opens its profile below. */
+@media (max-width: 600px) {
+  .label small {
+    display: none !important;
+  }
 }
 .label::before {
   content: '';
@@ -660,7 +697,7 @@ main {
   position: absolute;
   background: var(--part);
   top: 100%;
-  left: 50%;
+  left: calc(50% - var(--shift, 0px));
 }
 .label::after {
   content: '';
@@ -669,13 +706,17 @@ main {
   background: var(--part);
   position: absolute;
   top: calc(100% + 18px);
-  left: calc(50% - 3px);
+  left: calc(50% - 3px - var(--shift, 0px));
   border-radius: 50%;
 }
 .hover {
   position: absolute;
   pointer-events: none;
   border-radius: 5px;
+}
+.hover small {
+  text-align: left;
+  margin-top: 1px;
 }
 .pop {
   position: absolute;

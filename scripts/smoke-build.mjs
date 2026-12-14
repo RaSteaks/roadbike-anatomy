@@ -16,8 +16,17 @@ export async function checkBuild(browser, url, check, shot, errors, mobile = fal
     if (r.url().endsWith('.glb')) files.push(r.url().split('/').at(-1))
     if (r.status() >= 400) errors.push(r.status() + ' ' + r.url())
   })
-  const field = (key) => page.locator(`[data-build="${key}"]`)
-  const tab = (name) => page.locator(`.kit-nav [data-config="${name}"]`).click()
+  const field = (key) => page.locator(`${key === 'groupset' ? 'select' : ''}[data-build="${key}"]:not(.pane[hidden] *)`)
+  // Desktop groups start collapsed. Mobile uses the tabs above the sheet.
+  const tab = async (name) => {
+    if (mobile) return page.locator(`.kit-nav [data-config="${name}"]`).click()
+    const head = page.locator(`.kit-head[data-config="${name}"]`)
+    if (await head.getAttribute('aria-expanded') === 'false') await head.click()
+  }
+  const showControl = async (control) => {
+    const group = await control.evaluate((el) => el.closest('.kit')?.dataset.section)
+    if (group) await tab(group)
+  }
   const wait = async () => {
     await page.locator('#status').waitFor({ state: 'hidden', timeout: 10000 })
     await page.evaluate(
@@ -27,12 +36,14 @@ export async function checkBuild(browser, url, check, shot, errors, mobile = fal
     assert(await page.isHidden('#poster'))
   }
   const pick = async (key, value) => {
+    await showControl(field(key))
     await field(key).selectOption(value)
     await wait()
     assert.equal(await field(key).inputValue(), value)
   }
   const press = async (key, value) => {
     const button = page.locator(`[data-build="${key}"][value="${value}"]`)
+    await showControl(button)
     await button.click()
     await wait()
     assert.equal(await button.getAttribute('aria-pressed'), 'true')
@@ -57,11 +68,28 @@ export async function checkBuild(browser, url, check, shot, errors, mobile = fal
     await page.mouse.move(8, 8)
     return page.locator('#drawing canvas').screenshot()
   }
+  // Firefox can produce a single different highlight on a static high-poly
+  // frame. Require two identical renders independently on each side of the
+  // comparison. Redraw only, without resetting the camera or changing parts.
+  const settledImage = async () => {
+    let previous = await image()
+    for (let attempt = 0; attempt < 5; attempt++) {
+      await page.evaluate(async () => {
+        const store = await import('./src/state/store.ts')
+        store.notify('labels')
+      })
+      await wait()
+      const current = await image()
+      if (current.equals(previous)) return current
+      previous = current
+    }
+    throw new Error('The assembled view did not settle on two identical frames')
+  }
   try {
     await page.goto(url)
     await check(page, mobile ? 'mobile build' : 'desktop build')
     if (mobile) await page.click('#menu')
-    await page.click('#tree [data-library]')
+    await page.click('#directory [data-library]')
     const library = page.locator('#library')
     const publications = library.locator('.publication')
     const initialCount = await publications.count()
@@ -102,7 +130,7 @@ export async function checkBuild(browser, url, check, shot, errors, mobile = fal
       await page.click('#tree [data-id=frameset]')
       await page.click('#tree [data-id=frame]')
       await page.click('#tree [data-branch=frameset]')
-      await page.click('#tree [data-library]')
+      await page.click('#directory [data-library]')
       await page.keyboard.press('Escape')
       assert(await page.isHidden('#tree [data-id=frame]'))
       assert(await page.isVisible('#tree [data-id=frameset]:focus'))
@@ -113,7 +141,7 @@ export async function checkBuild(browser, url, check, shot, errors, mobile = fal
     if (mobile) await page.click('.quick-build button')
     await page.click('#reset')
     await wait()
-    const defaultBike = await image()
+    const defaultBike = await settledImage()
     await pick('frameset', 'ostro-vam')
     assert.equal(await field('wheelset').inputValue(), 'zipp')
     await field('pairing').click()
@@ -171,13 +199,14 @@ export async function checkBuild(browser, url, check, shot, errors, mobile = fal
     await wait()
     await page.click('#reset')
     await wait()
-    const unpaired = await image()
+    const unpaired = await settledImage()
     if (!unpaired.equals(defaultBike)) {
       await writeFile('qa/factor/before-pairing.png', defaultBike)
       await writeFile('qa/factor/after-pairing-reset.png', unpaired)
     }
     assert(unpaired.equals(defaultBike), 'reset restores wheel carriers and bars')
     if (!mobile) {
+      await tab('groupset')
       const rimBrake = page.locator('[data-build=brake][value=rim]')
       assert(await rimBrake.isDisabled())
       assert.match(await page.innerText('#config'), /ST-R9270 · 当前车架仅支持碟刹/)
@@ -187,8 +216,43 @@ export async function checkBuild(browser, url, check, shot, errors, mobile = fal
       assert(await rimBrake.isDisabled())
       await checkDocs('shifter-cable', 'RACBR10', 'ST-R8150-L', 'ST-R8150-R')
       await checkDocs('shifter', 'RADBR10', 'ST-R8171-L', 'ST-R8171-R')
+      await visit('rear-derailleur')
+      assert.match(await page.innerText('#panel'), /RD-R8150/)
+      await shot(page, 'anatomy/ultegra-r8150')
+      await page.click('.pane-tabs [data-tab=config]')
+      await press('brake', 'cable-disc')
+      assert.match(await page.innerText('#panel'), /ST-R8150[\s\S]*TRP Spyre/)
+      assert.equal(await field('rotor').count(), 1)
+      await page.reload()
+      await wait()
+      assert.equal(await page.getAttribute('[data-build=brake][value=cable-disc]', 'aria-pressed'), 'true')
+      await checkDocs('shifter', 'RACBR10', 'ST-R8150-L', 'ST-R8150-R')
+      await page.click('[data-enter=shifter]')
+      await wait()
+      assert(await page.locator('.label[data-id=shifter-cable]').count())
+      assert.equal(await page.locator('.label[data-id=shifter-master]').count(), 0)
+      await visit('cable-caliper')
+      assert.equal(await page.getAttribute('[data-mount]', 'aria-pressed'), 'true')
+      assert(await page.isVisible('.road-docs a[href$="/products/spyre"]'))
+      await shot(page, 'anatomy/cable-front')
+      await page.click('[data-wheel=rear]')
+      await wait()
+      await shot(page, 'anatomy/cable-rear')
+      await page.click('.pane-tabs [data-tab=config]')
+      await press('brake', 'disc')
+      assert.match(await page.innerText('#panel h1'), /液压碟刹/)
+      await press('brake', 'cable-disc')
+      assert.match(await page.innerText('#panel h1'), /线拉碟刹/)
+      await visit('disc-cable')
+      await page.click('.pane-tabs [data-tab=config]')
+      await press('brake', 'disc')
+      assert.match(await page.innerText('#panel h1'), /液压油管/)
+      await press('brake', 'cable-disc')
+      assert.match(await page.innerText('#panel h1'), /碟刹拉线/)
       await page.click('.brand')
       await pick('groupset', '105-di2')
+      assert.equal(await page.getAttribute('[data-build=brake][value=disc]', 'aria-pressed'), 'true')
+      assert(await page.locator('[data-build=brake][value=cable-disc]').isDisabled())
       assert(await rimBrake.isDisabled())
       assert.equal(await rimBrake.getAttribute('aria-pressed'), 'false')
       assert.match(await page.innerText('#config'), /ST-R7170/)
@@ -203,6 +267,7 @@ export async function checkBuild(browser, url, check, shot, errors, mobile = fal
       await checkDocs('front-derailleur', 'RAFD011', 'FD-R7150')
       await page.click('.brand')
       await pick('groupset', '105')
+      assert(await page.locator('[data-build=brake][value=cable-disc]').isDisabled())
       assert(await rimBrake.isDisabled())
       assert.match(await page.innerText('#config'), /机械变速/)
       assert.equal(
@@ -221,7 +286,7 @@ export async function checkBuild(browser, url, check, shot, errors, mobile = fal
       await visit('hose')
       await shot(page, 'anatomy/routing')
       await visit('seatpost')
-      assert.match(await page.innerText('#panel dl'), /一体式座管/)
+      assert.match(await page.innerText('#panel [data-pane=info] dl'), /一体式座管/)
       await shot(page, 'anatomy/isp')
       await visit('shoe')
       await shot(page, 'anatomy/shoe')
@@ -229,7 +294,7 @@ export async function checkBuild(browser, url, check, shot, errors, mobile = fal
       await page.keyboard.press('Enter')
       await wait()
       assert.equal(await page.textContent('h1'), '功率计')
-      assert.match(await page.innerText('#panel dl'), /P = τ × ω/)
+      assert.match(await page.innerText('#panel [data-pane=info] dl'), /P = τ × ω/)
       const crankSensor = await image()
       await shot(page, 'anatomy/crank')
       await pick('meter', 'spider')
@@ -237,7 +302,7 @@ export async function checkBuild(browser, url, check, shot, errors, mobile = fal
       assert.match(await page.innerText('#panel'), /SIGEYI AXO/)
       await shot(page, 'anatomy/spider')
       await pick('meter', 'pedal')
-      assert.match(await page.innerText('#panel dl'), /脚踏式/)
+      assert.match(await page.innerText('#panel [data-pane=info] dl'), /脚踏式/)
       assert(!(await image()).equals(crankSensor))
       await shot(page, 'anatomy/pedal')
       await visit('rim')
@@ -250,7 +315,7 @@ export async function checkBuild(browser, url, check, shot, errors, mobile = fal
       await pick('tire', 'clincher')
       await pick('tireWidth', '23')
       assert.equal(await field('width').inputValue(), '20')
-      assert.match(await page.innerText('#panel dl'), /23-622/)
+      assert.match(await page.innerText('#panel [data-pane=info] dl'), /23-622/)
       await shot(page, 'anatomy/clincher')
       await pick('bed', 'hookless')
       assert.equal(await field('tire').inputValue(), 'tubeless')
@@ -280,6 +345,7 @@ export async function checkBuild(browser, url, check, shot, errors, mobile = fal
       )
       await page.reload()
       await check(page, 'legacy incompatible settings')
+      await tab('groupset')
       assert.equal(await field('frameset').inputValue(), 'propel')
       assert.equal(await field('groupset').inputValue(), 'ultegra')
       assert.match(await page.innerText('#config'), /ST-R8171/)
@@ -299,7 +365,7 @@ export async function checkBuild(browser, url, check, shot, errors, mobile = fal
         ['zipp', '176d'],
       ]) {
         await pick('wheelset', wheel)
-        assert.equal(await page.getAttribute('.wheel-hub', 'data-system'), hub)
+        assert.equal(await page.getAttribute('.wheel-hub[data-system]', 'data-system'), hub)
       }
       await pick('hub', 'shimano')
       assert.equal(await field('wheelset').inputValue(), 'zipp')
@@ -308,7 +374,8 @@ export async function checkBuild(browser, url, check, shot, errors, mobile = fal
       await page.reload()
       await check(page, 'independent hub after reload')
       assert.equal(await field('hub').inputValue(), 'shimano')
-      await page.click('.wheel-hub')
+      await tab('wheelset')
+      await page.click('.wheel-hub[data-system]')
       await check(page, 'configured Shimano hub opens its own model')
       assert.equal(await page.inputValue('[data-hub-system]'), 'shimano')
       await page.selectOption('[data-hub-system]', 'zr1')
@@ -332,6 +399,7 @@ export async function checkBuild(browser, url, check, shot, errors, mobile = fal
       await page.click('#reset')
       await wait()
     }
+    await tab('frameset')
     assert.equal(await field('lettering').getAttribute('aria-pressed'), 'true')
     await field('lettering').click()
     await wait()
@@ -339,13 +407,13 @@ export async function checkBuild(browser, url, check, shot, errors, mobile = fal
     await field('lettering').click()
     await wait()
     assert(
-      (await image()).equals(defaultBike),
+      (await settledImage()).equals(defaultBike),
       'lettering can be restored without reloading geometry',
     )
     await pick('frameset', 'dogma')
     assert(files.includes('dogma.glb'))
     assert(!(await image()).equals(defaultBike))
-    if (mobile) await tab('groupset')
+    await tab('groupset')
     await page.click('#config .road-lineup summary')
     assert.match(
       await page.innerText('.road-lineup'),
@@ -421,6 +489,9 @@ export async function checkBuild(browser, url, check, shot, errors, mobile = fal
       await pick('groupset', 'rival')
       assert.equal(await field('groupset').inputValue(), 'rival')
       assert(await page.locator('[data-build=brake][value=rim]').isDisabled())
+      await press('brake', 'cable-disc')
+      assert.match(await page.innerText('#config'), /Rival 22 DoubleTap/)
+      await shot(page, 'anatomy/cable-mobile')
       await page.click('#handle')
       await check(page, 'mobile SRAM Rival 22 on disc frame')
       await shot(page, '390-config-collapsed')
@@ -487,7 +558,7 @@ export async function checkBuild(browser, url, check, shot, errors, mobile = fal
     assert.match(brands, /SRAM/)
     assert.match(brands, /Campagnolo/)
     assert.doesNotMatch(brands, /105|Dura-Ace|顶级|性价比|Force/)
-    assert((await page.innerText('#panel dl')).includes('N3W'))
+    assert((await page.innerText('#panel [data-pane=info] dl')).includes('N3W'))
     await page.click('[data-enter=cassette]')
     await wait()
     assert(files.includes('chorus-cassette.glb'))
@@ -495,15 +566,15 @@ export async function checkBuild(browser, url, check, shot, errors, mobile = fal
     await shot(page, 'chorus-cassette')
     await page.getByRole('button', { name: '11T', exact: true }).click()
     await wait()
-    assert.match(await page.innerText('#panel dl'), /4.36/)
+    assert.match(await page.innerText('#panel [data-pane=info] dl'), /4.36/)
     await shot(page, 'chorus-11t')
     await page.click('[data-cog="0"]')
     await wait()
-    assert.match(await page.innerText('#panel dl'), /29T/)
+    assert.match(await page.innerText('#panel [data-pane=info] dl'), /29T/)
     await visit('tire')
     assert.doesNotMatch(await page.innerText('#panel'), /顶级|国产与高性价比/)
     await visit('rim')
-    await page.click('[data-enter=rim]')
+    await page.click('#panel .primary[data-enter=rim]')
     await wait()
     const rear = await image()
     await page.click('[data-wheel=front]')
@@ -537,6 +608,7 @@ export async function checkBuild(browser, url, check, shot, errors, mobile = fal
     await page.click('.brand')
     await wait()
     await page.route('**/options/tcr.glb', (route) => route.abort(), { times: 1 })
+    await tab('frameset')
     await field('frameset').selectOption('tcr')
     await page.waitForFunction(
       () => document.querySelector('[data-build=frameset]').value === 'sl8',
@@ -563,7 +635,7 @@ export async function checkBuild(browser, url, check, shot, errors, mobile = fal
     // several close-ups and a smaller wheel size before comparing pixels.
     await page.click('#reset')
     await wait()
-    const restored = await image()
+    const restored = await settledImage()
     if (!restored.equals(defaultBike)) {
       await writeFile('qa/factor/before-reset.png', defaultBike)
       await writeFile('qa/factor/after-reset.png', restored)
@@ -616,6 +688,18 @@ async function checkWheelFit(page) {
     bike.highlight()
     if (bike.bounds('caliper').isEmpty() || !bike.bounds('rim-brake').isEmpty())
       throw new Error('comparison did not restore disc brakes')
+    saveBuild(choose('brake', 'cable-disc'))
+    bike.highlight()
+    for (const id of ['cable-caliper', 'disc-cable', 'rotor', 'di2-axs'])
+      if (bike.bounds(id).isEmpty()) throw new Error('missing cable disc part ' + id)
+    for (const id of ['caliper', 'hose', 'rim-brake', 'brake-cable', 'shift-cable'])
+      if (!bike.bounds(id).isEmpty()) throw new Error('unexpected cable disc part ' + id)
+    state.selected = catalog.get('rotor')
+    bike.highlight()
+    if (bike.bounds('cable-caliper').isEmpty()) throw new Error('rotor changed brake actuation')
+    state.selected = undefined
+    saveBuild(defaults)
+    bike.highlight()
 
     // Resizing before the viewer finishes indexing would only exercise the
     // ordinary raycaster. Build the trees on the original 700C tires first.

@@ -1,10 +1,10 @@
 from math import cos, sin, pi, tau
 from config import BUILDS
-from lib.geom import X, Y, Z, Vector, curve, thread
+from lib.geom import X, Y, Z, Shape, Vector, curve, thread
 from lib.hierarchy import empty, part
 
 
-def hood(g, p, option, side):
+def hood(g, p, option, side, cable=False):
     brand = option['brand']
     # Long, dipped palm rest with a rubber skirt continuing down the
     # sides. Keep the clamp and piston inside, accessible from below.
@@ -16,6 +16,12 @@ def hood(g, p, option, side):
         'red': (26, 43, 16.5), 'force': (24, 46, 17.5), 'rival': (20, 56, 19),
         'record': (17, 54, 18), 'chorus': (16, 55, 18.5),
     }[option['id']]
+    if cable:
+        # A cable seat fits under a lower, shorter nose. Keep the bar
+        # clamp and pivot fixed when swapping the two lever versions.
+        peak, height, width = {
+            'Shimano': (16,42,16), 'SRAM': (14,41,16.5), 'Campagnolo': (14,48,17),
+        }[brand]
     nose = [(-4,13,width,23),(7,19,width,24),(peak-4,height-23,width,21),
             (peak+3,height-18,width-.8,18),(peak+11,height-19,width-3,14),
             (peak+16,height-20,width-6,9),(peak+18,height-21,6,5)]
@@ -46,7 +52,11 @@ def hood(g, p, option, side):
     for sign in (-1,1):
         g.tube([p-X*13+Y*sign*12+Z*6,p+Y*sign*13,p+X*14+Y*sign*11+Z*12],
                [(3,7),(4,9),(3,6)],'carbon',16)
-    if option['shift'] == 'electronic':
+    if cable:
+        g.rod(p-X*8+Z*6,p-X*15+Z*9,3,'dark',16)
+    else:
+        g.rod(p-X*4+Z*4,p-X*13+Z*8,4,'alloy')
+    if option['shift'] == 'electronic' and not cable:
         q = p-X*43+Y*side*11+Z*10
         g.ring(q,Y,9,6,3,'ink',24)
         g.block(q+Y*side*1.5,(12,2,9),'dark',1)
@@ -69,7 +79,6 @@ def lever(g, p, option, side):
     g.rod(p-Y*17,p+Y*17,3.8,'dark',24)
     for s in (-1,1):
         g.ring(p+Y*s*16.6,Y,4.3,3.4,1.3,'ink',28)
-    g.rod(p-X*4+Z*4,p-X*13+Z*8,4,'alloy')
     g.bolt(p-X*10-Z*5,X,3.2,'steel',-1)
 
 
@@ -87,17 +96,23 @@ def controls(g, p, option, side):
         stop = p-X*41+Z*9
         g.rod(drum-X*9+Z*3,stop,1.25,'steel',10)
         g.ring(stop+X*1.5,X,2.6,1.3,4,'dark',18)
-    if brand == 'Campagnolo':
+    if option['id'] == 'chorus':
         q = p-X*34-Y*side*16+Z*5
         g.rod(q+Y*side*7,q-Y*side*5,3.5,'alloy')
         g.block(q-Y*side*5,(16,10,10),'ink',3)
-        if electronic:
-            g.block(q+X*14-Y*side*3,(9,8,9),'carbon',2)
-    elif brand == 'SRAM' and electronic:
+    elif option['id'] == 'red':
         q = p-X*28-Y*side*16+Z*16
         g.block(q,(12,5,8),'dark',2)
         g.block(q-Y*side*3,(8,2,5),'tread',.7)
     g.rod(pivot-Y*5,pivot+Y*5,3.7,'alloy')
+    if option['id']=='record':
+        # Wireless 12s has two independently shaped keys behind the blade.
+        for depth in (33,53):
+            q = p-X*(depth*.46)-Z*depth-Y*side*5
+            g.tube([pivot,q+X*7+Z*6,q],[(2.8,3.6),(3.5,4.3),(3,3)],'black',14,Y)
+            g.ring(q,Y,8,3.7,7,'carbon',28,.8)
+            g.tube([q-X*6+Z*4,q-X*8-Z*2,q-X*6-Z*6],(4,2.1),'tread',12,Y)
+        return
     pad = p-X*24-Y*side*5-Z*60
     g.tube([pivot,pivot-X*3-Z*19,pad],[(3.2,5),(4,6),(5,8)],'ink',16,Y)
     g.tube([pad+X*x-Z*d for x,d in [(11,-23),(3,-14),(-4,0),(-7,14),(-7,22)]],
@@ -144,11 +159,18 @@ def hydraulics(g, option):
         g.bolt(reservoir+X*side*12+Y*3+Z*6.5,Z,2.8,'steel')
 
 
+def grips(parent, option, positions):
+    for kind in ('hydraulic','cable'):
+        g = Shape(parent,'hood-'+kind)
+        for p,side in positions:
+            hood(g,p,option,side,kind=='cable')
+        g.finish()['actuation'] = kind
+
+
 def build(option=BUILDS['groupset'][0]):
     root = empty('Control')
     g = part(root,'shifter-hood',(0,0,76),-X*24)
-    hood(g,Vector(),option,-1)
-    g.finish()
+    grips(g.parent,option,[(Vector(),-1)])
     g = part(root,'shifter-lever',(57,-24,-29),-X*7-Z*49)
     lever(g,Vector(),option,-1)
     g.finish()
@@ -156,11 +178,11 @@ def build(option=BUILDS['groupset'][0]):
     controls(g,Vector(),option,-1)
     g.finish()
     g = part(root,'shifter-master',(-48,22,-14),-X*39)
-    g.parent['brake'] = 'disc'
+    g.parent['actuation'] = 'hydraulic'
     hydraulics(g,option)
     g.finish()
     g = part(root,'shifter-cable',(-48,22,-14),-X*39)
-    g.parent['brake'] = 'rim'
+    g.parent['actuation'] = 'cable'
     nipple = -X*12+Z*7
     stop = -X*56+Z*14
     g.rod(nipple-Y*5,nipple+Y*5,4.2,'steel',20)

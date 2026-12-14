@@ -1,10 +1,9 @@
 import { createHash } from 'node:crypto'
-import { open, readdir } from 'node:fs/promises'
+import { open, readdir, readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { extname, join, relative, sep } from 'node:path'
 import { pipeline } from 'node:stream/promises'
 import { fileURLToPath } from 'node:url'
-import { build } from 'vite'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const types = {
@@ -16,11 +15,11 @@ const types = {
   '.webp': 'image/webp',
 }
 
-export async function createSite() {
-  // Compile once, before listening. No dev server, HMR or dist directory is involved.
+// Only npm start compiles in-process. Managed updates build in a separate process.
+async function compileSite() {
+  const { build } = await import('vite')
   const result = await build({
     root,
-    // The systemd service has a read-only checkout. Avoid bundling the config to disk.
     configLoader: 'runner',
     mode: 'production',
     build: { write: false, copyPublicDir: false, reportCompressedSize: false },
@@ -36,31 +35,49 @@ export async function createSite() {
       })
     }
   }
+  return loadRelease(join(root, 'public'), files)
+}
 
-  // Only names from the two public asset trees can reach the filesystem.
-  // The large GLBs stay on disk and are streamed on demand.
-  const publicDir = join(root, 'public')
-  for (const [folder, extensions] of [
-    ['models', ['.glb']],
-    ['previews', ['.png', '.webp']],
-  ]) {
-    const entries = await readdir(join(publicDir, folder), { recursive: true, withFileTypes: true })
-    for (const entry of entries) {
-      if (!entry.isFile() || !extensions.includes(extname(entry.name))) continue
-      const path = join(entry.parentPath, entry.name)
-      const url = '/' + relative(publicDir, path).split(sep).join('/')
-      if (!url.includes('/.')) files.set(url, { path })
-    }
+// Enumerate regular files only. Never follow a release symlink into the host filesystem.
+export async function loadRelease(directory, bundle) {
+  const files = bundle ?? new Map()
+  const entries = await readdir(directory, { recursive: true, withFileTypes: true })
+  for (const entry of entries) {
+    if (!entry.isFile()) continue
+    const path = join(entry.parentPath, entry.name)
+    const url = '/' + relative(directory, path).split(sep).join('/')
+    if (url.includes('/.')) continue
+    const media = /^\/models\/.+\.glb$|^\/previews\/.+\.(png|webp)$/.test(url)
+    const compiled = url === '/index.html' || /^\/assets\/[^/]+\.(css|js)$/.test(url)
+    if (media || (!bundle && compiled)) files.set(url, { path })
   }
   for (const url of ['/index.html', '/models/bike.glb', '/previews/bike.webp']) {
     if (!files.has(url)) throw new Error('Missing site asset: ' + url)
   }
+  if (bundle) return files
 
+  const html = await readFile(files.get('/index.html').path, 'utf8')
+  const assets = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((match) => match[1])
+  if (!assets.some((url) => url.endsWith('.js')) || !assets.some((url) => url.endsWith('.css'))) {
+    throw new Error('Expected a root-relative production build')
+  }
+  for (const url of assets) {
+    if (!files.has(url)) throw new Error('Missing compiled asset: ' + url)
+  }
+  return files
+}
+
+export async function createSite(manager) {
+  const site = manager ?? { files: await compileSite() }
   return createServer((request, response) => {
     const path = request.url.split('?', 1)[0]
-    const url = path === '/' ? '/index.html' : path
-    const file = files.get(url)
     response.setHeader('X-Content-Type-Options', 'nosniff')
+    if (manager && (path === '/manager' || path.startsWith('/manager/'))) {
+      manager.handle(request, response, path)
+      return
+    }
+    const url = path === '/' ? '/index.html' : path
+    const file = site.files.get(url) ?? site.previousAssets?.get(url)
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       response.writeHead(405, { Allow: 'GET, HEAD' }).end()
       return
@@ -84,7 +101,7 @@ async function sendFile(request, response, url, file) {
   try {
     const stat = await handle?.stat()
     const etag = file.etag ?? `W/"${stat.size}-${stat.mtimeMs}"`
-    // Only Vite's hashed assets are safe to cache across manual updates.
+    // Only Vite's hashed assets are safe to cache across updates.
     response.setHeader(
       'Cache-Control',
       url.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache',
@@ -106,12 +123,12 @@ async function sendFile(request, response, url, file) {
   }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+export async function listen(manager) {
   const host = process.env.HOST || '127.0.0.1'
   const port = Number(process.env.PORT ?? 9999)
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('PORT must be 1–65535')
 
-  const server = await createSite()
+  const server = await createSite(manager)
   server.listen(port, host, () => {
     console.log(`公路车解剖图鉴已启动 http://${host}:${port}/`)
   })
@@ -121,3 +138,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   process.once('SIGTERM', stop)
   process.once('SIGINT', stop)
 }
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) await listen()

@@ -9,7 +9,7 @@ export async function checkRimFrames(browser, url, check, shot, errors) {
     reducedMotion: 'reduce',
   })
   page.on('pageerror', (error) => errors.push(String(error)))
-  const field = (name) => page.locator(`#config [data-build="${name}"]`)
+  const field = (name) => page.locator(`#config ${name === 'groupset' ? 'select' : ''}[data-build="${name}"]`)
   const expand = async (group) => {
     const head = page.locator(`.kit-head[data-config="${group}"]`)
     if (await head.getAttribute('aria-expanded') === 'false') await head.click()
@@ -51,6 +51,7 @@ export async function checkRimFrames(browser, url, check, shot, errors) {
       assert.equal(await field('tireWidth').inputValue(), '30')
       assert((await page.innerText('#config')).includes(lever))
       assert(await field('brake').filter({ hasText: '液压碟刹' }).isDisabled())
+      assert(await field('brake').filter({ hasText: '线拉碟刹' }).isDisabled())
       assert.equal(await field('brake').filter({ hasText: '拉线圈刹' }).getAttribute('aria-pressed'), 'true')
       assert.equal(await field('rotor').count(), 0)
       await shot(page, id)

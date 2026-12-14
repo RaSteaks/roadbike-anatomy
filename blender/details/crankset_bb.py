@@ -1,7 +1,7 @@
 from config import ARM, BUILDS
 from lib.geom import Y, O, thread, radial, tau
 from lib.hierarchy import empty, part
-from parts.crankset import finish_crank, crank, chainring, spider, spindle_radius
+from parts.crankset import arm_mark, finish_crank, crank, chainring, spider, spindle_radius
 from parts.groupset import RING_OFFSETS
 
 
@@ -12,7 +12,7 @@ def build(option=BUILDS['groupset'][0]):
     g = part(root,'crank-arms',(0,-175,10))
     for side in (-1,1):
         crank(g,Y*side*53,side,-ARM*side,option)
-    finish_crank(g)
+    arm_mark(finish_crank(g),-Y*53,option)
 
     g = part(root,'crank-spider',(0,-87,0),-Y*48)
     spider(g,-Y*46,option)

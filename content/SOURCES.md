@@ -103,7 +103,11 @@
 
 ## 内胎、气嘴与补胎液及关联部件
 
-`tube-valve`
+`tube-valve` · `inner-tube-valve` · `tubeless-valve` · `tubular-valve`
+
+- [Schwalbe · 内胎法嘴、可拆气门芯与延长杆](https://www.schwalbe.com/en/aerothan-tube)
+- [Muc-Off · 独立真空气嘴、橡胶座与锁环](https://eu.muc-off.com/collections/tubeless-kit-range/products/ultimate-tubeless-setup-kit-mtb)
+- [Vittoria · 传统管胎的缝合结构与轮胎类型](https://vittoria.com/pages/technical-faq-tire-types)
 
 - [The best TPU inner tubes 2026 Cyclist](https://www.cyclist.co.uk/buying-guides/the-best-tpu-inner-tubes)
 - [Tire sealants how they work and when to use them Schwalbe Tires FAQ](https://schwalbetires.crisp.help/en-us/article/tire-sealants-how-they-work-and-when-to-use-them-1c8ob5i/)

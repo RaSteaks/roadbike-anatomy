@@ -156,8 +156,13 @@ def outer_plate(g,p,option):
         outer = [(-60,-28,-24),(-53,-23,-17),(-32,-11,-4),(-16,-4,4),
                  (-6,-1,10),(-1,0,16),(13,1,16),(19,1,13),(27,3,12),
                  (31,7,12),(38,9,12),(43,11,14)]
-        windows = ((20,29,.23,.63),)
-        mat = 'fd-polish' if mechanical else 'fd-enamel'
+        # The 105 pair shares a bright stamped outer plate. Its taller
+        # actuator on the Di2 version is separate from this chain guide.
+        if option['id'] in ('105','105-di2'):
+            mat = 'fd-polish'
+        else:
+            windows = ((20,29,.23,.63),)
+            mat = 'fd-enamel'
     plate(g,p,outer,-1,mat,windows)
     if brand=='SRAM' and not mechanical:
         # Faceted ridge and contrasting crest of the AXS cage.
@@ -165,6 +170,9 @@ def outer_plate(g,p,option):
         plate(g,p-Y*.85,[(-18,4,5),(-11,5,10),(2,12,16),(8,14,16)],-1,'fd-satin',(),.28)
     elif brand=='Campagnolo':
         plate(g,p-Y*.58,[(-12,0,1),(-3,1,6),(11,2,9),(20,5,7)],-1,'fd-forged',(),.3)
+    elif brand=='Shimano' and mat=='fd-polish':
+        plate(g,p-Y*.65,[(-48,-18,-17),(-31,-9,-6),(-9,0,5),(8,5,9),(29,8,10)],
+              -1,'fd-satin',(),.28)
     # Rolled-over nose meets the inside plate above the chain.
     nose = p+Vector((41,0,12))
     cast(g,[nose-Y*8,nose-Y*5+Z*1.6,nose+Y*5+Z*1.6,nose+Y*8],
@@ -298,11 +306,12 @@ def linkage(g, a, b, brand, mechanical, inner=False):
 def di2_case(g,p,base,option):
     q = base+Z*8
     variant = option['id']
-    size = {'dura-ace': (16.3,10.2,18),'ultegra': (17,11.2,20),'105-di2': (18,11.7,21)}[variant]
+    size = {'dura-ace': (16.3,10.2,18),'ultegra': (17,11.2,20),'105-di2': (16,11.7,27)}[variant]
     a,b,h = size
+    slope = 4 if variant=='ultegra' else 1
     case(g,q,[(-1,0,-6,a*.85,b*.72),(0,0,-2,a,b),(-1,-.5,h*.38,a*.99,b*.96),
-              (-1,1,h*.88,a*.91,b*.83),(-1,2,h*.96,a*.81,b*.74),
-              (0,2,h,a*.71,b*.65)],'fd-shell' if variant=='dura-ace' else 'fd-forged')
+              (-slope,1,h*.88,a*.91,b*.83),(-slope,2,h*.96,a*.81,b*.74),
+              (1-slope,2,h,a*.71,b*.65)],'fd-forged' if variant=='ultegra' else 'fd-shell')
     case(g,q,[(-1,0,-6.5,a*.84,b*.74),(0,0,-3,a*1.01,b*1.01),(0,0,-1.8,a,b)],'fd-enamel')
     # Sloped shoulder with a raised seam and a return lip on the cover.
     cast(g,[q+Vector((a*.58,-b,-2)),q+Vector((a*.48,-b*.85,h*.59)),
@@ -352,8 +361,12 @@ def wireless_case(g,p,base,option):
     sram = option['brand']=='SRAM'
     q = base+Z*(16 if sram else 17)
     if sram:
-        case(g,q,[(0,-1,-16,13,8),(2,-1,-12,18,11),(0,-1,-4,20,13),
-                  (-2,0,17,17,12),(-3,1,21,16,11),(-4,1,22,14,10)],'fd-shell')
+        # Force D2 has a squarer crown. RED's leading edge tapers back
+        # to the same removable AXS battery rails.
+        crown = [(-2,0,17,17,12),(-3,1,21,16,11),(-4,1,22,14,10)]
+        if option['id']=='force':
+            crown = [(0,0,16,19,12),(-1,1,20,18,11),(-2,1,21,15,10)]
+        case(g,q,[(0,-1,-16,13,8),(2,-1,-12,18,11),(0,-1,-4,20,13),*crown],'fd-shell')
         cast(g,[q+Vector((-8,-10,20)),q+Vector((-11,-13,4)),q+Vector((-6,-12,-5))],
              [(8,2),(10,2),(7,1.3)],'fd-enamel' if option['id']=='red' else 'fd-forged',X)
         button = q+Vector((15,-9,-1))

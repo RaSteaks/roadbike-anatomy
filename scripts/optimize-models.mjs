@@ -4,7 +4,7 @@ import { ALL_EXTENSIONS } from '@gltf-transform/extensions'
 import { dedup, meshopt, prune, simplifyPrimitive, weld } from '@gltf-transform/functions'
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer'
 import sharp from 'sharp'
-import { readModel } from './glb.mjs'
+import { readModel, triangleLimits } from './glb.mjs'
 
 // Keep the transparent full-size poster, but avoid competing with the GLB for bandwidth.
 await sharp('public/previews/bike.png')
@@ -26,24 +26,22 @@ for (const name of names) {
   if (before.json.extensionsUsed?.includes('EXT_meshopt_compression')) continue
   const path = 'public/models/' + name + '.glb'
   const doc = await io.read(path)
-  // Only the overview bundles both braking systems and every hub shell.
-  // Keep material seams locked and leave all L3 and replacement meshes intact.
-  if (name === 'bike') {
-    const surface = { simplifier: MeshoptSimplifier, error: 0.0002, lockBorder: true }
+  // Preserve the authored shapes whenever they fit. The GLB validator
+  // checks the final count independently, including protected lettering.
+  if (name === 'bike' && before.triangles > triangleLimits.bike) {
+    const surface = {
+      simplifier: MeshoptSimplifier,
+      ratio: triangleLimits.bike / before.triangles,
+      error: 0.0002,
+      lockBorder: true,
+    }
     await doc.transform(weld({ overwrite: false }))
-    // Printed lettering keeps its projected vertices. Collapsing them leaves
-    // long chords that cut into curved tubes and clip the edges of letters.
+    // Long chords across a projected glyph can disappear into the shell.
     const printed = /(^MESH_|-)name$|logo|^MESH_wing-|^MESH_rd-mark/
     for (const mesh of doc.getRoot().listMeshes()) {
       if (printed.test(mesh.getName())) continue
-      for (const primitive of mesh.listPrimitives())
-        simplifyPrimitive(primitive, { ...surface, ratio: 0.42 })
+      for (const primitive of mesh.listPrimitives()) simplifyPrimitive(primitive, surface)
     }
-    // The integral collar needs a fine voxel grid in Blender. Reduce only
-    // its continuous shell for the overview, keeping the bore boundaries locked.
-    const bar = doc.getRoot().listMeshes().find((mesh) => mesh.getName() === 'MESH_integrated_bar')
-    for (const primitive of bar.listPrimitives())
-      simplifyPrimitive(primitive, { ...surface, ratio: 0.38 })
   }
   // Default cleanup prunes the CAM_* empties used to frame selections.
   await doc.transform(

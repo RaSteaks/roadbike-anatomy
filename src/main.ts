@@ -1,6 +1,6 @@
-import { build, choose, rotorOption, saveBuild } from './state/build'
+import { brakeLines, build, calipers, choose, rotorOption, saveBuild } from './state/build'
 import { gsap } from 'gsap'
-import { previewUrl } from './content/load'
+import { catalog, previewUrl } from './content/load'
 import { preloadBike } from './scene/download'
 import { chooseChain, chooseRotor, hubFreehubs, state, notify, reduced, select, subscribe } from './state/store'
 import { hubOwner, hubSystem } from './state/hubs'
@@ -12,6 +12,7 @@ import { icon } from './ui/icons'
 import { showLibrary } from './ui/library'
 import { activateHubClip, handleHubButton, setHubPhase, updateHubPanel } from './ui/hub'
 import { dragSheet, setSheet, sheetOpen } from './ui/sheet'
+import { guideMarkup, setupGuide } from './ui/guide'
 import './styles/site.css'
 import './styles/hub.css'
 
@@ -25,6 +26,7 @@ el('#app').innerHTML = `
   <button class="brand" data-id=""><b>${icon('chain', 25)}</b>公路车解剖图鉴</button>
   <nav id="path" aria-label="当前位置"></nav>
   <div class="search">${icon('search', 17)}<input id="search" aria-label="搜索零件" placeholder="搜索零件、系列或文档" autocomplete="off"><kbd>/</kbd><div id="results" hidden></div></div>
+  ${tool('help', '使用说明', 'help')}
   ${tool('theme', '切换深浅色', 'moon')}
 </header>
 <aside id="directory"><div class="heading">结构目录${tool('close', '关闭目录', 'close')}</div><nav id="tree" aria-label="结构目录"></nav>
@@ -50,7 +52,8 @@ el('#app').innerHTML = `
 </main>
 <aside id="info"><button id="handle" aria-label="展开或收起部件信息"></button>
 <div class="heading">${icon('cube', 17)} 部件档案</div><article id="panel"></article></aside>
-<section id="library" aria-labelledby="library-title" hidden></section>`
+<section id="library" aria-labelledby="library-title" hidden></section>
+${guideMarkup}`
 
 const slider = el<HTMLInputElement>('#slider')
 const demo = el('#demo')
@@ -65,6 +68,8 @@ const mechanism = el('#mechanism')
 const mobile = matchMedia('(max-width: 900px)')
 const dark = matchMedia('(prefers-color-scheme: dark)')
 let tween: gsap.core.Tween | undefined
+const guideDialog = el<HTMLDialogElement>('#guide')
+const guide = setupGuide(el('#help'), guideDialog, mobile)
 
 function theme(mode: string) {
   document.documentElement.dataset.theme = mode
@@ -189,6 +194,16 @@ function changeBuild(control: HTMLButtonElement | HTMLSelectElement) {
   if (next.groupset !== build.groupset || field === 'reset') {
     state.freehub = hubFreehubs.find((type) => type === next.groupset.driver) ?? 'HG'
   }
+  // Keep the selected wheel and the configuration tab when changing the
+  // brake in a close-up. Otherwise the previous part forces a comparison.
+  if (field === 'brake' || next.brake !== build.brake) {
+    if (state.brakeView) {
+      state.selected = catalog.get(calipers[next.brake])
+      state.mounted = true
+    }
+    if (state.selected && Object.values(brakeLines).includes(state.selected.id))
+      state.selected = catalog.get(brakeLines[next.brake])
+  }
   saveBuild(next)
   notify('build')
   const selector =
@@ -237,6 +252,8 @@ function returnToBike() {
 search.oninput = search.onfocus = updateSearch
 document.addEventListener('click', (event) => {
   const target = event.target as Element
+  // The guide's own buttons close it through its forms.
+  if (target.closest('#guide')) return
   if (!target.closest('.search')) list.hidden = true
   const button = target.closest('button')
   if (!button) return
@@ -351,7 +368,8 @@ document.addEventListener('click', (event) => {
     select(id, Boolean(data.enter), undefined, hubSystem(data.system))
     if (data.chart) {
       // Search opens the chart for reference without changing the assembled bike.
-      const chart = panel.querySelector<HTMLAnchorElement>(`[data-chart="${data.chart}"] a`)!
+      // The configuration tab also contains a copy for the selected brand.
+      const chart = panel.querySelector<HTMLAnchorElement>(`[data-pane="info"] [data-chart="${data.chart}"] a`)!
       chart.closest('details')!.open = true
       // Reveal the result without changing the saved panel preference.
       if (mobile.matches) setSheet(true)
@@ -423,6 +441,8 @@ mechanism.onchange = (event) => {
   mechanism.querySelector<HTMLSelectElement>('[data-hub-freehub]')?.focus()
 }
 document.addEventListener('keydown', (e) => {
+  // The open guide takes Escape itself and keeps every shortcut away from the page.
+  if (guideDialog.open) return
   if (e.key === 'Escape') {
     if (!library.hidden && !directory.classList.contains('visible') && list.hidden) {
       returnToBike()
@@ -574,6 +594,7 @@ const status = el('#status')
 const canvas = document.createElement('canvas')
 if (canvas.getContext('webgl2', { antialias: true, alpha: true })) {
   preloadBike()
+  guide.first()
   const { startViewer } = await import('./scene/viewer')
   startViewer(drawing, canvas, status)
 } else {

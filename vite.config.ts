@@ -14,5 +14,8 @@ for (const entry of readdirSync(models, { recursive: true, withFileTypes: true }
 }
 
 export default defineConfig({
+  // Only the app is an entry point. Reference pages under qa/ can include
+  // vendor-only imports that would force a reload during model download.
+  optimizeDeps: { entries: ['index.html'] },
   define: { __MODEL_BYTES__: JSON.stringify(modelBytes) },
 })

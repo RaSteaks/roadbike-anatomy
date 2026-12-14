@@ -12,7 +12,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test:server": "node --test scripts/check-server.mjs",
+    "test:server": "node --test scripts/check-server.mjs scripts/check-manager.mjs",
     "test": "npm run test:server && node scripts/smoke.mjs"
   },
   "dependencies": {

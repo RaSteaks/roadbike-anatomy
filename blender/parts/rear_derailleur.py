@@ -9,15 +9,15 @@ from parts.crankset import pitch_radius
 # Coordinates are measured from the rear axle. Tension-pulley positions are
 # tuned to whole pairs of 12.7 mm links on the selected mid-cassette sprocket.
 LAYOUT = {
-    'dura-ace': ((33,-67),(-43.29,-131),(-40,-73),(11,11)),
-    'ultegra': ((31,-66),(-21.40,-139),(-35,-80),(11,11)),
-    '105-di2': ((31,-67),(2.55,-151),(-34,-81),(11,11)),
-    '105': ((31,-67),(18.40,-153),(-33,-82),(11,11)),
-    'red': ((34,-64),(-13.23,-139),(-37,-75),(12,14)),
-    'force': ((32,-66),(-20.65,-145),(-36,-77),(12,14)),
-    'rival': ((31,-65),(-6.78,-141),(-28,-78),(11,11)),
-    'record': ((35,-65),(-15.33,-136),(-36,-77),(12,12)),
-    'chorus': ((31,-64),(-5.49,-139),(-33,-76),(12,12)),
+    'dura-ace': ((33,-67),(-43.29,-131),(-40,-73)),
+    'ultegra': ((31,-66),(-21.40,-139),(-35,-80)),
+    '105-di2': ((31,-67),(2.55,-151),(-34,-81)),
+    '105': ((31,-67),(18.40,-153),(-33,-82)),
+    'red': ((34,-64),(-13.23,-139),(-37,-75)),
+    'force': ((32,-66),(-13.08,-145),(-36,-77)),
+    'rival': ((31,-65),(-6.78,-141),(-28,-78)),
+    'record': ((35,-65),(-15.33,-136),(-36,-77)),
+    'chorus': ((31,-64),(-5.49,-139),(-33,-76)),
 }
 
 # Inclined pivot axes move the carrier both laterally and downwards on the
@@ -27,17 +27,20 @@ PIN_AXIS = Vector((.91,0,-.415)).normalized()
 FINISH.update({
     'rd-lacquer': ('222328',.56,.22),
     'rd-facet': ('42454b',.68,.26),
+    'rd-slate': ('434958',.72,.22),
+    'rd-chamfer': ('71778a',.75,.23),
+    'rd-graphite': ('37373b',.49,.27),
     'rd-plate': ('191b20',.30,.31),
 })
 
 
 def rear_layout(option, chainline):
-    (gx,gz),(tx,tz),(ux,uz),teeth = LAYOUT[option['id']]
+    (gx,gz),(tx,tz),(ux,uz) = LAYOUT[option['id']]
     upper = REAR+Vector((ux,-91,uz))
     guide = REAR+Vector((gx,-chainline,gz))
     tension = REAR+Vector((tx,-chainline,tz))
     lower = guide+Vector((-12,-21,-5))
-    return upper,lower,guide,tension,teeth
+    return upper,lower,guide,tension,option['pulleys']
 
 
 def link_offsets(option):
@@ -49,10 +52,8 @@ def link_offsets(option):
 
 
 def rear_connector(upper, option):
-    if option['id']=='dura-ace':
-        return upper+Vector((-36,-3,9))
     if option['shift'] == 'electronic' and option['brand'] == 'Shimano':
-        return upper+Vector((-32,-5,22))
+        return upper+Vector((-36,-3,9))
     return upper+{
         'Shimano': Vector((-22,0,26)),
         'SRAM': Vector((-24,1,11)),
@@ -109,7 +110,10 @@ def _bracket(g, axle, option):
     return joint
 
 
-def _r9250_base(g, axle, upper):
+def _di2_base(g, axle, upper, model):
+    # The two-bolt Shadow mount sits above the motor. The R8150 uses a
+    # blue-grey cast shell and dark hardware, the R7150 a broader black cap.
+    finish = 'rd-slate' if model=='ultegra' else 'rd-lacquer'
     # The hanger stays on the frame in L2. Only the bolt shank enters
     # its threaded eye. The short B-link sits on the outboard face.
     eye = axle+HANGER_EYE
@@ -124,7 +128,7 @@ def _r9250_base(g, axle, upper):
     for p in (mount,joint):
         g.ring(p,Y,10.2,4.8,8.2,'rd-lacquer',48,1)
         g.ring(p-Y*4.1,Y,7.8,4.8,1.4,'rd-facet',48,.4)
-        g.bolt(p-Y*4.1,Y,5.8,'alloy',-1)
+        g.bolt(p-Y*4.1,Y,5.8,'black' if model=='ultegra' else 'alloy',-1)
     # Low, forward-curving neck and the stepped Di2 drive housing.
     _plate(g,joint+Y*5,[(-12,5),(-6,9),(5,7),(11,-6),(16,-13),(10,-23),
                          (-10,-29),(-21,-22),(-15,-13)],14,'rd-lacquer',2)
@@ -132,13 +136,20 @@ def _r9250_base(g, axle, upper):
                  (-17,2,10),(-6,2,7),(3,3,3),(10,4,3)]],4)
     sizes = curve([(6,7,0),(11,11,0),(14,15,0),(15,17,0),
                    (14,18,0),(12,15,0),(7,12,0)],4)
-    g.tube(path,[(r.x,r.y) for r in sizes],'rd-lacquer',32,Y)
+    crown = 2.5 if model=='105-di2' else 0
+    g.tube(path,[(r.x,r.y+crown) for r in sizes],finish,32,Y)
     cover = upper-Y*12.6
-    _plate(g,cover,[(-34,12),(-29,21),(-19,24),(-8,22),(-5,12),(-10,5),
-                    (-24,4),(-31,6)],3.3,'rd-plate',1.1)
-    _plate(g,cover-Y*1.65,[(-30,15),(-26,19),(-10,19),(-10,14),
-                            (-15,12),(-26,12)],1.1,'rd-facet',.4)
-    g.block(cover-X*12+Z*9-Y*2,(4.5,1.5,1.8),'blue',.55)
+    if model!='dura-ace':
+        _plate(g,cover,[(-34,14),(-25,27),(-10,28),(-2,21),(0,11),
+                        (-7,1),(-23,-6),(-34,1)],6,finish,1.5)
+        _plate(g,cover-Y*3,[(-34,12),(-29,18),(-22,6),(-14,-2),(-25,-5),(-34,1)],
+               1.6,'rd-plate',.4)
+    else:
+        _plate(g,cover,[(-34,12),(-29,21),(-19,24),(-8,22),(-5,12),(-10,5),
+                        (-24,4),(-31,6)],3.3,'rd-plate',1.1)
+        _plate(g,cover-Y*1.65,[(-30,15),(-26,19),(-10,19),(-10,14),
+                                (-15,12),(-26,12)],1.1,'rd-facet',.4)
+        g.block(cover-X*12+Z*9-Y*2,(4.5,1.5,1.8),'blue',.55)
     g.ring(upper-X*36-Y*3+Z*9,X,4.6,1.7,6,'rubber',24)
     g.ring(upper-X*38.5-Y*3+Z*9,X,3.9,2.1,2.3,'rd-facet',32)
     # The paired stops face down and aft, below the charge cover.
@@ -153,8 +164,8 @@ def _r9250_base(g, axle, upper):
 
 
 def knuckle(g, axle, upper, option):
-    if option['id']=='dura-ace':
-        _r9250_base(g,axle,upper)
+    if option['brand']=='Shimano' and option['shift']=='electronic':
+        _di2_base(g,axle,upper,option['id'])
         return
     mount = _bracket(g,axle,option)
     brand = option['brand']
@@ -162,23 +173,14 @@ def knuckle(g, axle, upper, option):
     # The rounded pockets narrow towards the hanger. The rear face carries
     # the connector or cable stop, leaving the rocker pivots exposed.
     if brand == 'Shimano':
-        _plate(g,mount-Y*3,[(4,7),(10,0),(8,-12),(13,-21),(11,-32),(-4,-41),
-                           (-18,-37),(-18,-25),(-12,-15),(-10,-2),(-6,6)],17,'ink',2.6)
-        body = [(-29,13),(-24,23),(-13,29),(1,27),(9,17),(7,4),(1,-7),(-7,-11),
-                (-21,-9),(-30,-1)]
-        _plate(g,upper+Y*3,body,28,'ink',3)
-        _plate(g,upper-Y*10,[(-26,13),(-21,21),(-10,24),(-2,19),(1,11),(-5,1),
-                             (-13,-5),(-24,0)],4,'black' if electronic else 'dark',1)
-        _plate(g,upper-Y*12,[(-24,18),(-17,23),(-10,23),(-7,19),(-19,19),(-24,16)],
-               2,'alloy' if option['id']=='dura-ace' else 'carbon',.4)
-        if electronic:
-            p = rear_connector(upper,option)
-            g.block(p+X*5,(10,10,13),'black',2,X)
-            g.block(p+X*5-Y*5,(4.8,2,1.8),'blue',.5)
-        for i in (-1,1):
-            v = upper+Vector((-9,-13,6+i*3.4))
-            g.ring(v,Y,3,1.8,4,'ink',16)
-            g.bolt(v-Y*2,Y,2.25,'steel',-1)
+        # R7100 has a cable stop on the rear shoulder. Leave the space
+        # below the stop open instead of fitting the Di2 motor housing.
+        _plate(g,mount,[(4,8),(10,0),(6,-17),(12,-28),(4,-39),
+                        (-5,-44),(-13,-32),(-14,-17),(-10,-3),(-6,6)],16,'rd-lacquer',2)
+        g.tube([mount-Z*4,upper-X*9+Z*28,upper-X*22+Z*23],
+               [(7,7),(8,6),(5,5)],'rd-plate',18,Y)
+        _plate(g,upper,[(-14,8),(-10,19),(-5,26),(2,17),(7,6),(4,-8),(-7,-10)],
+               19,'rd-graphite',1.7)
     elif brand == 'SRAM':
         finish = {'red':'steel','force':'dark','rival':'alloy'}[option['id']]
         _plate(g,mount-Y*3,[(7,4),(9,-2),(5,-8),(-9,-11),(-20,-18),(-28,-37),
@@ -226,9 +228,16 @@ def knuckle(g, axle, upper, option):
         g.rod(pin-PIN_AXIS*8,pin+PIN_AXIS*5,4.65,'dark',20)
 
 
+def cable_axis(option):
+    # Use the same axis for the barrel and the last run of cable housing.
+    if option['id']=='105':
+        return (-X*.28+Z).normalized()
+    return (-X+Z*(.45 if option['brand']=='Campagnolo' else .11)).normalized()
+
+
 def _cable_stop(g, upper, option):
     p = rear_connector(upper,option)
-    angle = (-X+Z*(.25 if option['brand']=='Campagnolo' else .11)).normalized()
+    angle = cable_axis(option)
     support = p-angle*10-Z*3
     g.rod(support,p,5.2,'alloy',14)
     g.rod(p-angle*2,p+angle*7,4.55,'ink',10)
@@ -271,7 +280,8 @@ def rear_battery(g, upper, option):
 
 def link(g, a, b, option, side):
     brand = option['brand']
-    dura = option['id']=='dura-ace'
+    model = option['id']
+    dura = model=='dura-ace'
     # The top edge is raised over the pin line. A flatter lower rocker
     # makes the opening between the two moving parts visible from the side.
     finish = 'dark'
@@ -283,21 +293,39 @@ def link(g, a, b, option, side):
         stations = [(-.07,0,4),(-.01,1,8),(.08,3,10),(.22,5,11),
                     (.58,5.6,11),(.88,4.5,10),(.98,2,9),(1.04,0,5)]
         finish = 'rd-lacquer'
+    elif side > 0 and brand=='Shimano':
+        stations = [(-.08,0,2),(.04,0,4.7),(.34,2,3.6),(.73,1,3.9),(.99,0,5),(1.08,0,2)]
+        finish = 'rd-plate'
     elif side > 0:
         stations = [(-.08,0,3),(.01,0,6.4),(.24,1,5.9),(.74,-1,5.6),
                     (.97,0,6.5),(1.09,0,2.3)]
     elif brand == 'Shimano':
-        stations = [(-.1,0,3),(-.02,0,7),(.12,4,10),(.35,8,12),
-                    (.78,7,12),(1,3,9),(1.1,1,3)]
-        finish = 'black' if option['id']=='dura-ace' else 'dark'
+        # Broad arched outer rocker with a swept lower lip and recessed
+        # pivots. The 105 face is taller and steeper towards the upper pin.
+        stations = [(-.09,-2,3),(-.03,-1,7),(.08,1,9),(.21,3,11),
+                    (.50,4,11),(.78,3,10),(.96,1,9),(1.05,-2,4)]
+        finish = 'rd-slate'
+        if model!='ultegra':
+            stations = [(-.07,-2,4),(.02,1,8),(.10,3,10),(.28,6,12),
+                        (.53,7,12),(.81,5,11),(.98,2,10),(1.06,-1,5)]
+            finish = 'rd-graphite'
     elif option['id']=='rival':
         stations = [(-.1,2,4),(0,3,8),(.21,7,10),(.52,7,11),
                     (.8,6,12),(1,3,10),(1.1,0,5)]
         finish = 'black'
-    elif brand == 'SRAM':
-        stations = [(-.1,0,3),(0,0,6),(.18,4,6.5),(.45,6,7.2),
-                    (.69,6,7),(.89,2,6),(1,0,6.6),(1.09,0,2)]
-        finish = 'steel' if option['id']=='red' else 'carbon'
+    elif model=='red':
+        # The machined silver beam and the black upper rail leave a
+        # through-window. Both pieces rotate together around the link pins.
+        stations = [(-.1,0,3),(0,0,5),(.18,2,4),(.45,3,3.6),
+                    (.69,3,3.6),(.89,1,4),(1,0,5),(1.09,0,2)]
+        finish = 'steel'
+        g.tube([a.lerp(b,t)+Z*h+Y*2 for t,h in
+                ((.03,3),(.18,16),(.37,18),(.69,16),(.86,12),(.98,2))],
+               [(5,4),(5,3.4),(4,2.6),(4,3),(5,4),(6,5)],'rd-plate',14,Y)
+    elif model=='force':
+        stations = [(-.08,0,3),(0,2,7),(.17,6,9),(.41,7,10),
+                    (.70,7,11),(.9,4,12),(1,1,9),(1.07,0,4)]
+        finish = 'rd-graphite'
     else:
         stations = [(-.12,0,3),(-.04,2,6),(.13,7,12),(.34,8,12),
                     (.68,3,11),(.84,2,12),(1,-1,9),(1.1,0,3)]
@@ -306,23 +334,25 @@ def link(g, a, b, option, side):
                (1,-.46),(1,.74),(.72,1),(-.74,1),(-1,.6)]
     g.loft([[a.lerp(b,t)+Z*(z+edge*w)+Y*(face*6) for edge,face in section]
             for t,z,w in stations],finish)
-    if dura:
+    if brand=='Shimano':
         # The outward cheek has a rolled shoulder and no exposed row of
         # hex screws. Its two end caps follow the inclined linkage pins.
         if side < 0:
-            g.loft([[a.lerp(b,t)+Z*(z+w*h)+Y*y for h,y in
-                     ((.18,-5.85),(.35,-6.25),(.79,-6.18),(.92,-5.25))]
-                    for t,z,w in stations[1:-1]],'rd-facet')
+            lip = ((.18,-5.85),(.35,-6.25),(.79,-6.18),(.92,-5.25))
+            if not dura:
+                lip = ((-.94,-4.8),(-.87,-6.1),(-.72,-6.85),(-.44,-6.12),(-.32,-5.8))
+            g.loft([[a.lerp(b,t)+Z*(z+w*h)+Y*y for h,y in lip] for t,z,w in stations[1:-1]],
+                   'rd-chamfer' if model=='ultegra' else 'rd-facet')
         for q in (a,b):
             g.rod(q-PIN_AXIS*6,q+PIN_AXIS*6,4.25,'rd-plate',28)
             g.rod(q-PIN_AXIS*6.3,q+PIN_AXIS*6.3,3.05,'rd-facet',24)
         return
-    if side < 0:
+    if side < 0 and model!='red':
         # Stepped highlight on the outside cheek follows the rising ridge.
         surface = [a.lerp(b,t)+Z*z-Y*6 for t,z,_ in stations[2:-1]]
         g.loft([[p+Z*(h*edge+1.7)+Y*(face*.65) for edge,face in section]
                 for p,h in zip(surface,(.45,2.8,3,1.6,.45))],
-               'alloy' if brand=='Shimano' else 'dark')
+               'rd-chamfer' if model=='force' else 'rd-facet')
         if option['shift']=='mechanical' and brand!='Campagnolo':
             for height in (-3,5):
                 p = a.lerp(b,.72)-Y*6+Z*(height+5)
@@ -331,21 +361,29 @@ def link(g, a, b, option, side):
     for q in (a,b):
         g.rod(q-PIN_AXIS*7,q+PIN_AXIS*7,3.7,'alloy',20)
         g.ring(q-Y*5.6,Y,5.75,3.35,2.5,'ink',28,.7)
-        g.bolt(q-Y*7,Y,3.6,'alloy' if brand=='Shimano' else 'dark',-1)
+        g.bolt(q-Y*7,Y,3.6,'steel' if model=='rival' else 'black',-1)
 
 
 def link_mark(mesh, upper, lower, option):
-    if option['id']!='dura-ace':
+    # Lettering on RED sits on the fixed hanger, outside the moving beam.
+    model = option['id']
+    if model=='red':
         return
+    label, width, rise = {
+        'dura-ace': ('DURA-ACE',30,3.3), 'ultegra': ('ULTEGRA',30,2.8),
+        '105-di2': ('105',23,6), '105': ('105',22,6), 'rival': ('RIVAL',18,8),
+        'force': ('FORCE',22,5), 'record': ('SUPER RECORD',34,6), 'chorus': ('CHORUS',26,6),
+    }[model]
     from parts.lettering import project
     # Project onto the link's own mesh in L3 so the printed face follows
     # the rocker throughout the shift, including its exploded pose.
-    offset = link_offsets(option)[0]+Z*3.3
-    project(mesh,[upper+offset,lower+offset],'DURA-ACE','Arial Bold Italic',
-            30,3.2,.5,.24,'steel','rd-mark',drive_only=True)
+    offset = link_offsets(option)[0]+Z*rise
+    height = 5.4 if model in ('105','105-di2') else 3.2
+    project(mesh,[upper+offset,lower+offset],label,'Arial Bold Italic',
+            width,height,.45,.24,'steel','rd-mark',drive_only=True)
 
 
-def _r9250_carrier(g, guide, lower):
+def _shadow_carrier(g, guide, lower, model):
     # The plate pivot is offset from the upper pulley. The hollow spring
     # seat is outboard of the chain and travels with both link ends.
     pivot = guide-X*5-Z*3
@@ -355,6 +393,14 @@ def _r9250_carrier(g, guide, lower):
     g.ring(pivot-Y*8,Y,13.1,7.75,1.45,'rubber',56,.3)
     g.ring(pivot-Y*22,Y,15,5.5,2.8,'rd-plate',56,.65)
     g.bolt(pivot-Y*23,Y,5.9,'dark',-1)
+    if model!='dura-ace':
+        # A slim angled cheek leaves the top of the guide pulley visible.
+        finish = 'rd-slate' if model=='ultegra' else 'rd-graphite'
+        _plate(g,lower-Y*3,[(-9,15),(-2,19),(11,16),(23,10),(27,1),
+                             (23,-8),(12,-13),(2,-14),(-6,-9)],9,finish,1.9)
+        _plate(g,lower-Y*7,[(-6,4),(5,6),(20,3),(25,0),(20,-6),(6,-10),(-4,-7)],
+               3,'rd-plate',1)
+        return
     # The upper lip wraps over the spring seat towards the guide wheel.
     g.lathe(pivot,Y,[(-20,16),(-21,20),(-19,23.8),(-15,26),(-12,26),
                       (-9,23),(-8,19),(-9,16)],'rd-lacquer',54,pi*.86,-.31)
@@ -384,18 +430,28 @@ def cage(g, guide, tension, lower, option):
         opening = [(-32,0),(-24,6),(-14,10),(1,13),(5,10),(1,7),
                    (-4,-13),(-7,-16),(-13,-14),(-30,-5)]
     elif family == 'Shimano':
-        stem = [(0,-.13),(13,-.13),(23,.04),(25,.17),(22,.32),(11,.54),
-                (-4,.84),(4,1.03),(-9,1.04),(-18,.83),(-4,.53),
-                (6,.31),(7,.19),(-6,.03)]
-        heel = [(-40,8),(-29,15),(-6,19),(14,20),(12,9),(5,-23),
-                (-3,-26),(-11,-23),(-39,0)]
-        opening = [(-28,5),(-23,9),(-9,11),(4,13),(3,7),(-3,-14),
-                   (-7,-17),(-10,-15),(-28,1)]
+        # The two triangular windows are defined in cage coordinates.
+        # This keeps the return strand visible at all three cage inclinations.
+        stem = [(-5,-.13),(13,-.12),(21,.03),(21,.17),(14,.33),(4,.55),
+                (1,.79),(6,1.02),(-7,1.05),(-13,.82),(-10,.58),
+                (-3,.35),(1,.21),(-3,.12),(-12,.02)]
+        heel = [(-34,-11),(-28,-19),(-12,-22),(6,-15),(16,0),(17,19),
+                (9,22),(-10,17),(-30,10)]
+        opening = [(-25,-8),(-22,-12),(-12,-15),(0,-10),(9,0),(10,12),
+                   (6,14),(-8,11),(-23,6)]
+        if option['id']=='105':
+            # Mechanical R7100 has a cut-through upper stay as well.
+            stem = [(-6,-.1),(14,-.09),(22,.05),(22,.2),(16,.35),(5,.56),
+                    (0,.8),(6,1.03),(-6,1.06),(-11,.84),(-7,.57),
+                    (1,.34),(5,.19),(0,.11),(-9,.04)]
     elif family == 'SRAM':
         stem = [(0,-.16),(14,-.15),(23,.03),(23,.21),(15,.39),(8,.57),
                 (6,.83),(3,1.04),(-11,1),(-13,.8),(-7,.51),(4,.26),(3,.09),(-6,.04)]
         heel = [(-42,12),(-36,16),(-12,10),(11,9),(17,-4),(0,-31),(-20,-24),(-41,6)]
         opening = [(-31,5),(-29,7),(-12,4),(5,3),(8,-3),(-2,-22),(-16,-18),(-30,2)]
+        if option['id']=='force':
+            heel = [(-35,6),(-26,10),(-12,8),(8,10),(15,-2),(0,-24),(-14,-22),(-34,-1)]
+            opening = [(-25,2),(-21,5),(-11,3),(3,4),(7,-2),(-2,-16),(-12,-15),(-23,-3)]
         if option['id']=='rival':
             stem = [(0,-.1),(16,-.06),(11,.26),(16,.55),(11,.8),(7,1.04),
                     (-9,1.04),(-11,.89),(1,.57),(-3,.29),(-12,.11)]
@@ -413,7 +469,28 @@ def cage(g, guide, tension, lower, option):
             if option['id']=='dura-ace':
                 finish = 'rd-plate'
             outline = [forward*u+arm*t for u,t in stem]
-            _plate(g,p,[(v.x,v.z) for v in outline],2.85,finish,.55)
+            if option['id']=='105':
+                slot = [(8,.08),(12,.07),(16,.12),(16,.19),(13,.26),(10,.31),
+                        (7,.33),(6,.32),(6,.30),(7,.27),(8,.23),(9,.19),(9,.15),(8,.12),(7,.10)]
+                cut = [forward*u+arm*t for u,t in slot]
+                _window(g,p,[(v.x,v.z) for v in outline],[(v.x,v.z) for v in cut],2.85,finish)
+            elif family=='Campagnolo':
+                # The mechanical cage has a second tapered cutout, while
+                # the WRL cage has a wide carbon web under the battery.
+                low = .72 if option['id']=='chorus' else .59
+                slot = [(23,.17),(25,.16),(26,.23),(23,.38),(11,.55),(1,low),
+                        (-3,low+.04),(-5,low+.04),(-6,low+.02),(-4,low-.03),
+                        (5,.52),(16,.38),(22,.23)]
+                cut = [forward*u+arm*t for u,t in slot]
+                _window(g,p,[(v.x,v.z) for v in outline],[(v.x,v.z) for v in cut],2.85,finish)
+            else:
+                _plate(g,p,[(v.x,v.z) for v in outline],2.85,finish,.55)
+            if family=='Shimano' and option['id']!='dura-ace':
+                down = arm.normalized()
+                heel,opening = [[(v.x,v.z) for v in (forward*u+down*t for u,t in profile)]
+                                for profile in (heel,opening)]
+                g.tube([tension-Y*5.65-forward*30,tension-Y*5.65,tension-Y*5.65+forward*13+down*9],
+                       [(1.3,3),(1.45,6.4),(1.35,3.6)],finish,14,Y)
             _window(g,tension-Y*5.65,heel,opening,2.85,finish)
             if family=='SRAM' and option['shift']=='electronic':
                 rib = [p+forward*u+arm*t-Y*1.4 for u,t in
@@ -441,9 +518,9 @@ def cage(g, guide, tension, lower, option):
                 spacer = 'red'
             g.ring(q+Y*side*7.65,Y,r-2.2,4.2,.75,spacer,36,.25)
             g.bolt(q+Y*side*8,Y,4.15,'steel' if option['id']=='rival' else 'alloy',side)
-    # The R9250 outer plate sweeps away from the inner one at mid-span.
+    # The Shadow outer plate sweeps away from the inner one at mid-span.
     # Bridge their overlapping edges before the return strand crosses.
-    if option['id']=='dura-ace':
+    if family=='Shimano':
         q = guide.lerp(tension,.32)
         g.tube([q+forward*1.6-Y*5.7,q+forward*.45+Y*5.7],
                (3.2,1.55),'rd-plate',16,arm.normalized())
@@ -457,8 +534,8 @@ def cage(g, guide, tension, lower, option):
     # The moving knuckle belongs on the outboard side. The inner plate is
     # kept thin so that the guide clears the next sprocket during a shift.
     hub = guide-Y*15
-    if option['id']=='dura-ace':
-        _r9250_carrier(g,guide,lower)
+    if family=='Shimano':
+        _shadow_carrier(g,guide,lower,option['id'])
     elif family=='Campagnolo':
         _window(g,hub-X*10,[(-21,6),(-14,17),(3,16),(17,3),(15,-10),
                              (6,-15),(-8,-14),(-19,-5)],
@@ -472,7 +549,9 @@ def cage(g, guide, tension, lower, option):
         if family=='SRAM' and option['shift']=='electronic':
             g.ring(hub-Y*11,Y,15.5,11,2.3,'dark',44,1,span=pi*1.65,angle=.11)
             g.bolt(hub-Y*13,Y,4.2,'dark',-1)
-            g.block(hub+Vector((15,-11,6)),(3.7,2,1.6),'blue',.5)
+            g.block(hub+Vector((15,-11,6)),(3.7,2,1.6),'crank-green',.5)
+            g.tube([hub+Vector((x,-10,z)) for x,z in ((-7,18),(7,18),(18,11),(21,1),(20,-9))],
+                   (2.2,3.4),'rd-plate',16,Y)
     for offset in link_offsets(option):
         p = lower+offset
         g.rod(p-PIN_AXIS*5,p+PIN_AXIS*9,4.6,'dark',18)

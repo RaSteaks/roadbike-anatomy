@@ -20,15 +20,15 @@
     {"id":"sl5","brand":"Specialized","model":"S-Works Tarmac SL5 · 圈刹","note":"炭黑碳架 · 弧形上管、宽五通与内藏座杆楔块","brakes":["rim"],"axle":"qr","paint":"292d35","trim":"eceae5","letter":"ee3035"}
   ],
   "groupset": [
-    {"id":"dura-ace","brand":"Shimano","model":"DURA-ACE R9200 Di2","rings":[50,34],"cogs":[30,27,24,21,19,17,16,15,14,13,12,11],"driver":"HG","shift":"electronic","disc":"ST-R9270","rim":"ST-R9250"},
-    {"id":"ultegra","brand":"Shimano","model":"ULTEGRA R8100 Di2","rings":[52,36],"cogs":[34,30,27,24,21,19,17,15,14,13,12,11],"driver":"HG","shift":"electronic","disc":"ST-R8171","rim":"ST-R8150"},
-    {"id":"105-di2","brand":"Shimano","model":"105 R7100 Di2","rings":[50,34],"cogs":[34,30,27,24,21,19,17,15,14,13,12,11],"driver":"HG","shift":"electronic","disc":"ST-R7170"},
-    {"id":"105","brand":"Shimano","model":"105 R7100 机械","rings":[50,34],"cogs":[34,30,27,24,21,19,17,15,14,13,12,11],"driver":"HG","shift":"mechanical","disc":"ST-R7120"},
-    {"id":"red","brand":"SRAM","model":"RED AXS E1","rings":[48,35],"cogs":[33,28,24,21,19,17,15,14,13,12,11,10],"driver":"XDR","shift":"electronic","disc":"RED AXS E1 HRD"},
-    {"id":"force","brand":"SRAM","model":"Force AXS D2","rings":[46,33],"cogs":[33,28,24,21,19,17,15,14,13,12,11,10],"driver":"XDR","shift":"electronic","disc":"Force AXS D2 HRD"},
-    {"id":"rival","brand":"SRAM","model":"Rival 22","rings":[50,34],"cogs":[32,28,25,22,19,17,15,14,13,12,11],"driver":"HG","shift":"mechanical","disc":"Rival 22 HRD","rim":"Rival 22 DoubleTap"},
-    {"id":"record","brand":"Campagnolo","model":"Super Record Wireless 12s","rings":[45,29],"cogs":[29,26,23,20,18,16,15,14,13,12,11,10],"driver":"N3W","shift":"electronic","disc":"Ergopower WRL DB"},
-    {"id":"chorus","brand":"Campagnolo","model":"Chorus 12s","rings":[48,32],"cogs":[29,26,23,21,19,17,16,15,14,13,12,11],"driver":"N3W","shift":"mechanical","disc":"Chorus Ergopower DB","rim":"Chorus Ergopower"}
+    {"id":"dura-ace","brand":"Shimano","model":"DURA-ACE R9200 Di2","rings":[50,34],"cogs":[30,27,24,21,19,17,16,15,14,13,12,11],"rearDerailleur":"RD-R9250","pulleys":[11,11],"driver":"HG","shift":"electronic","disc":"ST-R9270","rim":"ST-R9250"},
+    {"id":"ultegra","brand":"Shimano","model":"ULTEGRA R8100 Di2","rings":[52,36],"cogs":[34,30,27,24,21,19,17,15,14,13,12,11],"rearDerailleur":"RD-R8150","pulleys":[11,11],"driver":"HG","shift":"electronic","disc":"ST-R8171","rim":"ST-R8150"},
+    {"id":"105-di2","brand":"Shimano","model":"105 R7100 Di2","rings":[50,34],"cogs":[34,30,27,24,21,19,17,15,14,13,12,11],"rearDerailleur":"RD-R7150","pulleys":[11,11],"driver":"HG","shift":"electronic","disc":"ST-R7170"},
+    {"id":"105","brand":"Shimano","model":"105 R7100 机械","rings":[50,34],"cogs":[34,30,27,24,21,19,17,15,14,13,12,11],"rearDerailleur":"RD-R7100","pulleys":[11,11],"driver":"HG","shift":"mechanical","disc":"ST-R7120"},
+    {"id":"red","brand":"SRAM","model":"RED AXS E1","rings":[48,35],"cogs":[33,28,24,21,19,17,15,14,13,12,11,10],"rearDerailleur":"RED AXS E1","pulleys":[12,14],"driver":"XDR","shift":"electronic","disc":"RED AXS E1 HRD"},
+    {"id":"force","brand":"SRAM","model":"Force AXS D2","rings":[46,33],"cogs":[33,28,24,21,19,17,15,14,13,12,11,10],"rearDerailleur":"Force AXS D2","pulleys":[12,12],"driver":"XDR","shift":"electronic","disc":"Force AXS D2 HRD"},
+    {"id":"rival","brand":"SRAM","model":"Rival 22","rings":[50,34],"cogs":[32,28,25,22,19,17,15,14,13,12,11],"rearDerailleur":"Rival 22 WiFLi","pulleys":[11,11],"driver":"HG","shift":"mechanical","disc":"Rival 22 HRD","rim":"Rival 22 DoubleTap"},
+    {"id":"record","brand":"Campagnolo","model":"Super Record Wireless 12s","rings":[45,29],"cogs":[29,26,23,20,18,16,15,14,13,12,11,10],"rearDerailleur":"Super Record Wireless 12s","pulleys":[12,12],"driver":"N3W","shift":"electronic","disc":"Ergopower WRL DB"},
+    {"id":"chorus","brand":"Campagnolo","model":"Chorus 12s","rings":[48,32],"cogs":[29,26,23,21,19,17,16,15,14,13,12,11],"rearDerailleur":"Chorus 12s","pulleys":[12,12],"driver":"N3W","shift":"mechanical","disc":"Chorus Ergopower DB","rim":"Chorus Ergopower"}
   ],
   "cockpit": [
     {"id":"integrated","type":"integrated","model":"一体把","note":"把立与弯把连成一体"},

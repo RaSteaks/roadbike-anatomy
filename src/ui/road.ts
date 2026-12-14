@@ -132,14 +132,14 @@ const shimanoModels: Record<
   },
 }
 
-function shimanoParts(rim: boolean): Parts {
+function shimanoParts(cableLever: boolean): Parts {
   const group = build.groupset
   const model = shimanoModels[group.id]
   const electronic = group.shift === 'electronic'
   const hydraulic = electronic ? guides.di2Disc : guides.mechanicalDisc
-  const lever = rim ? group.rim : group.disc
+  const lever = cableLever ? group.rim : group.disc
   return {
-    shifter: { spec: lever && shimanoSpec(lever), guide: rim ? guides.rim : hydraulic },
+    shifter: { spec: lever && shimanoSpec(lever), guide: cableLever ? guides.rim : hydraulic },
     'front-derailleur': { spec: shimanoSpec(model.front), guide: model.frontGuide },
     'rear-derailleur': {
       spec: shimanoSpec(model.rear),
@@ -184,7 +184,7 @@ const sramDrives: Record<string, { chain: string; cassette: string }> = {
   rival: { chain: 'cn-1130-a1', cassette: 'cs-pg-1130-a1' },
 }
 
-function sramParts(rim: boolean): Parts {
+function sramParts(cableLever: boolean): Parts {
   const id = build.groupset.id
   const red = id === 'red'
   const rival = id === 'rival'
@@ -195,7 +195,7 @@ function sramParts(rim: boolean): Parts {
     : service(red ? 'ed-red-e1' : 'ed-frc-d2', axs)
   const cable = service('sb-riv-b1', guides.rivalRim)
   return {
-    shifter: rim ? cable : disc,
+    shifter: cableLever ? cable : disc,
     'front-derailleur': rival
       ? service('fd-riv-b1', guides.rivalDerailleurs)
       : service(red ? 'fd-red-e-e1' : 'fd-frc-e-d2', axs),
@@ -217,7 +217,7 @@ function sramParts(rim: boolean): Parts {
   }
 }
 
-function campagnoloParts(rim: boolean): Parts {
+function campagnoloParts(cableLever: boolean): Parts {
   const wireless = build.groupset.id === 'record'
   const product = (page: string, guide?: Reference): Source => ({
     spec: link('https://www.campagnolo.com/us-en/' + page + '.html', '产品规格'),
@@ -228,7 +228,7 @@ function campagnoloParts(rim: boolean): Parts {
     ? product('super-record-wireless-ergopower-controls/CCLSUPERRECORDWRLDB12S', guides.wrlShifter)
     : product('chorus-ergopower-disc-brake-controls/CCLCHORUSDB12S', guides.chorusDisc)
   return {
-    shifter: rim ? cable : disc,
+    shifter: cableLever ? cable : disc,
     'front-derailleur': wireless
       ? product('super-record-wireless-front-derailleur/CFDSUPERRECORDWRLDB12S', guides.wrlFront)
       : product('chorus-front-derailleur/CFDCHORUS12S', guides.chorusFront),
@@ -269,15 +269,18 @@ function campagnoloParts(rim: boolean): Parts {
   }
 }
 
-const sources: Record<string, (rim: boolean) => Parts> = {
+const sources: Record<string, (cableLever: boolean) => Parts> = {
   Shimano: shimanoParts,
   SRAM: sramParts,
   Campagnolo: campagnoloParts,
 }
 
 export function roadDocuments(part: string, parent: string) {
+  if (parent === 'cable-caliper' || part === 'disc-cable')
+    return `<div class="road-docs"><strong>TRP 官方资料</strong>
+      ${link('https://trpcycling.com/products/spyre', 'Spyre 双边线拉碟刹 · Flat Mount')}</div>`
   const brand = build.groupset.brand
-  const documents = sources[brand](assembly(part).brake === 'rim')
+  const documents = sources[brand](assembly(part).actuation === 'cable')
   // The sprockets and rotor shown in the derailleur and caliper scenes
   // have their own specifications, independent of the parent assembly.
   const doc =

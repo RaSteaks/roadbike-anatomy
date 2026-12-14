@@ -99,7 +99,7 @@ export function rotorChoice() {
 
 export function rotorNote() {
   const rotor = installedRotor()
-  return `${rotor.label} · ${rotor.mount}${build.brake === 'disc' ? '' : ' · 圈刹时不安装'}`
+  return `${rotor.label} · ${rotor.mount}${build.brake === 'rim' ? ' · 圈刹时不安装' : ''}`
 }
 
 export function rotorResults(query: string) {

@@ -1,0 +1,122 @@
+.tiers > p {
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--text);
+}
+.tier-aspects {
+  margin: 12px 0 4px;
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.tier-aspects div {
+  display: grid;
+  grid-template-columns: 5.2em minmax(0, 1fr);
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  line-height: 1.6;
+}
+.tier-aspects dt {
+  max-width: none;
+  font-weight: 620;
+  color: var(--ink);
+}
+.tier-aspects dd {
+  text-align: left;
+  font-weight: 400;
+  color: var(--text);
+}
+.tier-ladder {
+  margin-top: 14px;
+  font-size: 13px;
+}
+.tier-ladder summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+  line-height: 1.6;
+}
+.tier-ladder ol {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+/* Each rung carries a bar whose length marks its place on the ladder. */
+.tier-ladder li {
+  position: relative;
+  padding: 10px 12px 10px 16px;
+  border-radius: 9px;
+  background: var(--stage);
+  overflow: hidden;
+}
+.tier-ladder li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 4px;
+  height: calc(var(--rank) * 100%);
+  background: var(--accent);
+  opacity: calc(0.35 + var(--rank) * 0.65);
+}
+.tier-name {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.tier-name b {
+  font-size: 14px;
+  font-weight: 680;
+  color: var(--ink);
+}
+.tier-gears {
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 560;
+  color: var(--accent);
+}
+.tier-ladder li p {
+  margin-top: 4px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--text);
+}
+.tier-fit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.tier-fit button {
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 12px;
+}
+.tier-fit button[aria-pressed='true'] {
+  border-color: transparent;
+  background: #195ccd;
+  color: white;
+}
+.tier-fit button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.tier-note {
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+@media (hover: hover) {
+  .tier-fit button[aria-pressed='true']:hover {
+    background: #0e48ae;
+    color: white;
+  }
+}

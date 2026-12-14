@@ -29,6 +29,7 @@ export async function checkMotion(groupsets) {
     'hub-onyx',
     'rear-derailleur',
     'caliper',
+    'cable-caliper',
     'rim-brake',
     'pedal-cleat',
   ]) {
@@ -153,6 +154,20 @@ export async function checkMotion(groupsets) {
   assert.deepEqual(left, brake.get('caliper-pistons-1.translation'))
   assert.deepEqual(right, brake.get('caliper-pistons1.translation'))
   assert(left.every((f, i) => Math.abs(f[2] + right[i][2]) < 1e-6))
+  const mechanical = clips.get('mech_cable_disc')
+  const yoke = mechanical.get('PART_cable-arm.rotation')
+  const pull = mechanical.get('DiscCablePull.scale')
+  const shoes = mechanical.get('cable-pads1.translation')
+  for (const side of [-1, 1]) {
+    sameMotion(yoke, mechanical.get('DiscRamp' + side + '.rotation'), 'yoke drives both ramps')
+    const pads = mechanical.get('cable-pads' + side + '.translation')
+    sameMotion(pads, mechanical.get('cable-cams' + side + '.translation'), 'pressure plate follows pad')
+    sameMotion(pads, brake.get('caliper-pads' + side + '.translation'), 'identical rotor clearance')
+  }
+  // At contact, the cable must have shortened and the arm turned. Check
+  // the exported samples across the entire hold, not just the endpoints.
+  assert(Math.abs(Math.max(...shoes.map((f) => f[2])) - 0.00092) < 1e-6)
+  assert(shoes.every((p, i) => p[2] < 0.0009 || (pull[i][1] < 0.8 && Math.abs(yoke[i][2]) > 0.1)))
   const rim = clips.get('mech_rim_brake')
   for (const side of ['Left', 'Right']) {
     const arm = rim.get('RimArm' + side + '.rotation')
@@ -203,7 +218,7 @@ export async function checkMotion(groupsets) {
     }
   }
   console.log(
-    '机构通过 · 5 款花鼓模型，DT 双簧与 EXP、Shimano 端齿、ENVE 四种齿数、Zipp 36/66 点、Onyx 超越，对置制动，圈刹双枢轴及拉索，' +
+    '机构通过 · 5 款花鼓模型，DT 双簧与 EXP、Shimano 端齿、ENVE 四种齿数、Zipp 36/66 点、Onyx 超越，液压与线拉碟刹，圈刹双枢轴及拉索，' +
       groupsets.length +
       ' 款后拨三挡对齐',
   )

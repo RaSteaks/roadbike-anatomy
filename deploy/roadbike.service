@@ -4,19 +4,27 @@ After=network.target
 
 [Service]
 Type=simple
-DynamicUser=yes
-WorkingDirectory=/opt/roadbike-anatomy
+User=roadbike
+WorkingDirectory=@ROOT@
+UMask=0077
 Environment=NODE_ENV=production
 Environment=HOST=127.0.0.1
 Environment=PORT=9999
-ExecStart=/usr/bin/env node scripts/server.mjs
+ExecStart=/usr/bin/env node --max-old-space-size=96 scripts/manager.mjs
+# Includes the short-lived Vite build, Git and the service's file cache.
+MemoryHigh=384M
+MemoryMax=512M
+CPUQuota=50%
+Nice=5
 Restart=on-failure
 RestartSec=5s
 TimeoutStopSec=30s
 NoNewPrivileges=yes
 PrivateTmp=yes
 ProtectSystem=strict
-ProtectHome=yes
+ProtectHome=read-only
+# install-service.sh resolves the checkout path. Only runtime data is writable.
+ReadWritePaths="@ROOT@/data"
 
 [Install]
 WantedBy=multi-user.target

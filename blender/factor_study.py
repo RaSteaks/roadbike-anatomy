@@ -98,7 +98,8 @@ def road_bike(frame):
     for module,key in [(groupset,'groupset'),(saddle,'saddle'),(pedals,'pedals')]:
         module.build(carrier[key])
     for obj in list(root.children_recursive)[::-1]:
-        if (obj.get('optional') or obj.get('brake')=='rim' or obj.get('shift')=='mechanical'
+        if (obj.get('optional') or obj.get('brake')=='rim' or obj.get('actuation')=='cable'
+                or obj.get('shift')=='mechanical'
                 or obj.get('meter') in ('spider','pedal') or obj.get('internal') or obj.get('nipple')):
             discard(obj)
     explode(root)

@@ -38,6 +38,18 @@ import type { Model } from './model-registry'
 import { sampleHub } from './hub'
 import { selectionOutline } from './outline'
 
+// A name with one sentence on what the part does, for labels and the hover tip.
+function describe(element: HTMLElement, name: string, summary = '') {
+  const title = document.createElement('b')
+  title.textContent = name
+  element.replaceChildren(title)
+  const purpose = summary.split('。')[0]
+  if (!purpose) return
+  const line = document.createElement('small')
+  line.textContent = purpose + '。'
+  element.append(line)
+}
+
 export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status: HTMLElement) {
   const scene = new Scene()
   const camera = new PerspectiveCamera(32, 1, 0.0001, 60)
@@ -131,20 +143,42 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
     if (model.outline.color) outline(model.outline.color, model.outline.width)
     labels.render(scene, camera)
     const rects = chipBox ? [positionChip()] : []
-    // Keep the nearest uncluttered title for parts that project onto each other.
-    for (const anchor of anchors) {
-      const el = anchor.element
-      const rect = el.getBoundingClientRect()
-      const clash = rects.some(
+    const area = labels.domElement.getBoundingClientRect()
+    const clashes = (rect: DOMRect) =>
+      rects.some(
         (r) =>
           rect.left < r.right + 5 &&
           rect.right > r.left - 5 &&
           rect.top < r.bottom + 4 &&
           rect.bottom > r.top - 4,
       )
+    // Keep the nearest uncluttered title for parts that project onto each other.
+    // A label in the way first gives up its purpose line, then hides.
+    for (const anchor of anchors) {
+      const el = anchor.element
+      if (el.classList.contains('squeezed')) el.classList.remove('squeezed', 'terse')
+      let rect = keepInside(el, area)
+      if (clashes(rect) && !el.classList.contains('terse')) {
+        el.classList.add('squeezed', 'terse')
+        rect = keepInside(el, area)
+      }
+      const clash = clashes(rect)
       el.style.visibility = clash ? 'hidden' : ''
       if (!clash) rects.push(rect)
     }
+  }
+  // Slide a label back within the drawing; its leader keeps pointing at the part.
+  function keepInside(el: HTMLElement, area: DOMRect) {
+    const rect = el.getBoundingClientRect()
+    const old = Number(el.dataset.shift ?? 0)
+    const left = rect.left - old
+    const right = rect.right - old
+    const shift = Math.round(Math.max(area.left + 6 - left, Math.min(0, area.right - 6 - right)))
+    if (shift === old) return rect
+    el.dataset.shift = String(shift)
+    el.style.translate = shift ? shift + 'px 0' : ''
+    el.style.setProperty('--shift', shift + 'px')
+    return el.getBoundingClientRect()
   }
   controls.addEventListener('change', invalidate)
   controls.addEventListener('start', () => flight?.kill())
@@ -203,11 +237,13 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
       'crankset-bb': [1, 0.3, 0.66],
       chain: [0.78, 0.75, 0.68],
       caliper: [1, 0.42, 0.53],
+      'cable-caliper': [0.78, 0.48, -1],
       cassette: [0.88, 0.24, 0.5],
       'rim-brake': [1, 0.34, 0.58],
       'front-derailleur': [0.52, 0.2, 1],
       'rear-derailleur': [0.73, 0.21, 1],
       'rim-section': [1, 0.41, 0.44],
+      valves: [0.22, 0.38, 1],
       'pedal-cleat': [0.45, 0.66, 1],
       // The outboard face, where the rivet heads and lockring sit.
       rotor: [0.42, 0.3, -1],
@@ -215,6 +251,7 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
     if (detail) direction.fromArray(views[detail.detail!] ?? [0.44, 0.34, 1])
     if (state.clip === 'mech_rim_brake') direction.set(1, 0.14, 0.19)
     if (state.clip === 'mech_brake') direction.set(1, 0.2, 0.22)
+    if (state.clip === 'mech_cable_disc') direction.set(1, 0.22, -0.32)
     if (id) {
       const mark = model.root.getObjectByName('CAM_' + id)
       if (mark) {
@@ -226,8 +263,8 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
           const end = model.root.getObjectByName('MESH_' + id + '-' + state.wheel)!
           bounds.setFromObject(end)
           if (state.brakeView) {
-            if (id === 'caliper' && state.wheel === 'front')
-              bounds.expandByObject(model.root.getObjectByName('MESH_caliper-front-adapter')!)
+            if (id !== 'rim-brake' && state.wheel === 'front')
+              bounds.expandByObject(model.root.getObjectByName('MESH_' + id + '-front-adapter')!)
             bounds.expandByScalar(0.018)
             if (id === 'rim-brake') direction.set(state.wheel === 'front' ? 1 : -1, 0.25, -0.6)
             else direction.set(state.wheel === 'front' ? -0.36 : 0.27, 0.32, -1)
@@ -239,7 +276,7 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
         if (
           selected?.level === 2 &&
           !detail &&
-          !['rim', 'hose', 'shift-cable', 'brake-cable', 'di2-axs'].includes(id) &&
+          !['rim', 'hose', 'shift-cable', 'brake-cable', 'disc-cable', 'di2-axs'].includes(id) &&
           !state.brakeView &&
           (size.x > 0.92 || size.z > 0.31)
         ) {
@@ -327,7 +364,13 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
 
   function annotate() {
     anchors.splice(0).forEach((label) => label.removeFromParent())
-    if (!model || state.amount < 0.14 || !state.labels || state.clip) return
+    if (!model || !state.labels || state.clip) return
+    // The assembled bike names its six systems, so newcomers can tell them
+    // apart before opening anything. A lifted part or closed detail stays bare.
+    const valves = state.detail?.id === 'tube-valve'
+    if (valves && state.selected !== state.detail) return
+    const assembled = state.amount < 0.14
+    if (assembled && (state.selected || state.detail)) return
     const items =
       state.detail?.children ??
       (state.category ? visibleChildren(state.category) : categories) ??
@@ -336,17 +379,23 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
       // The chip above the lifted part already names it.
       if (item === state.selected && explodable()) continue
       const pedalMeter = item.id === 'power-meter' && build.meter === 'pedal'
-      const box = model.bounds(item.id)
+      // Assembled, the pedals sit on the cranks; name the groupset at the derailleur.
+      const box = model.bounds(assembled && item.id === 'groupset' ? 'rear-derailleur' : item.id)
       if (pedalMeter) box.setFromObject(model.root.getObjectByName('MESH_meter-pedal-right')!)
       if (box.isEmpty()) continue
       const tag = document.createElement('button')
-      tag.textContent = partName(item)
+      describe(tag, partName(item), item.summary)
       tag.className = 'label'
+      // Crowded views keep each part's purpose until the label is pointed at.
+      if (items.length > 7) tag.classList.add('terse')
       tag.dataset.id = item.id
       tag.style.setProperty('--part', color(item.id))
       const anchor = new CSS2DObject(tag)
-      anchor.center.set(0.5, 1.79)
+      // The label sits on its leader line by a fixed gap (see .label), whatever its height.
+      anchor.center.set(0.5, 1)
       box.getCenter(anchor.position)
+      // Keep the threads and the sealing interfaces visible below the labels.
+      if (valves) anchor.position.y = box.max.y
       // The labels for paired bearings otherwise land in empty space inside the shell.
       if (item.id === 'shimano-balls') {
         model.root.getObjectByName('Retainer_13')!.getWorldPosition(anchor.position)
@@ -364,10 +413,10 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
       }
       if (item.id === 'wheelset') anchor.position.x = box.max.x - 0.017
       if (item.id === 'frameset') anchor.position.y = box.max.y - 0.16
-      if (item.id === 'groupset') anchor.position.y = box.min.y + 0.12
+      if (item.id === 'groupset' && !assembled) anchor.position.y = box.min.y + 0.12
       if (state.hubDetail && index % 2) {
         tag.classList.add('below')
-        anchor.center.set(0.5, -0.79)
+        anchor.center.set(0.5, 0)
       }
       anchors.push(anchor)
       scene.add(anchor)
@@ -857,9 +906,14 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
     hover = id
     tip.hidden = !id
     const part = catalog.get(id)
-    tip.textContent = part ? partName(part) : ''
-    if (cog !== undefined) tip.textContent = build.groupset.cogs[cog] + 'T 齿片'
-    else if (part && part === state.selected && explodable()) tip.textContent += ' · 再点拆开'
+    if (cog !== undefined) describe(tip, build.groupset.cogs[cog] + 'T 齿片')
+    else if (part)
+      describe(
+        tip,
+        partName(part) + (part === state.selected && explodable() ? ' · 再点拆开' : ''),
+        part.summary,
+      )
+    else tip.replaceChildren()
     canvas.style.cursor = id ? 'pointer' : 'grab'
     model?.highlight(id, cog)
     invalidate()
@@ -905,7 +959,7 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
     const hit = pick(e)
     highlight(hit.id, hit.cog)
     tip.style.left = Math.min(host.clientWidth - tip.offsetWidth - 6, e.offsetX + 14) + 'px'
-    tip.style.top = Math.max(0, e.offsetY - 35) + 'px'
+    tip.style.top = Math.max(0, e.offsetY - tip.offsetHeight - 10) + 'px'
   }
   canvas.onpointerleave = () => highlight('')
   document.getElementById('reset')!.onclick = () => frame()

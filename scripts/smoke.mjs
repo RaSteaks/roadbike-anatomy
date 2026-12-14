@@ -43,6 +43,14 @@ const browser = await firefox.launch({
   headless: true,
   firefoxUserPrefs: { 'webgl.force-enabled': true },
 })
+// Most checks start as returning visitors so the first-visit guide stays
+// closed; the storage-blocked profile below covers a first visit.
+const openPage = browser.newPage.bind(browser)
+browser.newPage = async (options) => {
+  const page = await openPage(options)
+  await page.addInitScript(() => localStorage.setItem('guide', '1'))
+  return page
+}
 const log = []
 const errors = []
 const measurements = {}
@@ -113,7 +121,7 @@ async function run(width, height, scheme) {
         await page.mouse.move(box.x + box.width * 0.783, box.y + box.height * y)
         if (await page.locator('.hover').isVisible()) break
       }
-      assert.equal(await page.locator('.hover').textContent(), '轮组')
+      assert.equal(await page.locator('.hover b').textContent(), '轮组')
       await page.mouse.down()
       await page.mouse.up()
       assert.equal(await page.textContent('h1'), '轮组')
@@ -127,7 +135,7 @@ async function run(width, height, scheme) {
       const tip = () =>
         page.evaluate(() => {
           const hover = document.querySelector('.hover')
-          return !hover.hidden && hover.textContent
+          return !hover.hidden && hover.querySelector('b')?.textContent
         })
       async function find(label, x0, x1, y0, y1) {
         for (let y = y0; y <= y1; y += 0.016)
@@ -189,7 +197,7 @@ async function run(width, height, scheme) {
       await page.click('.pop [data-explode]')
       await check(page, 'chip opens the frameset')
       assert.equal(await page.textContent('output'), '72%')
-      assert.equal(await page.locator('.pop').count(), 0)
+      assert(await page.locator('.pop').isHidden(), 'hide the reusable chip once the group is open')
       await empty()
       await empty()
       await check(page, 'empty clicks close and drop the group')
@@ -225,7 +233,7 @@ async function run(width, height, scheme) {
         const box = await page.locator('#drawing canvas').boundingBox()
         // Aim at the chainstay below the lockring, clear of the relieved dropout.
         await page.mouse.move(box.x + box.width * 0.82, box.y + box.height * 0.48)
-        assert.equal(await page.locator('.hover').textContent(), '车架')
+        assert.equal(await page.locator('.hover b').textContent(), '车架')
         const hovered = await hangerColors(page)
         assert(
           Math.abs(hovered.stroke - selected.stroke) < selected.stroke * 0.15,
@@ -430,12 +438,14 @@ async function run(width, height, scheme) {
         ['cassette'],
         ['rim-brake', 'mech_rim_brake'],
         ['caliper', 'mech_brake'],
+        ['cable-caliper', 'mech_cable_disc'],
         ['shifter'],
         ['front-derailleur'],
         ['crankset'],
         ['rear-derailleur', 'mech_shift'],
         ['headset'],
         ['rim'],
+        ['tube-valve'],
         ['saddle'],
         ['pedals', 'mech_clip'],
         ['hub'],
@@ -444,13 +454,21 @@ async function run(width, height, scheme) {
         await page.click('#results [data-id="' + id + '"]')
         await page.click('#panel .primary[data-enter]')
         await check(page, name + ' ' + id)
+        if (id === 'tube-valve') {
+          await shot(page, 'valves')
+          for (const label of ['内胎气嘴', '真空气嘴', '管胎气嘴', '并排对照']) {
+            await page.locator('#mechanism').getByRole('button', { name: label, exact: true }).click()
+            await check(page, label)
+            assert.equal(await page.textContent('h1'), label === '并排对照' ? '内胎、气嘴与补胎液' : label)
+          }
+        }
         if (clip) {
           await page.click('[data-clip="' + clip + '"]')
           await check(page, name + ' ' + clip)
           await shot(page, clip)
         }
       }
-      assert.equal(new Set(files).size, 18)
+      assert.equal(new Set(files).size, 20)
     }
   } catch (error) {
     await shot(page, name + '-failure')
@@ -501,6 +519,14 @@ try {
   normal.on('pageerror', (error) => errors.push(String(error)))
   await normal.goto(url)
   await check(normal, 'normal motion')
+  assert(await normal.locator('#guide').isHidden(), 'guide stays closed for returning visitors')
+  const heading = await normal.textContent('h1')
+  await normal.click('#help')
+  await normal.locator('#guide .guide-start').waitFor()
+  await shot(normal, 'guide')
+  await normal.keyboard.press('Escape')
+  await normal.locator('#guide').waitFor({ state: 'hidden' })
+  assert.equal(await normal.textContent('h1'), heading, 'Escape closes only the guide')
   await normal.click('#demo')
   await normal.waitForFunction(() => document.querySelector('output').value === '100%')
   await normal.locator('#slider').press('Home')
@@ -510,7 +536,11 @@ try {
   await normal.keyboard.press('ArrowDown')
   await normal.keyboard.press('Enter')
   assert.equal(await normal.textContent('h1'), '轮圈')
+  // The row's explode action precedes its disclosure button.
   await normal.keyboard.press('Tab')
+  assert(await normal.locator('#tree [data-open=rim]:focus').count())
+  await normal.keyboard.press('Tab')
+  assert(await normal.locator('#tree [data-branch=rim]:focus').count())
   await normal.keyboard.press('ArrowLeft')
   assert(await normal.locator('#tree [data-id=rim-bed]').isHidden())
   await normal.keyboard.press('ArrowRight')
@@ -549,8 +579,12 @@ try {
     const page = await restricted.newPage({ colorScheme: 'light', reducedMotion: 'reduce' })
     page.on('pageerror', (error) => errors.push(String(error)))
     await page.goto(url)
+    // A first visit opens the guide once; with storage blocked it is kept for this page only.
+    await page.locator('#guide .guide-start').click()
+    await page.locator('#guide').waitFor({ state: 'hidden' })
     await check(page, 'startup with storage blocked')
     await page.click('#theme')
+    await page.click('.kit-head[data-config=frameset]')
     await page.click('[data-build=lettering]')
     await page.click('#wide')
     assert(await page.isHidden('#tree'))

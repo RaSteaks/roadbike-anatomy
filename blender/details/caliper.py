@@ -14,6 +14,7 @@ def build():
     g.parent['cutaway']=True
     g.finish()
     g=part(root,'caliper-adapter',(32,25,-51), (11,16,-17), direction=(.7,1,.35))
+    g.parent['cutaway']=True
     front_adapter(g, local=True)
     g.finish()
     g=part(root,'caliper-spring',(53,0,25))

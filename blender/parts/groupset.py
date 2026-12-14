@@ -2,11 +2,11 @@ from math import pi, tau, acos, atan2
 from config import BB, ARM, REAR, BARS, BAR, TOP, SEAT, STEM, HEAD, BUILDS
 from lib.geom import X, Y, Z, Vector, radial, curve, Shape
 from lib.hierarchy import part
-from parts.crankset import finish_crank, crank, spider, chainring, spindle_radius, pitch_radius
-from parts.rear_derailleur import (rear_layout, knuckle, rear_connector, link_offsets,
+from parts.crankset import arm_mark, finish_crank, crank, spider, chainring, spindle_radius, pitch_radius
+from parts.rear_derailleur import (rear_layout, knuckle, rear_connector, cable_axis, link_offsets,
                                    link, link_mark, pulley, cage, rear_battery)
 from parts.front_derailleur import front_position, front_mech, front_battery, front_connector
-from details.shifter import controls, hood, lever
+from details.shifter import controls, grips, lever
 
 RING_OFFSETS = (50, 42)
 GUIDE = REAR + Vector((13, -46, -64))
@@ -129,7 +129,7 @@ def build(cat, option=BUILDS['groupset'][0]):
     finish_crank(carrier)['meter'] = 'passive'
     chainring(g, outer, option['rings'][0], option, True, phases[0])
     chainring(g, inner, option['rings'][1], option, False)
-    finish_crank(g)
+    arm_mark(finish_crank(g),BB-Y*53,option)
 
     g = part(cat, 'power-meter', (27, -483, 75), BB-Y*60)
     spider(g, BB-Y*46, option)
@@ -172,9 +172,9 @@ def build(cat, option=BUILDS['groupset'][0]):
         side = 2.45 if outside else 1.56
         for s in (-1,1):
             chain_plate(g,p+Y*s*side,q+Y*s*side,flattop and outside,outside)
-        # Coarse sections: at bike scale a 12-sided roller reads as round.
-        g.ring(p,Y,1.57,.67,6.1,'steel',10,.12)
-        g.ring(p,Y,3.62,1.66,2.3,'dark',12,.18)
+        # Chamfer both ends of the pin and roller for close-up inspection.
+        g.ring(p,Y,1.57,.67,6.1,'steel',12,.12)
+        g.ring(p,Y,3.62,1.66,2.3,'dark',16,.18)
     g.finish()
 
     g = part(cat, 'front-derailleur', (123,-160,130), BB+Vector((-30,-48,123)),
@@ -193,9 +193,9 @@ def build(cat, option=BUILDS['groupset'][0]):
     link_mark(g.finish(),upper,lower,option)
 
     g = part(cat, 'shifter', (224,-45,64), SHIFTER_PIVOT-Y*BAR/2-X*21)
-    for side in (-1,1):
-        p = SHIFTER_PIVOT+Y*side*BAR/2
-        hood(g,p,option,side)
+    positions = [(SHIFTER_PIVOT+Y*side*BAR/2,side) for side in (-1,1)]
+    grips(g.parent,option,positions)
+    for p,side in positions:
         lever(g,p,option,side)
         controls(g,p,option,side)
     g.finish()
@@ -250,7 +250,7 @@ def battery_pack(g, option, front, upper):
                            BARS+Y*side*28,STEM+Y*side*5,HEAD+Y*side*5,TOP-SEAT*65,plug]),
                           1.1,'dark',7)
             cable = wire.finish()
-            cable['brake'] = 'rim'
+            cable['actuation'] = 'cable'
             cable['internal'] = True
         leads.finish()['internal'] = True
         return
@@ -261,7 +261,8 @@ def battery_pack(g, option, front, upper):
 
 
 def shift_cables(g, front, upper, option):
-    rear = rear_connector(upper,option)-X*8.6+Z*(2.2 if option['brand']=='Campagnolo' else 1.0)
+    axis = cable_axis(option)
+    rear = rear_connector(upper,option)+axis*8.6
     front_end = front_connector(front,{**option,'shift':'mechanical'})-Y*2.1
     inside = Shape(g.parent,'internal-shift')
     rear_port = REAR+Vector((32,-72,-10))
@@ -276,5 +277,5 @@ def shift_cables(g, front, upper, option):
     inside.finish()['internal'] = True
     g.tube(curve([front_port,front_end-X*7-Z*8,front_end],4),.85,'steel',8)
     g.tube(curve([rear_port,REAR+Vector((-5,-74,-14)),rear-X*9+Z*20,
-                  rear-X*13+Z*8,rear-X*8,rear],5),2.05,'dark',12)
-    g.rod(rear-X*4,rear+X*.5,2.72,'alloy',12)
+                  rear+axis*13+Z*5,rear+axis*8,rear],5),2.05,'dark',12)
+    g.rod(rear+axis*4,rear-axis*.5,2.72,'alloy',12)

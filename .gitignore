@@ -20,6 +20,8 @@
 # Linux 常驻服务与站点配置模板。证书、私钥和环境文件留在服务器上。
 !/deploy/
 !/deploy/README.md
+!/deploy/install-service.sh
+!/deploy/manager.html
 !/deploy/roadbike.service
 !/deploy/roadbike.conf
 
@@ -52,6 +54,7 @@
 !/public/previews/bike.webp
 
 # 即使位于上述目录内，也排除依赖、缓存、本地配置和测试文件。
+/data/
 node_modules/
 .vite/
 .cache/

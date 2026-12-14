@@ -1,4 +1,4 @@
-import { readModel } from './glb.mjs'
+import { readModel, triangleLimits } from './glb.mjs'
 import { checkMotion } from './check-motion.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
@@ -46,7 +46,7 @@ function validate(node, level) {
 }
 for (const category of catalog) validate(category, 1)
 const details = [...parts.values()].filter((p) => p.detail)
-assert.equal(details.length, 18)
+assert.equal(details.length, 20)
 console.log(`内容通过 · ${catalog.length} 大类 · ${parts.size} 节点 · ${details.length} 细节场景`)
 
 const bike = readModel('bike')
@@ -69,7 +69,7 @@ checkNodes(
   [...parts.values()].filter((p) => p.level < 3),
 )
 console.log('整车', bike.bytes, 'bytes', bike.triangles, 'tris', bike.json.nodes.length, 'nodes')
-assert(bike.triangles <= 600000)
+assert(bike.triangles <= triangleLimits.bike, `bike: ${bike.triangles} > ${triangleLimits.bike} triangles`)
 
 function checkClip(json, name, expected) {
   const clip = json.animations.find((a) => a.name === name)
@@ -111,7 +111,8 @@ for (const owner of [null, ...details]) {
     const movement = json.animations.find((a) => a.name === 'L3_explode')
     const targets = movement.channels.map((c) => json.nodes[c.target.node].name)
     for (const part of pieces) assert(targets.includes(part.mesh[0]), part.id)
-    assert(triangles <= (owner.id === 'hub' ? 400000 : 300000), name)
+    const limit = owner.detail.startsWith('hub-') ? triangleLimits.hub : triangleLimits.detail
+    assert(triangles <= limit, `${name}: ${triangles} > ${limit} triangles`)
   }
   if (json.extensionsUsed?.includes('EXT_meshopt_compression'))
     assert(bytes <= (owner ? 4000000 : 8000000), name)
@@ -120,6 +121,17 @@ for (const owner of [null, ...details]) {
 console.table(report)
 
 const options = JSON.parse(readFileSync('content/builds.json', 'utf8'))
+// The study keeps the photographs local. Count distinct per-image links
+// in each numbered board without fetching third-party media during CI.
+const boards = readFileSync('docs/REFERENCES.md', 'utf8').split(/^#### /m)
+for (const item of options.groupset) {
+  const title = item.brand + ' ' + item.model
+  const board = boards.find((text) => text.startsWith(title + '\n'))
+  assert(board, title + ' missing photo board')
+  const urls = [...board.matchAll(/\[\d+ [^\]]+\]\(<(https:\/\/[^>]+)>\)/g)].map((m) => m[1])
+  assert(new Set(urls).size > 10, title + ' needs more than ten distinct references')
+}
+console.log('建模参考通过 ·', options.groupset.length, '套独立图板')
 const expected = new Map(
   bike.json.nodes.filter((n) => n.name.startsWith('SUB_')).map((n) => [n.name, n]),
 )
@@ -145,6 +157,12 @@ for (const [category, items] of Object.entries(options)) {
       )
     }
     if (category === 'groupset') {
+      const shifter = readModel(index ? 'variants/' + item.id + '-shifter' : 'detail/shifter')
+      for (const [id, kind] of [['shifter-master', 'hydraulic'], ['shifter-cable', 'cable']]) {
+        const part = shifter.json.nodes.find((n) => n.extras?.id === id)
+        assert.equal(part?.extras.actuation, kind, item.id + ' ' + id)
+        assert(shifter.json.nodes.some((n) => n.name === 'MESH_hood-' + kind && n.extras.actuation === kind))
+      }
       const file = index ? 'variants/' + item.id + '-cassette' : 'detail/cassette'
       const cogs = readModel(file)
         .json.nodes.filter((n) => n.extras?.sprocketIndex !== undefined)

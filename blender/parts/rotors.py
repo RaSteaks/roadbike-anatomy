@@ -19,8 +19,8 @@ MOUNT = {'centerline': '6-bolt', 'wave': '6-bolt', 'paceline': 'cl', 'campagnolo
          'freeza': 'cl', 'floating': 'cl'}
 
 
-# The bike carries two rotors inside a fixed triangle budget. Detail scenes
-# keep smoother fillets and rounded edges; `draw(..., fine=False)` thins them.
+# The bike and detail share the full profile. Explicit low-resolution
+# studies can still omit fillets, splines and the separate core.
 FINE = [True]
 
 
@@ -156,7 +156,7 @@ def windows(arms, inner, outer):
 
 def spline_bore(teeth=24, phase=0.):
     # Internal Center Lock splines sit between the hub's 24 external teeth.
-    # On the bike the hub hides them; a plain bore is enough there.
+    # Only the reduced profile substitutes a plain bore.
     if not FINE[0]:
         return circle(SPLINE, 48)
     rows = []
@@ -316,7 +316,7 @@ def design(kind, R):
             # Trapezoid vents: wide outer row, small staggered inner row.
             a = pitch*i
             cuts.append(chaikin([pol(R-3.4, a-.05), pol(R-3.4, a+.06), pol(R-9.6, a+.035), pol(R-9.6, a-.04)], 1))
-            # The small inner row is below what the overview can resolve.
+            # The smaller rear disc only has room for alternate inner slots.
             if FINE[0] and (R > 75 or i % 2):
                 b = a+pitch/2
                 cuts.append(chaikin([pol(r1+7.4, b-.045), pol(r1+7.4, b+.05), pol(r1+3, b+.065), pol(r1+3, b-.06)], 1))
@@ -408,8 +408,7 @@ def draw(shapes, kind, c, R, adapter=False, fine=True):
                 item(g, c)
             else:
                 loops, y0, y1, mat, bevel = item
-                # At bike scale the rounded edge is sub-pixel; square edges
-                # halve the wall faces and keep the overview in budget.
+                # Keep the same exposed radius on the bike and in the cutaway.
                 g.plate(c, loops, y0, y1, mat, bevel if fine else 0, 1)
     if adapter and MOUNT[kind] == '6-bolt':
         g = shapes.get('fixings') if isinstance(shapes, dict) else shapes

@@ -9,7 +9,7 @@ from config import BUILDS, CATEGORIES, PUBLIC
 from lib.hierarchy import empty, node
 from details import (hub_dt_ratchet, hub_pawl, hub_shimano, hub_enve, hub_onyx, headset, rim_section, crankset_bb,
                      front_derailleur, rear_derailleur, chain, caliper, shifter, saddle_layers,
-                     pedal_cleat, cassette, rim_brake, rotor)
+                     pedal_cleat, cassette, cable_caliper, rim_brake, rotor, valves)
 from parts import frameset, wheelset, groupset, cockpit, saddle, pedals
 from render_previews import render
 from lib.anim import explode, pose
@@ -140,7 +140,8 @@ def build(name, make):
         if (obj.get('meter') not in (None,'passive','crank') or obj.get('internal') or obj.get('tube')
                 or obj.get('bed') not in (None,'hookless','beaded') or obj.get('nipple','external')!='external'
                 or obj.get('hubStyle','zipp')!='zipp' or obj.get('lacing')=='2to1' or (obj.get('optional') and name=='bike') or obj.get('cockpit')=='split' or obj.get('shift')=='mechanical'
-                or obj.get('brake')=='rim' or obj.get('teeth') not in (None,60 if name=='detail/hub-enve' else 36)
+                or obj.get('brake')=='rim' or obj.get('actuation')=='cable'
+                or obj.get('teeth') not in (None,60 if name=='detail/hub-enve' else 36)
                 or obj.get('hubSystem') in ('classic','zr1') or obj.get('rotorType') not in (None,'freeza')
                 or obj.get('chainType') not in (None,'m9100')
                 or obj.get('freehub','HG')!='HG' or obj.get('driver','HG')!='HG'):
@@ -165,10 +166,11 @@ def build(name, make):
         pose('L3_explode',60)
         views = {'detail/hub-pawl': (-.94,-1,.24), 'detail/hub-onyx': (-.93,-1,.22),
                  'detail/front-derailleur': (.52,-1,.20), 'detail/cassette': (.88,-.50,.24), 'detail/rim-brake': (1,-.58,.34),
-                 'detail/caliper': (1,-.6,.42), 'detail/crankset-bb': (1,-.68,.29),
+                 'detail/caliper': (1,-.6,.42), 'detail/cable-caliper': (.78,1,.48),
+                 'detail/crankset-bb': (1,-.68,.29),
                  'detail/chain': (.76,-.65,.72), 'detail/rim-section': (1,-.41,.35),
                  'detail/saddle-layers': (.67,-1,.44), 'detail/rear-derailleur': (.88,-1,.28),
-                 'detail/rotor': rotor.VIEW}
+                 'detail/valves': (.22,-1,.38), 'detail/rotor': rotor.VIEW}
         direction = views.get(name, (.46,-1,.32))
         render(name.split('/')[-1], direction)
         # The WebGL fallback uses a still for each mechanism even when two
@@ -206,7 +208,7 @@ if __name__ == '__main__' and bpy.app.background:
     jobs = {'bike': bike}
     for module in (hub_dt_ratchet, hub_pawl, hub_shimano, hub_enve, hub_onyx, headset, rim_section, crankset_bb,
                    front_derailleur, rear_derailleur, chain, caliper, shifter, saddle_layers,
-                     pedal_cleat, cassette, rim_brake, rotor):
+                   pedal_cleat, cassette, cable_caliper, rim_brake, rotor, valves):
         jobs['detail/'+module.__name__.split('.')[-1].replace('_','-')] = module.build
     for item in BUILDS['cockpit']:
         if item['id']!=item['type']:

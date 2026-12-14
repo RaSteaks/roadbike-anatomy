@@ -76,6 +76,21 @@ def arm_finish(model):
             'record': 'crank-carbon', 'chorus': 'crank-raw-carbon'}[model]
 
 
+def arm_mark(mesh, center, option):
+    # Follow the convex arm face, including the pronounced dish near the
+    # spindle. Project onto the arm itself so the mark moves with it in L3.
+    from parts.lettering import project
+    model = crank_model(option)
+    label, width, height, position = {
+        'dura-ace': ('DURA-ACE',68,7.1,.51), 'ultegra': ('ULTEGRA',69,6.6,.50),
+        '105': ('105',44,9,.46), 'red': ('RED',34,6.4,.38), 'force': ('FORCE',41,6.3,.44),
+        'rival': ('RIVAL',46,6.5,.59), 'record': ('SUPER RECORD',68,5.5,.54),
+        'chorus': ('CHORUS',54,6,.53),
+    }[model]
+    project(mesh,[center,center+ARM],label,'Arial Bold Italic',width,height,position,.18,
+            'crank-cut','crank-logo',drive_only=True,resolution=4)
+
+
 def crank(g, p, side, arm, option):
     model = crank_model(option)
     outward = side*Y

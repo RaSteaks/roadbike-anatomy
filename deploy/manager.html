@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>站点管理 · 公路车解剖图鉴</title>
+  <style>
+    * { box-sizing: border-box }
+    [hidden] { display: none !important }
+    form { display: grid; gap: 15px; max-width: 350px; width: 48% }
+    label { font-size: 14px; font-weight: 600 }
+    input { display: block; margin-top: 5px; padding: 11px; border: 1px solid #b1bfca; border-radius: 7px;
+      width: 100%; color: inherit; font-family: inherit; font-size: 16px }
+    nav { display: flex; justify-content: flex-end; align-items: center; gap: 18px; padding: 20px 0 }
+    .link { background: transparent; color: #195ccd; padding: 6px 0; font-size: 14px }
+    .link:hover { background: transparent; text-decoration: underline }
+    #accountName { max-width: 45%; overflow-wrap: anywhere }
+    #auth img { width: 44% }
+    #auth h2 { font-size: 26px }
+    body { margin: 0; color: #17283a; font: 16px/1.6 'Avenir Next', 'PingFang SC', 'Noto Sans SC', sans-serif }
+    main { width: min(900px, 90%); margin: 0 auto }
+    header, section { display: flex; align-items: center; justify-content: space-between; gap: 20px }
+    header { padding: 28px 0; font-size: 15px }
+    a { color: #195ccd; text-decoration: none }
+    a:hover { text-decoration: underline }
+    .stage { position: relative; background: #f2f5f6; padding: 38px 5%; border-radius: 14px; isolation: isolate }
+    .stage::before { content: ''; position: absolute; inset: 0; z-index: -1; background:
+      linear-gradient(#637e9212 1px, transparent 1px), linear-gradient(90deg,#637e9212 1px, transparent 1px);
+      background-size: 28px 28px }
+    img { width: 52%; position: absolute; right: 3%; top: 6%; height: 88%; object-fit: contain; z-index: -1 }
+    h1, h2, dl, dd, p { margin: 0 }
+    h1 { font-size: clamp(30px, 4vw, 42px); line-height: 1.35 }
+    h1::before { content: ''; display: inline-block; width: .34em; height: .34em; vertical-align: .18em;
+      background: #758593; border-radius: 50%; margin-right: .4em }
+    h1[data-live="true"]::before { background: #148460 }
+    h1[data-live="false"]::before { background: #b3341c }
+    dl { margin-top: 26px; font-variant-numeric: tabular-nums }
+    dl div { display: flex; gap: 22px; align-items: baseline; margin-top: 8px }
+    dt, p, footer { color: #516475; font-size: 14px }
+    dt { min-width: 5em }
+    dd { font-weight: 600 }
+    section { padding: 28px 0 22px }
+    h2 { font-size: 21px; margin-bottom: 4px }
+    button { background: #195ccd; color: white; padding: 12px 20px; font: inherit; font-weight: 600;
+      border: 0; border-radius: 8px; cursor: pointer }
+    button:hover { background: #1249a7 }
+    button:disabled { background: #607589; cursor: default }
+    :focus-visible { outline: 3px solid #195ccd; outline-offset: 4px }
+    footer { padding-top: 16px; border-top: 1px solid #dfe5ea }
+    .error { color: #b3341c }
+    @media (max-width: 680px) {
+      header { padding: 18px 0 }
+      form { width: 100%; max-width: none }
+      #auth img { display: none }
+      .stage { padding: 24px 7% }
+      img { position: static; display: block; width: 100%; height: 155px; margin: 14px auto 0 }
+      section { align-items: stretch; flex-direction: column; gap: 14px; padding: 20px 0 }
+      dl { margin-top: 14px }
+      dl div { justify-content: space-between }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header><strong>公路车解剖图鉴</strong><a href="/">查看网站 ↗</a></header>
+    <div class="stage" id="auth" hidden>
+      <form method="post">
+        <div><h2 id="title"></h2><p id="help"></p></div>
+        <label id="proof"><span></span><input name="current" type="password" autocomplete="current-password"></label>
+        <label>管理员账号<input name="username" autocomplete="username" maxlength="32" required></label>
+        <label><span id="passwordLabel">密码</span><input name="password" type="password" maxlength="128" required></label>
+        <label id="confirm">确认密码<input name="repeat" type="password" autocomplete="new-password" maxlength="128"></label>
+        <p class="error" role="alert" hidden></p>
+        <button id="submit"></button>
+        <button class="link" id="cancel" type="button" hidden>取消</button>
+      </form>
+      <img src="/previews/bike.webp" alt="">
+    </div>
+    <div id="dashboard" hidden>
+      <div class="stage">
+        <h1 id="health">正在连接</h1>
+        <dl>
+          <div><dt>运行时长</dt><dd id="uptime">—</dd></div>
+          <div><dt>进程内存</dt><dd id="rss">—</dd></div>
+          <div><dt>当前版本</dt><dd id="version">—</dd></div>
+        </dl>
+        <img src="/previews/bike.webp" alt="">
+      </div>
+      <section>
+        <div>
+          <h2>网站更新</h2>
+          <p>从 GitHub 的 main 分支拉取源码并构建网站。</p>
+        </div>
+        <button id="update" disabled>拉取并更新</button>
+      </section>
+      <footer role="status" aria-live="polite"></footer>
+      <nav>
+        <span id="accountName"></span>
+        <button class="link" id="edit">修改账号</button>
+        <button class="link" id="logout">退出登录</button>
+      </nav>
+    </div>
+    <p id="offline" role="alert" hidden>无法连接管理服务，请稍后重试。</p>
+  </main>
+  <script>
+    const button = document.querySelector('#update')
+    const dashboard = document.querySelector('#dashboard')
+    const auth = document.querySelector('#auth')
+    const offline = document.querySelector('#offline')
+    const form = document.querySelector('form')
+    const warning = form.querySelector('[role=alert]')
+    const submit = document.querySelector('#submit')
+    const accountName = document.querySelector('#accountName')
+    const headers = { 'X-Roadbike-Manager': '1' }
+    let mode
+
+    function showForm(action) {
+      clearTimeout(timer)
+      pending?.abort()
+      mode = action
+      const login = action === 'login'
+      const setup = action === 'setup'
+      form.reset()
+      dashboard.hidden = true
+      auth.hidden = false
+      warning.hidden = true
+      document.querySelector('#title').textContent = { setup: '设置管理员', login: '管理员登录', account: '修改管理员账号' }[action]
+      document.querySelector('#help').textContent = login ? '' : '账号为 3–32 个字符，密码至少 12 个字符。'
+      document.querySelector('#proof').hidden = login
+      document.querySelector('#proof span').textContent = setup ? '服务器一次性设置码' : '当前密码'
+      form.elements.current.autocomplete = setup ? 'one-time-code' : 'current-password'
+      form.elements.current.required = !login
+      if (action === 'account') form.elements.username.value = accountName.textContent
+      document.querySelector('#passwordLabel').textContent = login ? '密码' : '新密码'
+      form.elements.password.autocomplete = login ? 'current-password' : 'new-password'
+      form.elements.password.minLength = login ? 1 : 12
+      document.querySelector('#confirm').hidden = login
+      form.elements.repeat.required = !login
+      document.querySelector('#cancel').hidden = action !== 'account'
+      submit.textContent = { setup: '创建账号并登录', login: '登录', account: '保存修改' }[action]
+    }
+
+    form.onsubmit = async (event) => {
+      event.preventDefault()
+      warning.hidden = false
+      if (mode !== 'login' && form.elements.password.value !== form.elements.repeat.value) {
+        warning.textContent = '两次输入的密码不一致。'
+        return
+      }
+      warning.textContent = ''
+      submit.disabled = true
+      const body = new URLSearchParams(new FormData(form))
+      body.delete('repeat')
+      try {
+        const response = await fetch('/manager/' + mode, { method: 'POST', headers, body })
+        if (response.ok || response.status === 409) return location.replace('/manager')
+        const errors = {
+          400: '账号可用字母、汉字、数字、点、下划线和连字符。请检查账号和密码长度。',
+          401: mode === 'setup' ? '设置码有误，请从服务器读取最新设置码。' : '账号或密码有误。',
+          429: '请稍等两秒再试。',
+        }
+        warning.textContent = errors[response.status] ?? '无法保存，请查看服务日志。'
+      } catch {
+        warning.textContent = '连接失败，请检查网络。'
+      } finally {
+        submit.disabled = false
+      }
+    }
+    document.querySelector('#edit').onclick = () => showForm('account')
+    document.querySelector('#cancel').onclick = () => location.reload()
+    document.querySelector('#logout').onclick = async () => {
+      try {
+        const response = await fetch('/manager/logout', { method: 'POST', headers })
+        if (!response.ok && response.status !== 401) throw new Error('logout')
+        location.replace('/manager')
+      } catch {
+        offline.hidden = false
+      }
+    }
+    const message = document.querySelector('footer')
+    const health = document.querySelector('#health')
+    const results = {
+      idle: '本次启动后尚未检查更新。',
+      unchanged: '已是最新版本。',
+      updated: '更新成功，新版本已上线。',
+      failed: '更新失败，当前版本未变。请查看 roadbike 服务日志。',
+    }
+    let timer
+    let pending
+    async function refresh(update = false) {
+      clearTimeout(timer)
+      // A manual update supersedes any slower automatic status request.
+      pending?.abort()
+      pending = new AbortController()
+      const signal = AbortSignal.any([pending.signal, AbortSignal.timeout(15000)])
+      if (update) {
+        button.disabled = true
+        message.textContent = '正在检查 GitHub 版本…'
+      }
+      try {
+        if (update) {
+          const response = await fetch('/manager/update', {
+            method: 'POST', signal, headers,
+          })
+          if (!response.ok && ![401, 409].includes(response.status)) throw new Error('update')
+        }
+        const response = await fetch('/manager/status', { signal })
+        offline.hidden = true
+        if (response.status === 401) {
+          const info = await response.json()
+          return showForm(info.setup ? 'setup' : 'login')
+        }
+        if (!response.ok) throw new Error('status')
+        const data = await response.json()
+        dashboard.hidden = false
+        accountName.textContent = data.username
+        health.dataset.live = 'true'
+        health.textContent = '服务运行中'
+        const seconds = data.uptime
+        document.querySelector('#uptime').textContent =
+          Math.floor(seconds / 3600) + ' 时 ' + Math.floor(seconds / 60) % 60 + ' 分 ' + seconds % 60 + ' 秒'
+        document.querySelector('#rss').textContent = (data.rss / 1048576).toFixed(1) + ' MiB'
+        document.querySelector('#version').textContent = data.version?.slice(0, 10) ?? '初始安装包'
+        button.disabled = data.updating
+        button.textContent = data.updating ? '更新中…' : '拉取并更新'
+        message.classList.toggle('error', !data.updating && data.result === 'failed')
+        const time = data.checkedAt ? new Date(data.checkedAt).toLocaleString('zh-CN') + '　' : ''
+        message.textContent = data.updating ? '正在检查 main 分支并构建更新，网站可继续访问。' : time + results[data.result]
+        timer = setTimeout(refresh, data.updating ? 1200 : 10000)
+      } catch (error) {
+        if (error.name === 'AbortError') return
+        button.disabled = true
+        offline.hidden = !dashboard.hidden
+        health.dataset.live = 'false'
+        health.textContent = '连接异常'
+        message.classList.add('error')
+        message.textContent = '无法确认服务状态，5 秒后重试。请检查网络和管理权限。'
+        timer = setTimeout(refresh, 5000)
+      }
+    }
+    button.onclick = () => refresh(true)
+    refresh()
+  </script>
+</body>
+</html>

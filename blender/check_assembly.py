@@ -98,6 +98,11 @@ def inspect(option, transmissions):
             if rim.overlap(support):
                 results.append(f'{side} caliper intersects QR frame')
             continue
+        mechanical = tree(obj('cable-caliper-'+side))
+        if mechanical.overlap(tire) or mechanical.overlap(support):
+            results.append(f'{side} mechanical caliper interference')
+        if not mechanical.overlap(tree(obj('disc-cable'))):
+            results.append(f'{side} missing disc cable contact')
         if disc.overlap(support):
             results.append(f'{side} caliper intersects frame')
         # Only the threaded spindle through the fork crown should cross the
@@ -129,7 +134,8 @@ def check_wheels():
                 assert not valve.overlap(tree(mesh)), (wheel['id'],mesh.name,'valve collision')
         brakes.build(empty('Brake'))
         bpy.context.view_layer.update()
-        caliper = tree(bpy.data.objects['MESH_caliper-front'])
+        calipers = [tree(bpy.data.objects['MESH_'+key+'-front'])
+                    for key in ('caliper','cable-caliper')]
         # Sweep one spoke pitch of the repeating pattern, including the
         # alternating crossing direction. The five-spoke wheel repeats at 72°.
         spoke = next(o for o in spokes.children_recursive if o.name.split('.')[0]=='MESH_spokes-front')
@@ -139,18 +145,21 @@ def check_wheels():
         for degree in range(0,72 if count==5 else 1440//count,2):
             rotate = Matrix.Rotation(tau*degree/360,3,'Y')
             swept = BVHTree.FromPolygons([rotate@v+FRONT*.001 for v in vertices],faces)
-            assert not swept.overlap(caliper), (wheel['id'],degree,'front caliper collision')
+            assert not any(swept.overlap(c) for c in calipers), (wheel['id'],degree,'front caliper collision')
         print(wheel['id'],'valves and front spokes PASS',flush=True)
 
 
-def check_r9250():
+def check_derailleur(option):
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    root = empty('RD-R9250')
+    root = empty(option['id'])
     frameset.build(node(root,'frameset',(0,0,0)))
-    groupset.build(node(root,'groupset',(0,0,0)))
+    groupset.build(node(root,'groupset',(0,0,0)),option)
     bpy.context.view_layer.update()
     hanger = tree(bpy.data.objects['MESH_hanger'])
     mech = tree(bpy.data.objects['MESH_rear-derailleur'])
+    front = tree(bpy.data.objects['MESH_front-derailleur'])
+    for part in ('chain','crankset'):
+        assert not front.overlap(tree(bpy.data.objects['MESH_'+part])), (option['id'],'front cage',part)
     # Probe from inside the frame. The bolt end must lie within the
     # eye's thickness, with clearance all around it, even at the neck.
     for i in range(12):
@@ -158,10 +167,10 @@ def check_r9250():
         assert hanger.ray_cast(start,-Y,.010)[0] is None, 'blocked hanger eye'
         assert mech.ray_cast(start,-Y,.010)[0] is not None, 'missing or offset hanger bolt'
     for part in ('thru-axle','frame_monocoque','chain','cassette'):
-        assert not mech.overlap(tree(bpy.data.objects['MESH_'+part])), 'RD-R9250 intersects '+part
+        assert not mech.overlap(tree(bpy.data.objects['MESH_'+part])), option['id']+' intersects '+part
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    rear_derailleur.build()
+    rear_derailleur.build(option)
     scene = bpy.context.scene
     for obj in scene.objects:
         if obj.animation_data:
@@ -174,7 +183,7 @@ def check_r9250():
         for part in ('rd-cage','rd-pulleys'):
             mesh = tree(scene.objects['Shift_'+part].children[0])
             assert not sprockets.overlap(mesh), (part,frame,'sprocket collision')
-    print('RD-R9250 hanger and shift clearance PASS',flush=True)
+    print(option['id'],'hanger and shift clearance PASS',flush=True)
 
 
 def check_controls():
@@ -187,6 +196,10 @@ def check_controls():
             for side in (-1,1):
                 make(g,groupset.SHIFTER_PIVOT+Y*side*BAR/2,option,side)
             controls[option['id'],make] = tree(g.finish())
+        g = Shape(root)
+        for side in (-1,1):
+            shifter.hood(g,groupset.SHIFTER_PIVOT+Y*side*BAR/2,option,side,cable=True)
+        controls[option['id']+'-cable',shifter.hood] = tree(g.finish())
     for option in BUILDS['cockpit']:
         bar = empty('Bar')
         if option['id']==option['type']:
@@ -261,7 +274,8 @@ if __name__=='__main__' and bpy.app.background:
                 assert all(edge.is_manifold for edge in bm.edges), (obj.name,'open or shared edge')
                 bm.free()
     print('Saddle PASS',flush=True)
-    check_r9250()
+    for option in BUILDS['groupset']:
+        check_derailleur(option)
     check_wheels()
     check_controls()
     check_rotors()

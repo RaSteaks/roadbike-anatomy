@@ -133,7 +133,9 @@ export async function loadModel(name: string, progress: (percent: number) => voi
     // A group can include a whole wheel of closely spaced spokes.
     outline.width = isGroup ? 1 : 2
     outline.color = selected ? color(focus) : ''
-    const intensity = isGroup ? 0.05 : 0.12
+    // Preserve the different metal finishes on the large, outlined
+    // groupset close-ups instead of washing the entire casting in amber.
+    const intensity = isGroup || state.category?.id === 'groupset' ? 0.05 : 0.12
     const preview = Boolean(hover) && (!mechanism || hubView)
     const show = assembly(state.selected?.id)
     const brakePreview = state.brakePreview
@@ -147,7 +149,8 @@ export async function loadModel(name: string, progress: (percent: number) => voi
       return (
         (!d.lettering || build.lettering) &&
         (!d.cockpit || d.cockpit === show.cockpit) &&
-        (!d.brake || d.brake === show.brake) &&
+        (!d.brake || d.brake === show.mount) &&
+        (!d.actuation || d.actuation === show.actuation) &&
         (!d.shift || d.shift === show.shift) &&
         (!d.internal || revealRouting || obj.parent?.userData.id === focus) &&
         (!d.meter || (d.meter === 'passive' ? meter !== 'spider' : d.meter === meter)) &&
@@ -165,6 +168,7 @@ export async function loadModel(name: string, progress: (percent: number) => voi
         d.lettering ||
         d.cockpit ||
         d.brake ||
+        d.actuation ||
         d.shift ||
         d.driver ||
         d.hubStyle ||
@@ -219,6 +223,7 @@ export async function loadModel(name: string, progress: (percent: number) => voi
       // hardware against a frame with incompatible brake mounts.
       if (brakePreview && !active) {
         const cableEnd = (focus === 'brake-cable' && s.part === 'rim-brake') ||
+          (focus === 'disc-cable' && s.part === 'cable-caliper') ||
           (focus === 'hose' && s.part === 'caliper')
         alpha = cableEnd ? 0.55 : 0
       } else if (hubOverview && !mounted && !active) alpha = 0

@@ -451,6 +451,21 @@
   opacity: 0.48;
   cursor: not-allowed;
 }
+.toggle.brake-choices {
+  width: calc(100% - 40px);
+}
+.brake-compare {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 5px;
+}
+.brake-compare button {
+  color: var(--accent);
+  padding: 7px 2px;
+}
 .bar-types + .choice,
 .meter-setting,
 .kit .section-link,

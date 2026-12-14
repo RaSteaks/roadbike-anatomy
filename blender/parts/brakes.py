@@ -3,7 +3,7 @@ from config import BARS, BAR, BB, HEAD, STEM, CROWN, FRONT, REAR, ROTORS, STEER
 from lib.geom import X, Y, Z, Vector, radial, curve, Shape
 from lib.hierarchy import part
 from parts.drivetrain import caliper_body, caliper_inlet, pad
-from parts import rotors
+from parts import cable_disc, rotors
 
 
 FRONT_DISC = (FRONT, ROTORS[1]/2, 37, 2.80)
@@ -259,8 +259,8 @@ def internal_route(g, side, route):
            2.45,'black',10)
 
 
-def disc_hoses(g):
-    inside = Shape(g.parent,'internal-hose')
+def disc_lines(g, cable):
+    inside = Shape(g.parent,'internal-disc-cable' if cable else 'internal-hose')
     for spec, s, route, tail in (
         (FRONT_DISC,-1,[CROWN+Z*32,CROWN-STEER*15+Y*23,(476,45,589),
                         (511,48,510),FRONT+Vector((-54,51,109))],
@@ -270,6 +270,16 @@ def disc_hoses(g):
          [REAR+Vector((123,69,-9)),REAR+Vector((109,78,9))]),
     ):
         internal_route(inside,s,route)
+        if cable:
+            # The cable approaches the stop along the yoke's tangent.
+            # On the rear wheel that tangent points down the chainstay.
+            end = disc_point(spec,cable_disc.FERRULE)
+            lead = disc_point(spec,cable_disc.FERRULE+cable_disc.AXIS*9)
+            bend = FRONT+Vector((-80,49,95)) if spec==FRONT_DISC else REAR+Vector((118,61,-19))
+            g.tube(curve([route[-1],bend,lead,end]),2.5,'rubber',10)
+            g.rod(end,lead.lerp(end,.4),3.1,'alloy',14)
+            g.rod(disc_point(spec,cable_disc.STOP),disc_point(spec,cable_disc.CLAMP),.78,'steel',10)
+            continue
         inlet, connector = caliper_inlet(spec == FRONT_DISC)
         end = disc_point(spec, connector)
         strain_relief = disc_point(spec, connector+(connector-inlet).normalized()*8)
@@ -312,22 +322,32 @@ def rotor_part(cat, kind='freeza'):
     g = part(cat, 'rotor', (0,297,27), FRONT+Y*37, direction=(-.35,1,.22))
     g.parent['brake'] = 'disc'
     for axle,radius,offset,_ in (FRONT_DISC, REAR_DISC):
-        rotors.draw(g, kind, axle+Y*offset, radius, adapter=True, fine=False)
+        rotors.draw(g, kind, axle+Y*offset, radius, adapter=True)
     g.finish()
     return g
 
 
-def build(cat):
-    rotor_part(cat)
-
-    g = part(cat, 'caliper', (-80,140,148), disc_basis(FRONT_DISC)[0], direction=(-.56,1,.41))
+def disc_brake(cat, cable):
+    key = 'cable-caliper' if cable else 'caliper'
+    actuation = 'cable' if cable else 'hydraulic'
+    g = part(cat,key,(-80,140,148),disc_basis(FRONT_DISC)[0],direction=(-.56,1,.41))
     g.parent['brake'] = 'disc'
+    g.parent['actuation'] = actuation
     for spec, side in ((FRONT_DISC,'front'), (REAR_DISC,'rear')):
-        body = Shape(g.parent, 'caliper-'+side)
-        caliper_body(body, front=side=='front')
-        for s in (-1,1):
-            pad(body,s)
-        body.rod(-Y*(17 if side=='front' else 20)+Z*11,Y*20+Z*11,1.65,'steel')
+        body = Shape(g.parent,key+'-'+side)
+        if cable:
+            cable_disc.body(body)
+            cable_disc.stop(body)
+            cable_disc.yoke(body)
+            for s in (-1,1):
+                cable_disc.shoe(body,s)
+                cable_disc.pressure_plate(body,s)
+                cable_disc.ramp(body,s)
+        else:
+            caliper_body(body, front=side=='front')
+            for s in (-1,1):
+                pad(body,s)
+            body.rod(-Y*(17 if side=='front' else 20)+Z*11,Y*20+Z*11,1.65,'steel')
         p, u, w = disc_basis(spec)
         body.verts[:] = [p+u*v.x+Y*v.y+w*v.z for v in body.verts]
         if side == 'front':
@@ -338,14 +358,21 @@ def build(cat):
                 body.tube([point+Z*4,REAR+Vector(knee),REAR+Vector(tip)],
                           [(5.7,5.7),(6.3,6.3),(6.8,6.8)],'ink',20)
         body.finish()
-    adapter = Shape(g.parent, 'caliper-front-adapter')
+    adapter = Shape(g.parent,key+'-front-adapter')
     front_adapter(adapter)
     adapter.finish()
 
-    g = part(cat, 'hose', (0,95,75), (378,0,801))
+    g = part(cat,'disc-cable' if cable else 'hose',(0,95,75),(378,0,801))
     g.parent['brake'] = 'disc'
-    disc_hoses(g)
+    g.parent['actuation'] = actuation
+    disc_lines(g,cable)
     g.finish()
+
+
+def build(cat):
+    rotor_part(cat)
+    disc_brake(cat,cable=False)
+    disc_brake(cat,cable=True)
 
     g = part(cat, 'rim-brake', (190,100,0), rim_point(FRONT_RIM,0,0,23), direction=(.62,1,.35))
     g.parent['brake'] = 'rim'

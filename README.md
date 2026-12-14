@@ -11,7 +11,7 @@ npm start
 
 访问 [http://127.0.0.1:9999/](http://127.0.0.1:9999/)。启动时 Vite 在内存中编译一次，服务直接从 `public/` 读取 GLB、WebP 和 PNG，不读写 `dist/`，无需 Blender。可通过环境变量 `HOST` 和 `PORT` 覆盖监听地址和端口。手动更新代码后重启服务。
 
-阿里云 Linux 的开机自启、Nginx 反向代理及更新步骤见 [服务器部署](deploy/README.md)。
+2 GB 共享 Linux 主机建议使用 [systemd 部署方案](deploy/README.md)。运行 `bash deploy/install-service.sh` 时会自动识别项目所在路径，账号和网站版本均保存在项目内的 `data/`。服务启动后，用服务器上的一次性设置码在 `/manager` 创建管理员账号。登录后可查看状态、修改账号，或从 GitHub 的 `main` 分支直接拉取源码，构建成功后切换网站。普通 `npm start` 和 GitHub Pages 不开放管理面板。
 
 ## 本地开发
 
@@ -32,6 +32,7 @@ npm run dev
 - 整车总览右侧直接选配。手机点「自由搭配」，切换车架、套件、车把与轮组。选择自动保存在当前浏览器，可点「恢复默认」。车架下管两侧的文字默认显示，可用「字标」关闭。
 - 在「车架组」选择 Factor ONE、OSTRO VAM、MONZA 或 O2 VAM。点车架下方的「搭配」可同时装上参考把组和轮组，单独切换车架会保留已有选择。也可以独立选择「车把 → 把组型号」和「轮组 → 轮组参考系列」。Black Inc 的「看对照」打开其他花鼓的教学剖面。
 - 选择套件品牌与系列，变速方式随具体型号确定。105 R7100 的机械和 Di2 版本分列。制动选项同时取决于车架和手柄。在「车架组」选择带「圈刹」标识的 Ritchey Road Logic、Cannondale CAAD12 或 Specialized S-Works Tarmac SL5，会装上前后双轴夹器、拉线与快拆杆。原套件仅支持碟刹时，切至同品牌的圈刹套件。圈刹示例采用 700C、最大标称胎宽 30 mm。切回碟刹架会自动恢复碟刹。目录仍可单独对照未安装的制动结构。
+- 在「套件 → 制动」切换液压碟刹与线拉碟刹。DURA-ACE、ULTEGRA、Rival 22 和 Chorus 可换装公路拉线手柄搭配 TRP Spyre。两种碟刹共用碟片，圈刹夹住轮圈。搜索「油压碟刹」或「线拉碟刹」可独立查看前后卡钳、拆解和制动动画。九套传动各 16 张参考图，另有 12 张线拉卡钳图，见[多角度建模依据](docs/REFERENCES.md#九套传动的建模图板)。
 - 在「套件」查看 Shimano、SRAM 和 Campagnolo 的公路系列。搜索 R4000、Force AXS D2 或 CP Record 13 会定位到对应配置，保留整车选配。组件介绍中的原厂规格与手册会跟随配置切换。
 - 左侧目录的「文档与白皮书」可按品牌、系列、类型及关键词查找官方资料。点「返回图鉴」或按 Esc 回到查阅前的视图。资料链接在新标签页打开，阅读时需要联网。
 - 在「套件 → 功率计」切换盘爪式、曲柄贴片式与脚踏式，查看三个测量位置。在飞轮细节里点击齿片，查看大小盘对应的传动比。
@@ -49,11 +50,13 @@ npm run dev
 
 ## 生成和检查
 
+三角面上限按单个模型计算，整车 120 万、普通细节 60 万、花鼓细节 80 万。整车在上限内保留原网格，压缩后仍检查 8 MB 的文件大小限制。详见[模型清单](docs/MODELS.md#三角面上限)。
+
 完整重建资源时运行 `npm run models`，依次生成 GLB、PNG 并压缩模型。`npm run models:optimize` 也会从整车 PNG 生成透明的首屏 WebP。默认使用 macOS 的 `/Applications/Blender.app/Contents/MacOS/Blender`，可用 `BLENDER_BIN` 指定其他安装位置。
 
 Vite 在构建或启动时将 `public/models/` 下的 GLB 原始字节数编入查看器，用于计算 gzip 等传输压缩下的下载进度。替换模型后请重新构建静态站点或重启服务，让大小清单与模型同步。
 
-建模入口为 `blender/build_all.py`。脚本使用毫米绘制，输出以米为单位的 glTF，统一采用 Blender 3.6 的 NLA 轨道。整车资源承载 L1 和 L2，18 个细节入口按需加载。车架、传动、把组、碟片与 Black Inc 轮组的替换网格位于 `public/models/options`，不同套件对应的手柄、前拨、后拨、牙盘和飞轮细节位于 `public/models/variants`。相机空物体、节点 ID 和装配轴数据存放在 GLB 内。模型是教学示意，不应用作制造、装配或维修尺寸依据。
+建模入口为 `blender/build_all.py`。脚本使用毫米绘制，输出以米为单位的 glTF，统一采用 Blender 3.6 的 NLA 轨道。整车资源承载 L1 和 L2，20 个细节入口按需加载。车架、传动、把组、碟片与 Black Inc 轮组的替换网格位于 `public/models/options`，不同套件对应的手柄、前拨、后拨、牙盘和飞轮细节位于 `public/models/variants`。相机空物体、节点 ID 和装配轴数据存放在 GLB 内。模型是教学示意，不应用作制造、装配或维修尺寸依据。
 
 ```sh
 # 单独重建指定模型，省略参数时生成全套
@@ -65,7 +68,7 @@ npm run build
 # 检查车架开孔、把组接合、传动避让、前轮辐条转动、制动、碟片避让、手变与坐垫
 bash scripts/blender.sh --gpu-backend opengl -b --factory-startup --python-exit-code 1 -P blender/check_assembly.py
 
-# 独立检查 HTTP 服务、缓存与资源访问范围
+# 独立检查 HTTP 服务、缓存、管理鉴权与本地 Git 更新（需要 Git）
 npm run test:server
 
 # 完整测试包含服务检查，初次运行且尚未安装 Playwright Firefox 时执行下一行
@@ -84,6 +87,7 @@ npm test
 - 六份内容文件使用嵌套子节点，细节文件由入口的 `detail` 指向。坐垫与锁踏的细节场景沿用整车中的相同部件 ID。
 - 建模脚本和网页直接加载的 `public/models/`、`public/previews/` 随仓库分发。构建输出 `dist/` 不提交到 Git。
 - `.blend` 工作文件只保存在本地，构建无需这些场景。`blender/roadbike-study.blend` 包含三辆可拆整车、前碟刹和 36T 端面棘轮，共五个场景。前三辆车拖动时间轴 0–60 帧可切换装配与拆解。
+- 本地的 `blender/roadbike-groupsets.blend` 按套件设有 9 个场景。第 1、13、24 帧分别查看后拨外侧、内侧和拆解起点，第 97、193、289、385 帧切换手柄、前拨、牙盘和飞轮。有拉线手柄时第 481 帧查看拉线版。场景 10 对照液压碟刹、线拉碟刹与圈刹。每个场景最后一个相机标记对应参考图板，图号见[建模依据](docs/REFERENCES.md#九套传动的建模图板)。
 - 本地的 `blender/factor.blend` 前四个场景可在 0–60 帧拆解整车，每辆车附侧面、正面和斜前相机。场景 05 和 06 分别对照轮组与把组。在新的 Blender 3.6 常规工程运行 [factor_study.py](blender/factor_study.py) 可重新生成。参考图和规格见 [Factor Road](docs/REFERENCES.md#factor-road-的参考搭配)。
 - 本地的 `blender/roadbike-optimization-v3.blend` 保留 V2 装配过程。场景 00 以五个机位展示一体把根部与舵管夹座的融合、开孔与复装，每段 168 帧。第 1 帧是上版，第 150 帧是优化后。场景 01 按空格播放 13 段对照，场景 02 每 120 帧切换一张参考图板，场景 03–06 每 96 帧切换一款车架、把组、后拨或前轮，场景 07 在 0–60 帧拆解整车。照片只用于本地对照。
 - 场景 08 展示 10 组边缘特写，09–11 分别对照整车与 17 个细节、34 个选件、40 个套件变体。每段 72 帧，前 36 帧显示 V2，后 36 帧显示 V3。文本编辑器中的「01 边缘检查 · 92 项.txt」列出起始帧。相机视角可用小键盘 0 切换。模型导出后，`npm run validate` 会解码全部 GLB 并逐面检查零面积三角形。

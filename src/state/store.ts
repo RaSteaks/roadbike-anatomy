@@ -2,7 +2,7 @@ import { catalog, paths } from '../content/load'
 import type { Part } from '../content/load'
 import { hubOwner, hubPreview, hubSystem } from './hubs'
 import type { HubSystem } from './hubs'
-import { assembly, build, installedHub, installedRotor } from './build'
+import { assembly, build, calipers, installedHub, installedRotor } from './build'
 import type { Rotor } from './build'
 import { kitChain } from './chains'
 import type { Chain } from './chains'
@@ -66,7 +66,7 @@ export const state = {
   mounted: true,
   cog: undefined as number | undefined,
   get brakeView() {
-    return !this.detail && (this.selected?.id === 'caliper' || this.selected?.id === 'rim-brake')
+    return !this.detail && brakeParts.includes(this.selected?.id ?? '')
   },
   get brakePreview() {
     return !this.detail && assembly(this.selected?.id).brake !== build.brake
@@ -84,7 +84,8 @@ export const state = {
 }
 export const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 // Selected on one wheel at a time; `state.wheel` says which.
-export const sidedParts = ['rim', 'caliper', 'rim-brake', 'hub']
+const brakeParts = Object.values(calipers)
+export const sidedParts = ['rim', ...brakeParts, 'hub']
 
 // The GLBs require separate owners for each mechanism. Present one hub in
 // the directory, with the parts of the mechanism being inspected underneath.
@@ -113,7 +114,7 @@ export function visibleChildren(part: Part) {
 
 export function partName(part: Part) {
   if (hubOwner(part.id)) return '花鼓'
-  if (part.id === 'rd-cage' && build.groupset.id === 'dura-ace') return '导轮架与张紧弹簧'
+  if (part.id === 'rd-cage' && ['red', 'force'].includes(build.groupset.id)) return '导轮架与液压阻尼器'
   if (part.id === 'thru-axle' && build.frameset.axle === 'qr') return '前后快拆杆'
   if (part.id === 'seatpost' && build.frameset.isp) return '一体式座管与顶部夹座'
   if (part.id === 'rim-tape') {
@@ -207,7 +208,7 @@ export function select(
     }
     state.hub.covered = false
   }
-  if (id === 'caliper' || id === 'rim-brake') {
+  if (brakeParts.includes(id)) {
     state.wheel = 'front'
     state.mounted = assembly(id).brake === build.brake
   }
