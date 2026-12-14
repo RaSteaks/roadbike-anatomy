@@ -98,11 +98,13 @@
   }
 }
 .kit small,
-.pane[data-pane="config"] small {
+.pane[data-pane="config"] small,
+.fitted small {
   display: block;
   margin-top: 6px;
   font-size: 12px;
 }
+.frame-brand img,
 .model-field img,
 .gear-note img,
 .bar-types img {
@@ -111,7 +113,7 @@
   width: 56px;
   height: 38px;
 }
-[data-theme='dark'] :is(.model-field, .bar-types, .gear-note) img {
+[data-theme='dark'] :is(.frame-brand, .model-field, .bar-types, .gear-note) img {
   filter: brightness(1.8) drop-shadow(0 0 1px #ffffff82);
 }
 .choice {
@@ -410,6 +412,19 @@
     grid-template-columns: repeat(3, 1fr);
   }
 }
+.frame-picker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 9px;
+}
+.frame-brand {
+  display: flex;
+  align-items: end;
+  gap: 10px;
+}
+.fitted .frame-picker {
+  margin-top: 10px;
+}
 .frame-paint {
   display: flex;
   align-items: center;
@@ -469,11 +484,13 @@
 .bar-types + .choice,
 .meter-setting,
 .kit .section-link,
-.pane[data-pane="config"] .section-link {
+.pane[data-pane="config"] .section-link,
+.fitted .section-link {
   margin-top: 12px;
 }
 .kit .section-link,
-.pane[data-pane="config"] .section-link {
+.pane[data-pane="config"] .section-link,
+.fitted .section-link {
   color: var(--accent);
   font-size: 13px;
   gap: 4px;
@@ -486,4 +503,52 @@
   color: var(--muted);
   font-size: 12px;
   line-height: 1.6;
+}
+
+/* A part's profile: what is fitted on this bike, and the one choice that changes it. */
+.fitted {
+  margin-top: 18px;
+  padding: 12px 14px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.fitted h3 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.fitted-line {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text);
+}
+.fitted-line b {
+  color: var(--ink);
+  font-weight: 620;
+}
+.fitted-note {
+  margin-bottom: 4px;
+  font-size: 12px;
+  color: var(--accent);
+}
+.fitted > :is(.config-line, .hub-choice, .choice, .model-field, .bar-types, .rim-fields, .meter-setting) {
+  margin-top: 10px;
+}
+.fitted .section-link {
+  margin-top: 6px;
+  min-height: 28px;
+  padding: 0;
+}
+.resources {
+  display: grid;
+  gap: 10px;
+  font-size: 13px;
+}
+.resources .road-docs,
+.resources .road-lineup {
+  margin-top: 0;
+}
+.fitted .compare-link {
+  margin-top: 4px;
 }

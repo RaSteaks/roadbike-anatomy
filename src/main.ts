@@ -5,11 +5,13 @@ import { preloadBike } from './scene/download'
 import { chooseChain, chooseRotor, hubFreehubs, state, notify, reduced, select, subscribe } from './state/store'
 import { hubOwner, hubSystem } from './state/hubs'
 import { chainType } from './state/chains'
-import { back, explodable, explode, setAnimator } from './state/navigate'
+import { back, explodable, explode, openExploded, setAnimator } from './state/navigate'
 import { readPreference, savePreference } from './state/storage'
 import { breadcrumb, infoPanel, mechanismPanel, results, tree } from './ui/panels'
 import { icon } from './ui/icons'
 import { showLibrary } from './ui/library'
+import { showGlossary } from './ui/glossary'
+import { closeCompare, showCompare } from './ui/compare'
 import { activateHubClip, handleHubButton, setHubPhase, updateHubPanel } from './ui/hub'
 import { dragSheet, setSheet, sheetOpen } from './ui/sheet'
 import { guideMarkup, setupGuide } from './ui/guide'
@@ -30,7 +32,9 @@ el('#app').innerHTML = `
   ${tool('theme', '切换深浅色', 'moon')}
 </header>
 <aside id="directory"><div class="heading">结构目录${tool('close', '关闭目录', 'close')}</div><nav id="tree" aria-label="结构目录"></nav>
-<div class="directory-foot"><button class="entry library-entry" data-library="">${icon('library', 20)}<span>文档与白皮书</span></button></div></aside>
+<div class="directory-foot"><button class="entry library-entry" data-compare="">${icon('layers', 20)}<span>套件对比</span></button>
+<button class="entry library-entry" data-glossary="">${icon('glossary', 20)}<span>名词解释</span></button>
+<button class="entry library-entry" data-library="">${icon('library', 20)}<span>文档与白皮书</span></button></div></aside>
 <button id="veil" aria-label="收起目录" hidden></button>
 <main>
   <div id="drawing"><i class="contact"></i><i class="contact"></i><img id="poster" src="${previewUrl()}" alt="整车渲染预览"></div>
@@ -188,9 +192,8 @@ function showSection() {
     pane.hidden = pane.dataset.pane !== current
 }
 
-function changeBuild(control: HTMLButtonElement | HTMLSelectElement) {
-  const field = control.dataset.build!
-  const next = choose(field, control.value)
+function applyBuild(field: string, value: string) {
+  const next = choose(field, value)
   if (next.groupset !== build.groupset || field === 'reset') {
     state.freehub = hubFreehubs.find((type) => type === next.groupset.driver) ?? 'HG'
   }
@@ -206,6 +209,11 @@ function changeBuild(control: HTMLButtonElement | HTMLSelectElement) {
   }
   saveBuild(next)
   notify('build')
+}
+
+function changeBuild(control: HTMLButtonElement | HTMLSelectElement) {
+  const field = control.dataset.build!
+  applyBuild(field, control.value)
   const selector =
     control instanceof HTMLButtonElement && control.value
       ? `[data-build="${field}"][value="${control.value}"]`
@@ -224,18 +232,24 @@ function updateSearch() {
   list.hidden = false
 }
 
-// Documents are not mesh nodes. Keep the current part, zoom and build in place.
+// Documents and the glossary are pages over the drawing, not mesh nodes.
+// Keep the current part, zoom and build in place.
+const pages = { library: '文档与白皮书', glossary: '名词解释', compare: '套件对比' }
+let page: keyof typeof pages = 'library'
 function navigation() {
   el('#path').innerHTML = library.hidden
     ? breadcrumb()
-    : `<button data-id="">整车</button>${icon('right', 12)}<span>文档与白皮书</span>`
+    : `<button data-id="">整车</button>${icon('right', 12)}<span>${pages[page]}</span>`
   treeNav.innerHTML = tree(expanded, !library.hidden)
-  const entry = el('.library-entry')
-  if (library.hidden) entry.removeAttribute('aria-current')
-  else entry.setAttribute('aria-current', 'page')
+  for (const entry of document.querySelectorAll<HTMLElement>('.library-entry')) {
+    const current = !library.hidden && entry.dataset[page] !== undefined
+    if (current) entry.setAttribute('aria-current', 'page')
+    else entry.removeAttribute('aria-current')
+  }
 }
 
 function returnToBike() {
+  closeCompare()
   library.hidden = true
   navigation()
   if (mobile.matches) return el('#menu').focus()
@@ -258,18 +272,29 @@ document.addEventListener('click', (event) => {
   const button = target.closest('button')
   if (!button) return
   const data = button.dataset
-  if (data.library !== undefined) {
+  if (data.library !== undefined || data.glossary !== undefined || data.compare !== undefined) {
     drawer(false)
     search.value = ''
     list.hidden = true
+    closeCompare()
     library.hidden = false
+    page = data.compare !== undefined ? 'compare' : data.glossary !== undefined ? 'glossary' : 'library'
     navigation()
-    showLibrary(library, data.library)
+    if (data.compare !== undefined) showCompare(library, data.compare)
+    else if (data.glossary !== undefined) showGlossary(library, data.glossary)
+    else showLibrary(library, data.library!)
     treeNav.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' })
     return
   }
   if (data.return !== undefined) {
     returnToBike()
+    return
+  }
+  if (data.frame) {
+    select('frame')
+    applyBuild('frameset', data.frame)
+    if (mobile.matches) setSheet(true)
+    else if (document.body.classList.contains('wide')) widen(false)
     return
   }
   if (data.chain) {
@@ -285,6 +310,11 @@ document.addEventListener('click', (event) => {
     // The panel is rebuilt; keep focus on the same entry for keyboard users.
     if (target.closest('#panel'))
       panel.querySelector<HTMLElement>(`[data-rotor="${data.rotor}"]`)?.focus({ preventScroll: true })
+    return
+  }
+  if (data.exploded) {
+    // From the glossary: leave the page for the part's exploded view.
+    openExploded(data.exploded)
     return
   }
   if (data.explode !== undefined) {
@@ -463,8 +493,9 @@ document.addEventListener('keydown', (e) => {
   }
   if (e.key === '/' && !(e.target instanceof HTMLInputElement)) {
     e.preventDefault()
-    if (library.hidden) search.focus()
-    else el('#library input').focus()
+    const field = library.querySelector<HTMLInputElement>('input[type=search]')
+    if (library.hidden || !field) search.focus()
+    else field.focus()
     return
   }
   const key = e.key
@@ -479,7 +510,7 @@ document.addEventListener('keydown', (e) => {
   // The name and its disclosure button occupy one row for up/down navigation.
   const entries = [
     ...area.querySelectorAll<HTMLButtonElement>(
-      'button[data-id], button[data-enter], button[data-library], button[data-rotor], button[data-chain]',
+      'button[data-id], button[data-enter], button[data-library], button[data-glossary], button[data-frame], button[data-rotor], button[data-chain]',
     ),
   ]
   const i = entries.findIndex(
@@ -511,6 +542,7 @@ subscribe((change) => {
     return
   }
   if (change === 'select') {
+    closeCompare()
     library.hidden = true
     stop()
     drawer(false)

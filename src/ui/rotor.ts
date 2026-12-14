@@ -71,7 +71,7 @@ export function rotorComparison() {
     .join('')
   return `<div class="hub-catalog rotor-catalog">
     <h3>碟片结构对照</h3>${rows}
-    <p>选择结构只切换教学模型，整车碟片在「搭配 → 套件」中更换。</p>
+    <p>选择结构只切换教学模型，车上的碟片在上方「这辆车上」中更换。</p>
     <details><summary>尺寸与接口</summary>
       <p>公路车常见 140 与 160 mm，山地车多用 180 与 203 mm。卡钳转接座决定可用的盘径。</p>
       <p>六钉碟片的螺栓孔距为 44 mm，用 T25 螺栓；Center Lock 碟片靠花键与锁环固定。<a target="_blank" rel="noopener" href="https://www.sram.com/en/service/articles/SRAM-Brake-Rotor-Overview">SRAM 碟片总览</a> 列出了各系列的厚度和接口。</p>

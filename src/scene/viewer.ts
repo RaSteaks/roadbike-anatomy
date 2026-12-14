@@ -153,13 +153,19 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
           rect.bottom > r.top - 4,
       )
     // Keep the nearest uncluttered title for parts that project onto each other.
-    // A label in the way first gives up its purpose line, then hides.
+    // A label in the way first gives up its purpose line, then hangs below its
+    // point instead of above, and hides only when neither side is free.
     for (const anchor of anchors) {
       const el = anchor.element
       if (el.classList.contains('squeezed')) el.classList.remove('squeezed', 'terse')
+      el.classList.remove('flipped')
       let rect = keepInside(el, area)
       if (clashes(rect) && !el.classList.contains('terse')) {
         el.classList.add('squeezed', 'terse')
+        rect = keepInside(el, area)
+      }
+      if (clashes(rect) && !el.classList.contains('below')) {
+        el.classList.add('flipped')
         rect = keepInside(el, area)
       }
       const clash = clashes(rect)
@@ -176,7 +182,6 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
     const shift = Math.round(Math.max(area.left + 6 - left, Math.min(0, area.right - 6 - right)))
     if (shift === old) return rect
     el.dataset.shift = String(shift)
-    el.style.translate = shift ? shift + 'px 0' : ''
     el.style.setProperty('--shift', shift + 'px')
     return el.getBoundingClientRect()
   }
@@ -386,8 +391,10 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
       const tag = document.createElement('button')
       describe(tag, partName(item), item.summary)
       tag.className = 'label'
-      // Crowded views keep each part's purpose until the label is pointed at.
-      if (items.length > 7) tag.classList.add('terse')
+      // Only the six systems, spread around the whole bike, keep their purpose
+      // line. Inside a group or detail scene the labels stand among the parts,
+      // so they show names and reveal the purpose when pointed at.
+      if (items !== categories) tag.classList.add('terse')
       tag.dataset.id = item.id
       tag.style.setProperty('--part', color(item.id))
       const anchor = new CSS2DObject(tag)

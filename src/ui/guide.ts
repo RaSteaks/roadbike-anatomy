@@ -45,6 +45,7 @@ export const guideMarkup = `
       ${row('tag', '部件标注', '默认开启，标出每个部件的名称<span class="guide-mouse">和作用；鼠标停在模型上也会提示</span><span class="guide-touch">，点名称看作用</span>。右上角可开关。')}
       ${row('cube', '部件档案', '<span class="guide-mouse">右侧</span><span class="guide-touch">从底部上拉</span>查看介绍、参数，并能更换配置看不同组合装上车的样子。')}
       ${row('groupset', '套件档次', '点开「套件」，档案里按品牌列出由入门到旗舰的各档差别，可直接装到车上对比。')}
+      ${row('glossary', '名词解释', '「2×12 速」「齿比」「无钩」这类专业名词，在目录底部集中解释，也能直接搜索。')}
       ${row('library', '文档与白皮书', '目录底部汇集厂商资料，可对照阅读。')}
     </ul>
   </section>

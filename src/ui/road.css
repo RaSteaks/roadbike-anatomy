@@ -11,9 +11,6 @@
 .kit:has(.road-lineup) .pair:has(option[value='Campagnolo']:checked) .choice {
   flex-basis: 100%;
 }
-.road-lineup tr:focus-within {
-  background: var(--faint);
-}
 .road-lineup a:focus-visible,
 .road-docs a:focus-visible {
   outline-offset: 1px;
@@ -41,40 +38,6 @@
   margin: 8px 0;
   font-size: 12px;
   line-height: 1.65;
-}
-.road-lineup table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: left;
-}
-.road-lineup tr {
-  border-bottom: 1px solid var(--border);
-}
-.road-lineup th {
-  width: 36%;
-  padding-right: 6px;
-  font-weight: 600;
-}
-.road-lineup th small {
-  display: block;
-  font-size: 12px;
-  font-weight: 400;
-  color: var(--muted);
-  margin: 0;
-}
-.road-lineup td,
-.road-lineup th {
-  padding: 6px 0;
-}
-.road-lineup td div {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  flex-wrap: wrap;
-}
-.road-lineup td span {
-  color: var(--text);
-  font-size: 11px;
 }
 .road-lineup a,
 .road-docs a {

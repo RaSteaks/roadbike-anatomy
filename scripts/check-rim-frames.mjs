@@ -36,15 +36,16 @@ export async function checkRimFrames(browser, url, check, shot, errors) {
     await pick('groupset', 'groupset', '105')
     await pick('wheelset', 'diameter', '584')
     await pick('wheelset', 'tireWidth', '32')
-    for (const [id, kit, lever] of [
-      ['road-logic', 'dura-ace', 'ST-R9250'],
-      ['caad12', 'ultegra', 'ST-R8150'],
-      ['sl5', 'rival', 'Rival 22 DoubleTap'],
+    for (const [brand, id, kit, lever] of [
+      ['Ritchey', 'road-logic', 'dura-ace', 'ST-R9250'],
+      ['Cannondale', 'caad12', 'ultegra', 'ST-R8150'],
+      ['Specialized', 'sl5', 'rival', 'Rival 22 DoubleTap'],
     ]) {
       if (id === 'caad12') await pick('groupset', 'groupset', 'ultegra')
       if (id === 'sl5') await pick('groupset', 'brand', 'SRAM')
       const loaded = page.waitForResponse((r) => r.url().endsWith('/options/' + id + '.glb'))
-      await pick('frameset', 'frameset', id)
+      await pick('frameset', 'frameBrand', brand)
+      assert.equal(await field('frameset').inputValue(), id)
       assert((await loaded).ok())
       assert.equal(await field('groupset').inputValue(), kit)
       assert.equal(await field('diameter').inputValue(), '622')

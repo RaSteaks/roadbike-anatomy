@@ -1,10 +1,11 @@
-import { beds, blackIncHub, brakeLever, brakes, build, installedHub, installedRotor, meters, nipples, tires } from '../state/build'
+import { beds, blackIncHub, brakeLever, brakes, build, frameBrands, installedHub, installedRotor, kitRotor, meters, nipples, tires } from '../state/build'
 import {
   configurable,
   configurator,
   gears,
+  fittedPart,
+  frameResults,
   sectionControls,
-  selectedBuild,
   tireSize,
   wheelSize,
 } from './configurator'
@@ -13,11 +14,12 @@ import type { Part } from '../content/load'
 import { partName, state, visibleChildren } from '../state/store'
 import { icon } from './icons'
 import { currentHub, hubComparison, hubPanel } from './hub'
-import { roadDocuments, roadLineups, roadResults } from './road'
+import { roadDocuments, roadResults } from './road'
 import { groupsetTiers } from './tiers'
+import { glossaryResults } from './glossary'
 import { hubOwner, hubPreview, hubSystems, shortHubTitle } from '../state/hubs'
 import { chainComparison, chainPanel, chainResults, chainSource, chainSpecs, chainSummary } from './chain'
-import { rotorComparison, rotorPanel, rotorResults, rotorSource, rotorSpecs, rotorSummary } from './rotor'
+import { currentRotor, rotorComparison, rotorPanel, rotorResults, rotorSource, rotorSpecs, rotorSummary } from './rotor'
 
 export function tree(expanded: ReadonlySet<string>, library = false) {
   const row = (part: Part): string => {
@@ -303,26 +305,43 @@ export function infoPanel() {
       <button role="tab" data-tab="info" aria-selected="true">档案</button>
       <button role="tab" data-tab="config" aria-selected="false">${icon('adjust', 14)}搭配</button></div>`
     : ''
+  // Manufacturer papers belong to the groupset's own parts. A rotor from
+  // another maker carries its own source instead of the kit rotor's manual.
+  const ownRotor = p.id === 'rotor' || owner?.id === 'rotor'
+  const documents =
+    state.category?.id === 'groupset' && p.level > 1 && !(ownRotor && currentRotor().id !== kitRotor().id)
+      ? roadDocuments(p.id, state.path[1].id)
+      : ''
+  const resources =
+    documents +
+    source +
+    meterSource +
+    (p.id === 'rotor' ? rotorSource() : '') +
+    (p.id === 'chain' ? chainSource() : '')
+  const frameCatalog = ['frameset', 'frame', 'fork'].includes(p.id)
+  const brands = frameCatalog ? frameBrands.map((item) => item.brand) : p.brands
+  // What it does, what is fitted here, its numbers and parts, how it works,
+  // then care and further reading.
   return `<div class="panel-head"><div class="panel-title"><h1>${title}</h1><div lang="en">${en}</div></div>${tabs}</div>
     ${tabs ? `<div class="pane" data-pane="config" hidden>${sectionControls(state.category!.id)}</div>` : ''}
     <div class="pane" data-pane="info">
-    <p class="summary">${summary}</p>${action}${selectedBuild()}
+    <p class="summary">${summary}</p>${action}
     ${p.id === 'caliper' || p.id === 'cable-caliper' ? `<div class="parts">
       <button data-enter="${p.id === 'caliper' ? 'cable-caliper' : 'caliper'}">对照${p.id === 'caliper' ? '线拉碟刹摇臂' : '液压碟刹活塞'}</button>
       <button data-id="${p.id === 'caliper' ? 'hose' : 'disc-cable'}">查看${p.id === 'caliper' ? '液压油管' : '碟刹拉线'}</button></div>` : ''}
     ${state.hubOverview && !front ? hubComparison() : ''}
+    ${fittedPart()}
     <h3>关键参数</h3>${specs(currentSpecs(p))}
-    ${state.category?.id === 'groupset' && p.level > 1 ? roadDocuments(p.id, state.path[1].id) : ''}
     ${links ? `<h3>${p.id === 'tube-valve' ? '气嘴分类' : '组成部件'}</h3><div class="parts">${links}</div>` : ''}
-    ${p.id === 'groupset' ? groupsetTiers() + roadLineups(true) : ''}
-    ${source}${meterSource}${p.id === 'rotor' ? rotorSource() : ''}${p.id === 'chain' ? chainSource() : ''}
+    ${p.id === 'groupset' ? groupsetTiers() : ''}
     <h3>工作原理</h3><p>${p.description.replaceAll('\n\n', '</p><p>')}</p>
     ${hubPage && owner ? hubComparison() : ''}
     ${p.id === 'rotor' ? rotorComparison() : ''}
     ${p.id === 'chain' ? chainComparison() : ''}
     <h3>结构要点</h3><ul>${p.anatomy.map((item) => '<li>' + item + '</li>').join('')}</ul>
-    <h3>主流品牌</h3><p class="brands">${p.brands.join('、')}</p>
-    <h3>选购与保养</h3><p>${p.tips.join(' ')}</p>${note}</div>`
+    <h3>选购与保养</h3><p>${p.tips.join(' ')}</p>
+    <h3>${frameCatalog ? '可选品牌' : '主流品牌'}</h3><p class="brands">${brands.join('、')}</p>
+    ${resources ? `<h3>资料</h3><div class="resources">${resources}</div>` : ''}${note}</div>`
 }
 
 export function mechanismPanel() {
@@ -381,7 +400,18 @@ export function results(term: string) {
     if (names.some((value) => value.includes(query))) return 2
     return part.summary.toLowerCase().includes(query) ? 3 : 4
   }
+  // An exact part name must stay ahead of series and glossary suggestions
+  // because Enter activates the first result.
+  const parts = [...catalog.values()]
+    .filter((p) => !hubOwner(p.id) || p.id === 'hub')
+    .map((part) => ({ part, rank: rank(part) }))
+    .filter((match) => match.rank < 4)
+    .sort((a, b) => a.rank - b.rank)
+    .slice(0, 14)
+  const partButton = (p: Part) => `<button data-id="${p.id}">${partName(p)}<small>${p.name_en}</small></button>`
   return (
+    parts.filter((match) => match.rank === 0).map(({ part }) => partButton(part)).join('') +
+    frameResults(query) +
     hubSystems
       .filter(
         (s) =>
@@ -396,20 +426,14 @@ export function results(term: string) {
           `<button data-enter="${s.owner}" data-system="${s.id}">${s.title}<small>${s.label}</small></button>`,
       )
       .join('') +
+      glossaryResults(query) +
       roadResults(query) +
       rotorResults(query) +
       chainResults(query) +
       (query.length >= 2 && '文档与白皮书 用户手册 技术手册 technical library documents white paper'.includes(query)
         ? '<button data-library="">文档与白皮书<small>Technical Library</small></button>'
         : '') +
-      [...catalog.values()]
-        .filter((p) => !hubOwner(p.id) || p.id === 'hub')
-        .map((part) => ({ part, rank: rank(part) }))
-        .filter((match) => match.rank < 4)
-        .sort((a, b) => a.rank - b.rank)
-        .map((match) => match.part)
-        .slice(0, 14)
-        .map((p) => `<button data-id="${p.id}">${partName(p)}<small>${p.name_en}</small></button>`)
+      parts.filter((match) => match.rank !== 0).map(({ part }) => partButton(part))
         .join('') || '<p>没有找到匹配的零件</p>'
   )
 }

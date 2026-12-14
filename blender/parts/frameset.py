@@ -3,6 +3,7 @@ import bpy
 import bmesh
 from config import BUILDS, BB, TOP, HEAD, STEER, SEAT, REAR, FRONT, CROWN, CLAMP, HANGER_EYE
 from lib.geom import X, Y, Z, Vector, radial, thread, Shape, fuse, curve, cut_bores
+from disc_profiles import PROFILES as STUDIES
 from lib.hierarchy import part
 from lib.materials import FINISH, material
 
@@ -63,7 +64,7 @@ def sculpt(g, pts, sizes, aero=0, finish='paint'):
     g.tube(curve(pts,5), [(r.x,r.y) for r in radii],finish,32,Y,aero)
 
 
-def head_and_top(g, name, top, nose):
+def head_and_top(g, name, top, nose, profile):
     # The protruding nose is forward of the steerer, while the bearing seats
     # stay concentric. The bottom seam follows the sloping fork crown.
     forward = Y.cross(STEER)
@@ -104,6 +105,10 @@ def head_and_top(g, name, top, nose):
         'monza': [(8,483,10),(171,503,12),(298,520,14),(348,528,21)],
         'o2-vam': [(22,477,5),(179,498,8),(302,516,13),(364,527,18)],
     }[name]
+    if profile:
+        # Anchor the slope to the new seat cluster while keeping the headset fixed.
+        dz = (top.z-BB.z)-SEAT.z*PROFILES[name][0]
+        roof = [(x,z+dz*(390-x)/535,d*profile['roof']) for x,z,d in roof]
     shoulder = {'factor-one':12,'ostro-vam':10,'monza':11,'o2-vam':7}.get(name,15)
     # Finish inside the steering barrel. The ONE has a narrower waist
     # behind its external fork, so the last section must recede sooner.
@@ -113,7 +118,7 @@ def head_and_top(g, name, top, nose):
               (17,roof[3][2]),end],.09)
 
 
-def stays(g, name, junction):
+def stays(g, name, junction, profile):
     supports = []
     for s in (-1,1):
         dropout = REAR+Y*s*75
@@ -149,13 +154,20 @@ def stays(g, name, junction):
                     dropout.lerp(end,.78)+Y*s*9,dropout.lerp(end,.9)+Y*s*8,end]
             sizes = [(7.5,12),(5.7,thickness),(5.8,thickness),(6.3,thickness+.4),
                      (7,thickness+1),(10,thickness+4)]
+        if profile:
+            for i in range(1,len(path)-1):
+                path[i].y += s*profile['flare']*sin(pi*i/(len(path)-1))
+                sizes[i] = (sizes[i][0],sizes[i][1]*profile['stay'])
         if name=='factor-one':
             path[-3] += Y*s*11
             path[-2] += Y*s*12
-        if s==1 and name in ('aeroad','s5','reacto','litening','propel','factor-one','monza'):
+        # Low junctions flatten the stay across the common caliper envelope.
+        # Use the steep S5 exit at the axle before blending into the upper stay.
+        low = profile and profile['seat'][1] < 350
+        if s==1 and (low or name in ('aeroad','s5','reacto','litening','propel','factor-one','monza')):
             # Narrow the inner shoulder above the non-drive dropout to leave
             # room for the rear caliper's trailing cylinder.
-            if name in ('s5','factor-one'):
+            if low or name in ('s5','factor-one'):
                 path[1] = dropout+Vector((50,-10,67))
             path.insert(1,dropout+Vector((23,-6,34)))
             sizes.insert(1,(6,8))
@@ -221,7 +233,7 @@ def factor_fork(g, name):
     return min(path[len(path)//2:],key=lambda p:abs(p.z-FRONT.z-80))
 
 
-def blades(g, name):
+def blades(g, name, profile):
     # A blade section is (above BB, forward of BB, half-depth along the
     # local chord). Both dropouts end at the fixed thru-axle.
     paths = {
@@ -245,6 +257,11 @@ def blades(g, name):
         for z,x,d in paths:
             y = 54-(z-70)*.038
             if z>380: y=32
+            if profile:
+                sweep = sin(pi*(z-70)/345)
+                x += profile['rake']*sweep
+                y += profile['flare']*sweep
+                d *= profile['blade']
             pts.append(BB+Vector((x,y*s,z)))
             sizes.append((8+(z-70)*.014,d))
         sculpt(g, [*pts,FRONT+Y*55*s], [*sizes,(8,11.5)], .11)
@@ -300,6 +317,27 @@ def finish(obj, name, fork):
 
 
 def build(cat, option=BUILDS['frameset'][0], *, study=False):
+    # The web viewer reuses wheel, BB and headset anchors across models.
+    # Share the study sections, but reserve size-specific fitting for bike.blend.
+    profile = None
+    if title := option.get('study'):
+        family, *values = STUDIES[title].split()
+        height, join, seat, post, nose, depth = map(int,values[:-1])
+        option = dict(option, id=family,
+                      hatch=title.startswith(('Trek Domane SLR','Argon 18 Krypton','BMC Roadmachine','Cannondale Synapse')),
+                      split=title in ('Colnago Y1Rs','Lotus Type 136'))
+        # Keep the joints buried in the BB and head tube. Increase chord
+        # gradually through the free span for the deeper aero profiles.
+        down = DOWN[family]
+        scale = depth/down[len(down)//2][3]
+        # The S5 envelope already reaches the clearance limit of the front tyre.
+        chord = min(scale,1) if family=='s5' else scale
+        line = [(x,z,w,d*chord) for x,z,w,d in down]
+        line[0],line[-1] = down[0],down[-1]
+        profile = dict(seat=(height,join,seat,post,nose), down=line,
+                       flare=8 if option['brand']=='Lotus' else (depth-26)*.16,
+                       blade=1.32 if title=='Specialized Tarmac SL9' else scale**.5, roof=(seat/PROFILES[family][2])**.4,
+                       stay=scale**.4, rake=(nose-5)*.35)
     from parts import brakes
     name = option['id']
     factor = option['brand']=='Factor'
@@ -308,14 +346,14 @@ def build(cat, option=BUILDS['frameset'][0], *, study=False):
     if option.get('axle')=='qr':
         from parts import rim_frames
         return rim_frames.build(cat,option,study=study)
-    height, join, seat, post, nose = PROFILES[name]
+    height, join, seat, post, nose = profile['seat'] if profile else PROFILES[name]
     top = BB+SEAT*height
     junction = BB+SEAT*join
     if name=='factor-one':
         junction -= X*11
     g = part(cat, 'frame', (0, 0, 10), (45, 0, 552))
-    head_and_top(g, name, top, nose)
-    line = DOWN[name]
+    head_and_top(g, name, top, nose, profile)
+    line = profile['down'] if profile else DOWN[name]
     # Taper both ends of the transition inside the steering barrel. A flat
     # tube cap that reaches the skin leaves a visible shelf under the headset.
     shoulder = [(min(w,23) if z>360 else w,d) for x,z,w,d in line[:-1]]
@@ -342,7 +380,14 @@ def build(cat, option=BUILDS['frameset'][0], *, study=False):
         # Continue the rear-wheel cutout through the shoulder of the seat tube.
         for i in (1,2,3):
             tube[i] += X*5
-    if name == 'madone':
+    if option.get('split'):
+        # Two seat-mast supports leave an open channel over the rear wheel.
+        for side in (-1,1):
+            sculpt(g,[junction+Y*side*10, junction+X*18+Z*46+Y*side*24,
+                      top+X*46-Z*12+Y*side*18,top+X*78-Z*6+Y*side*8],
+                   [(12,22),(9,17),(9,15),(12,16)])
+        g.tube([top-SEAT*40,top],(17,post+5),'paint',40)
+    elif name == 'madone':
         # Each seatstay continues diagonally into the upper tube. Between
         # them an open tunnel passes below the short cantilevered seat mast.
         for side in (-1,1):
@@ -365,9 +410,9 @@ def build(cat, option=BUILDS['frameset'][0], *, study=False):
             sizes.extend([(12,15),(11,13)])
     sculpt(g, tube, sizes,.12)
     g.ring(BB, Y, 31, 22, 72, 'paint', 64, 2)
-    supports = stays(g, name, junction)
+    supports = stays(g, name, junction, profile)
     shell = g.finish('MESH_frame_monocoque')
-    resolution = 1.92
+    resolution = 1.12 if study else 1.92
     if factor:
         resolution = 1.05 if study else 1.55
     fuse(shell, resolution, smooth_steps=20)
@@ -385,7 +430,7 @@ def build(cat, option=BUILDS['frameset'][0], *, study=False):
     # Locate the bottle bosses on the finished surface. A fixed offset leaves
     # them floating on slender profiles and buries them in deep aero tubes.
     offset = Vector(g.parent['origin_mm'])
-    if name=='monza':
+    if name=='monza' or option.get('hatch'):
         # Trace the removable storage hatch against the actual down-tube skin.
         axis = Vector((.67,0,.742))
         outward = Y.cross(axis) * -1
@@ -417,13 +462,13 @@ def build(cat, option=BUILDS['frameset'][0], *, study=False):
     g = part(cat, 'fork', (246, 0, -55), (510, 0, 591))
     # A continuous return wall leaves the top of the steerer open in L2.
     if name=='factor-one':
-        profile = [(-7,14),(35,8),(118,8),(169,13.5),(173,14.3),(204,14.3)]
+        steerer = [(-7,14),(35,8),(118,8),(169,13.5),(173,14.3),(204,14.3)]
     else:
-        profile = [(-19,25),(0,23),(45,15),(204,14.3)]
-    g.lathe(CROWN,STEER,profile+[(h,r-2.2) for h,r in reversed(profile)],'carbon',48)
+        steerer = [(-19,25),(0,23),(45,15),(204,14.3)]
+    g.lathe(CROWN,STEER,steerer+[(h,r-2.2) for h,r in reversed(steerer)],'carbon',48)
     g.finish('MESH_fork_steerer')
     g = Shape(g.parent)
-    anchor = factor_fork(g,name) if factor else blades(g,name)
+    anchor = factor_fork(g,name) if factor else blades(g,name,profile)
     fork = g.finish('MESH_fork_blades')
     fuse(fork, 1.0 if study else 1.62, smooth_steps=16 if factor else 10)
     machine_bores(fork, FRONT)

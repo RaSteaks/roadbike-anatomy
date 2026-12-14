@@ -4,6 +4,15 @@ import type { HubSystem } from './hubs'
 import { readPreference, savePreference } from './storage'
 
 export { options }
+
+// Derive the brand from the fitted frame so reloads and failed downloads
+// restore both selectors together, with no second saved preference.
+export const frameBrands = [...new Set(options.frameset.map((frame) => frame.brand))]
+  .sort((a, b) => a.localeCompare(b, 'en'))
+  .map((brand) => ({
+    brand,
+    models: options.frameset.filter((frame) => frame.brand === brand),
+  }))
 export const depths = [28, 30, 32, 33, 35, 36, 40, 45, 48, 50, 51, 55, 58, 60, 62, 65, 80]
 const minTireByRim = new Map([
   [19, 23],
@@ -204,6 +213,11 @@ export function choose(field: string, value: string): Build {
   if (field === 'tireWidth' && tireWidths.includes(Number(value))) next.tireWidth = Number(value)
   if (field === 'groupset')
     next.groupset = options.groupset.find((x) => x.id === value) ?? build.groupset
+  if (field === 'frameBrand') {
+    const models = frameBrands.find((item) => item.brand === value)?.models
+    // Preserve brake compatibility when a brand has both disc and rim frames.
+    next.frameset = models?.find((frame) => frame.axle === build.frameset.axle) ?? models?.[0] ?? build.frameset
+  }
   if (field === 'frameset')
     next.frameset = options.frameset.find((x) => x.id === value) ?? build.frameset
   if (field === 'cockpit' || field === 'barModel')

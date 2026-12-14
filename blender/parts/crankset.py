@@ -4,7 +4,7 @@ from math import atan2, copysign, cos, pi, radians, sin, tau
 import bpy
 
 from config import ARM
-from lib.geom import Y, radial, thread
+from lib.geom import Shape, Y, curve, radial, thread
 from lib.materials import FINISH
 
 FINISH.update({
@@ -91,7 +91,7 @@ def arm_mark(mesh, center, option):
             'crank-cut','crank-logo',drive_only=True,resolution=4)
 
 
-def crank(g, p, side, arm, option):
+def crank(g, p, side, arm, option, *, detail=False):
     model = crank_model(option)
     outward = side*Y
     across = Y.cross(arm).normalized()
@@ -115,7 +115,8 @@ def crank(g, p, side, arm, option):
         rows.append([p+arm*t+across*(offset+w*u)+outward*(d+h*v) for u,v in ARM_PROFILE])
     # The flat end of the arm stops before the open pedal bore.
     rows.append([pedal+across*(w*u)+outward*(6.1*v)-along*8.8 for u,v in ARM_PROFILE])
-    finished_loft(g, rows, (flank, flank, flank, finish, finish, finish, finish, trim, trim,
+    loft = sculpted_loft if detail else finished_loft
+    loft(g, rows, (flank, flank, flank, finish, finish, finish, finish, trim, trim,
                              flank, 'crank-black', 'crank-black', finish, 'crank-black', 'crank-black'))
 
     # Asymmetric machined stripe on Rival, twin carbon facets on Force.
@@ -128,21 +129,43 @@ def crank(g, p, side, arm, option):
                 width = (.06,.15,.55,.71,.75,.1)[i] if model=='rival' else (.04,.4,.36,.24,.12,.02)[i]
                 strip = edge.lerp(center,width)
                 stripe.append([edge+outward*.32,strip+outward*.43,strip-outward*.12,edge-outward*.12])
-            g.loft(stripe,'crank-cut' if model=='rival' else 'crank-facet')
+            accent = 'crank-cut' if model=='rival' else 'crank-facet'
+            if detail:
+                # Keep overlapping decorative strips out of the Exact bore
+                # boolean: the two shells intersect along the forged edge.
+                strips = Shape(g.parent,'crank-trim')
+                sculpted_loft(strips,stripe,(accent,)*4)
+                strips.finish()
+            else:
+                g.loft(stripe,accent)
     rows = []
-    for i in range(48):
-        a = i*tau/48
+    segments = 128 if detail else 48
+    for i in range(segments):
+        a = i*tau/segments
         u = along*cos(a)+across*sin(a)
         radius = 1/max(abs(sin(a))/w,-cos(a)/9.15) if cos(a)<0 else w
         rows.append([pedal+u*r+outward*y for r,y in (
             (6.8,-5.9),(6.8,5.6),(7.7,5.6),(8,6.23),(max(8.25,radius-3),5.92),
             (radius-.65,4.8),(radius,1.8),(radius,-3),(radius-.65,-5.9))])
-    finished_loft(g,rows,('crank-dark-cut','crank-dark-cut',flank,finish,finish,flank,
-                          'crank-black',flank,finish),loop=True)
-    g.tube(thread(pedal-outward*5.4,Y,6.78,side*10.8,9,24),.24,'crank-dark-cut',6)
+    if detail:
+        # Round the pedal eye into the forged end and retain the flat washer seat.
+        for row in rows:
+            row.insert(5,row[4].lerp(row[5],.64)+outward*.28)
+            row.insert(7,row[6].lerp(row[7],.45)+outward*.34)
+            row.append(row[-1].lerp(row[0],.15)-outward*.15)
+        finished_loft(g,rows,('crank-dark-cut','crank-cut',flank,finish,finish,finish,
+                              flank,flank,'crank-black',flank,finish,finish),loop=True)
+    else:
+        finished_loft(g,rows,('crank-dark-cut','crank-dark-cut',flank,finish,finish,flank,
+                              'crank-black',flank,finish),loop=True)
+    g.tube(thread(pedal-outward*5.4,Y,6.78,side*10.8,9,64 if detail else 24),
+           .24,'crank-dark-cut',10 if detail else 6)
     if option['brand'] != 'Shimano':
         alloy = 'crank-green' if option['brand']=='Campagnolo' else 'crank-cut'
-        g.ring(pedal+outward*6.22,Y,9.55,6.8,.7,alloy,36,.18)
+        g.ring(pedal+outward*6.22,Y,9.55,6.8,.7,alloy,128 if detail else 36,.18)
+    # The detail scene fits the fasteners after cutting the spindle bores.
+    if detail:
+        return
     axle = spindle_radius(option)
     if model in ('red','force','rival'):
         cap = 'crank-cut' if model == 'rival' else 'crank-graphite'
@@ -176,11 +199,14 @@ SPIDERS = {
 }
 
 
-def spider(g, p, option):
+def spider(g, p, option, *, detail=False):
     model = crank_model(option)
     outer = pitch_radius(option['rings'][0])
     if model in ('red','force'):
-        direct_spider(g,p,model,outer)
+        if detail:
+            direct_mount(g,p)
+        else:
+            direct_spider(g,p,model,outer)
         return
     angles,root,w = SPIDERS[model]
     bore = spindle_radius(option)
@@ -190,13 +216,16 @@ def spider(g, p, option):
     # Blend the central shell out to the four (or five) shoulders. Its edge
     # follows the bolt pattern so the bays stay rounded between supports.
     rows = []
-    for i in range(120):
-        a = i*tau/120
+    segments = 256 if detail else 120
+    for i in range(segments):
+        a = i*tau/segments
         weight = max(max(0,cos(a-radians(angle)))**12 for angle in angles)
         edge = root+weight*10
         rows.append([p+radial(a+ARM_ANGLE)*r+Y*y for r,y in (
             (bore,2.4),(edge-3,2.4),(edge,-.5),(edge,-7.8),(edge-1,-11.5),
             (edge-3,-13.6),(edge-7,-14.7),(bore,-14.9))])
+    if detail:
+        g.ring(p-Y*14.8,Y,bore+4,bore,1.3,'crank-graphite',144,.42)
     g.loft(rows,finish,loop=True)
     for angle in angles:
         a = ARM_ANGLE+radians(angle)
@@ -216,7 +245,23 @@ def spider(g, p, option):
                              (outer-23,w+3,10.3,sweep*6),(outer-16,w+5+abs(sweep)*7,9.7,sweep*11)))
         else:
             sections.extend(((50,w,10,0),(58,w,9.4,0),(63,w,8,0)))
-        shoulder(g,p,along,across,sections,finish,shimano)
+        if detail and shimano:
+            # A thinner inboard ear carries the fixing screw behind the ring fairing.
+            outline = [(45,-w+1),(55,-w+1)]
+            outline.extend((55+(w-1)*cos(t*pi/32),(w-1)*sin(t*pi/32)) for t in range(-15,17))
+            outline.append((45,w-1))
+            g.plate(p,[outline,circle(3.5,48,55)],-1.85,1.85,finish,.48,
+                    frame=(along,across))
+        shoulder(g,p,along,across,sections,finish,shimano,detail=detail)
+        if detail:
+            for radius in BOLT_RADII.get(model,(55,)):
+                boss = p+along*radius
+                g.ring(boss+Y*3,Y,6.25,3.5,6.4,'crank-graphite',72,.55)
+                socket_head(g,boss+Y*6.15,Y,5.2,'crank-dark-cut',star=True)
+                if model=='rival' and angle:
+                    g.ring(boss-Y*9.3,Y,6.4,3.5,3.5,'crank-black',72,.55)
+                    socket_head(g,boss-Y*10.8,-Y,5.2,'crank-cut')
+            continue
         boss = p+along*(48 if model=='record' else 55)
         g.ring(boss+Y*3,Y,6.35,3.3,5.7,'crank-black',24,.7)
         g.bolt(boss+Y*6,Y,4.15,'crank-dark-cut')
@@ -226,7 +271,7 @@ def spider(g, p, option):
             g.rod(boss-Y*10,boss-Y*11.6,3.5,'black',6)
 
 
-def shoulder(g,p,along,across,sections,finish,ridge):
+def shoulder(g,p,along,across,sections,finish,ridge, *, detail=False):
     rows = []
     for r,w,h,offset in sections:
         # Raised facets meet in a narrow spine on the hollow forgings.
@@ -239,7 +284,8 @@ def shoulder(g,p,along,across,sections,finish,ridge):
             (w,-h*.51),(w,base-1),(w-1.6,base),(-w+1.6,base))])
     side = 'crank-graphite' if ridge else finish
     edge = 'crank-facet' if ridge else side
-    finished_loft(g,rows,('crank-black',finish,finish,edge,side,edge,finish,
+    loft = sculpted_loft if detail else finished_loft
+    loft(g,rows,('crank-black',finish,finish,edge,side,edge,finish,
                           finish,'crank-black','crank-black',finish,'crank-black'))
 
 
@@ -278,24 +324,29 @@ def direct_spider(g,p,model,outer):
             g.rod(q-Y*3,q+Y*4,3.8,'crank-black',12)
 
 
-def chainring(g, p, teeth, option, outer, phase=0):
+def chainring(g, p, teeth, option, outer, phase=0, *, detail=False):
     r = pitch_radius(teeth)
     model = crank_model(option)
     direct = model in ('red','force')
     shimano = option['brand']=='Shimano'
     # Keep the tooth pitch and roller phase shared by the chain and cassette.
-    rows = []
-    for i in range(teeth):
-        for t,h in ((.05,-3.45),(.19,-3.1),(.28,-2.2),(.39,1.64),(.47,2.6),
-                    (.58,2.45),(.68,1.4),(.77,-1.85),(.88,-3.1)):
-            u = radial(phase+tau*(i+t)/teeth)
-            tip = r+h
-            rows.append([p+u*s+Y*d for s,d in ((r-7,-.92),(tip-.46,-.92),(tip,-.43),
-                                                (tip,.43),(tip-.46,.92),(r-7,.92))])
-    g.loft(rows,'crank-cut' if direct and outer else 'crank-teeth',loop=True)
+    if detail:
+        profiled_teeth(g,p,r,teeth,phase,outer,direct)
+    else:
+        rows = []
+        for i in range(teeth):
+            for t,h in ((.05,-3.45),(.19,-3.1),(.28,-2.2),(.39,1.64),(.47,2.6),
+                        (.58,2.45),(.68,1.4),(.77,-1.85),(.88,-3.1)):
+                u = radial(phase+tau*(i+t)/teeth)
+                tip = r+h
+                rows.append([p+u*s+Y*d for s,d in ((r-7,-.92),(tip-.46,-.92),(tip,-.43),
+                                                    (tip,.43),(tip-.46,.92),(r-7,.92))])
+        g.loft(rows,'crank-cut' if direct and outer else 'crank-teeth',loop=True)
     if not outer:
         if direct:
-            slotted_inner_ring(g,p,r,teeth)
+            slotted_inner_ring(g,p,r,teeth,detail=detail)
+        elif detail:
+            inner_mounts(g,p,r,model)
         else:
             g.lathe(p,Y,[(-.85,r-5),(-1.55,r-6.5),(-1.55,r-12.8),(-1,r-13.6),
                          (1.4,r-13.6),(1.55,r-6.5),(.85,r-5)],'crank-teeth',teeth*3)
@@ -307,8 +358,9 @@ def chainring(g, p, teeth, option, outer, phase=0):
             'red':25, 'force':25}[model]
     lip = 'crank-cut' if model=='red' else 'crank-dark-cut'
     rows = []
-    for i in range(teeth*4):
-        a = i*tau/(teeth*4)
+    segments = teeth*(10 if detail else 4)
+    for i in range(segments):
+        a = i*tau/segments
         root = r-band
         if shimano:
             root -= 1.6*cos(a-ARM_ANGLE)**2
@@ -318,6 +370,19 @@ def chainring(g, p, teeth, option, outer, phase=0):
         rows.append([p+radial(a)*s+Y*y for s,y in profile])
     finished_loft(g,rows,(lip,lip,lip,mat,'crank-black',mat,mat,'crank-graphite','crank-black',
                           mat,mat,'crank-dark-cut','crank-teeth'),loop=True)
+    if detail and direct:
+        direct_web(g,p,r,model,option['rings'][1])
+    if detail and model in BOLT_RADII:
+        for angle in SPIDERS[model][0]:
+            a = ARM_ANGLE+radians(angle)
+            radius = BOLT_RADII[model][1]
+            # Unlike a shared Shimano fixing, the outer ring has its own
+            # set of through bores on tabs beneath the carbon extensions.
+            tab = [(r-band+5,15),(r-band,10),(radius,7.5)]
+            tab.extend((radius-7.5*sin(pi*i/32),7.5*cos(pi*i/32)) for i in range(1,33))
+            tab.extend(((r-band,-10),(r-band+5,-15)))
+            g.plate(p,[tab,circle(4,48,radius)],-1.9,1.9,mat,.5,
+                    frame=(radial(a),radial(a+pi/2)))
     if shimano or model=='rival':
         angles,_,w = SPIDERS[model]
         for angle in angles:
@@ -329,13 +394,14 @@ def chainring(g, p, teeth, option, outer, phase=0):
             else:
                 sections = ((50,w-2,8,0),(55,w,8.2,0),(66,w+2,8.3,0),
                             (r-24,w+12,8.1,0),(r-14,w+20,7,0))
-            shoulder(g,p+Y*4,radial(a),radial(a+pi/2),sections,mat,shimano)
+            shoulder(g,p+Y*4,radial(a),radial(a+pi/2),sections,mat,shimano,detail=detail)
     if model=='rival':
         for angle in SPIDERS[model][0]:
             a = ARM_ANGLE+radians(angle)
             rows = []
-            for i in range(19):
-                t = i/18
+            steps = 64 if detail else 18
+            for i in range(steps+1):
+                t = i/steps
                 radius = 2.5+5.6*sin(pi*t)**.5
                 u = radial(a+(t-.5)*.61)
                 rows.append([p+u*(r-18+x)+Y*d for x,d in (
@@ -346,7 +412,10 @@ def chainring(g, p, teeth, option, outer, phase=0):
     if direct:
         # The main ring has a recessed track between the tooth land and
         # the silvery milled bridges (black anodising on Force).
-        g.ring(p-Y*4,Y,r-11.6,r-20.2,1.45,'crank-graphite',teeth*3,.55)
+        g.ring(p-Y*4,Y,r-11.6,r-20.2,1.45,'crank-graphite',segments if detail else teeth*3,.55)
+    if detail:
+        shift_gates(g,p,r,teeth,phase)
+        return
     # Low, widely spaced shift features on the back of the large ring.
     for a in (ARM_ANGLE+.31,ARM_ANGLE+2.18,ARM_ANGLE+3.42,ARM_ANGLE+5.21):
         q = p+radial(a)*(r-9.8)
@@ -357,9 +426,10 @@ def chainring(g, p, teeth, option, outer, phase=0):
                 for s,t,d in track],'crank-dark-cut')
 
 
-def slotted_inner_ring(g,p,r,teeth):
-    g.lathe(p,Y,[(-.85,r-5),(-1.8,r-7),(-1.4,r-10),(1.8,r-10),(1.85,r-7),(.85,r-5)],'crank-black',teeth*3)
-    g.ring(p+Y*.35,Y,r-23,r-27,3.2,'crank-black',teeth*3,.55)
+def slotted_inner_ring(g,p,r,teeth, *, detail=False):
+    segments = teeth*(7 if detail else 3)
+    g.lathe(p,Y,[(-.85,r-5),(-1.8,r-7),(-1.4,r-10),(1.8,r-10),(1.85,r-7),(.85,r-5)],'crank-black',segments)
+    g.ring(p+Y*.35,Y,r-23,r-27,3.2,'crank-black',segments,.55)
     for i in range(16):
         a = i*tau/16+ARM_ANGLE
         rows = []
@@ -367,7 +437,182 @@ def slotted_inner_ring(g,p,r,teeth):
             u,v = radial(a+b),radial(a+b+pi/2)
             rows.append([p+u*s+v*(w*x)+Y*y for x,y in ((-1,-.9),(-.72,-1.48),(.72,-1.48),
                                                         (1,-.9),(1,1.4),(.65,1.93),(-.65,1.93),(-1,1.4))])
-        g.loft(rows,'crank-black')
+        if detail:
+            sculpted_loft(g,rows,('crank-black',)*8)
+        else:
+            g.loft(rows,'crank-black')
+
+
+# Inner and outer fixing radii for the compact sets in builds.json.
+# Campagnolo technical manual 12s/13s Rev. 07, §1: 112/145 is the older
+# Record pattern, not Super Record Wireless or the 48/32 Chorus.
+BOLT_RADII = {'record': (44,60.5), 'chorus': (48,61.5)}
+
+
+def sculpted_loft(g,rows,finishes):
+    # Interpolate along the forging, but only fillet each corner across
+    # the section. A full spline around the perimeter bows the flat facets.
+    paths = [curve(column,6) for column in zip(*rows)]
+    rounded = []
+    for row in zip(*paths):
+        section = []
+        for i,b in enumerate(row):
+            a = b.lerp(row[i-1],.17)
+            c = b.lerp(row[(i+1)%len(row)],.17)
+            for t in (0,.33,.67,1):
+                section.append(a.lerp(b,t).lerp(b.lerp(c,t),t))
+        rounded.append(section)
+    strips = [strip for i,mat in enumerate(finishes) for strip in (finishes[i-1],mat,mat,mat)]
+    finished_loft(g,rounded,strips)
+
+
+def socket_head(g,p,axis,r,finish,*,star=False):
+    # A recessed six-lobe or hex drive with a chamfered mouth and dark floor.
+    rows = []
+    for i in range(72):
+        a = tau*i/72
+        ray = radial(a,axis)*r
+        socket = .44+.068*cos(6*a) if star else .43/cos((i%12-6)*pi/36)
+        rows.append([p+ray*w+axis*(r*h) for w,h in (
+            (socket,-.2),(.91,-.2),(.99,-.14),(1,-.08),(1,.14),(.98,.21),
+            (.91,.27),(.84,.29),(socket+.06,.29),(socket,.23))])
+    finished_loft(g,rows,(finish,)*7+('crank-facet','crank-cut','crank-dark-cut'),loop=True)
+    g.rod(p-axis*r*.22,p-axis*r*.09,r*.54,'black',48)
+
+
+def circle(radius,n,x=0,z=0):
+    return [(x+radius*cos(tau*i/n),z+radius*sin(tau*i/n)) for i in range(n)]
+
+
+def direct_mount(g,p):
+    # The eight fasteners surround the DUB spindle on the back of the
+    # crank flange. The entire windowed web leaves with the two rings.
+    holes = [circle(30,192),circle(14.55,128)]
+    for i in range(8):
+        a = ARM_ANGLE+(i+.5)*tau/8
+        q = radial(a)*23
+        holes.append(circle(2.65,36,q.x,q.z))
+        g.rod(p+q-Y*10,p+q+Y*4,2.45,'crank-dark-cut',36)
+        g.ring(p+q+Y*3.35,Y,4.4,2.45,1,'crank-graphite',48,.28)
+        socket_head(g,p+q+Y*4.35,Y,3.62,'crank-cut',star=True)
+    g.plate(p,holes,-11,-6.2,'crank-black',.72)
+    g.ring(p-Y*11,Y,22,14.55,2,'crank-graphite',144,.55)
+
+
+def direct_web(g,p,r,model,teeth):
+    red = model=='red'
+    face = 'crank-cut' if red else 'crank-gloss'
+    mount = [circle(15,128)]
+    for i in range(8):
+        a = ARM_ANGLE+(i+.5)*tau/8
+        q = radial(a)*23
+        mount.append(circle(2.7,36,q.x,q.z))
+    loops = [circle(r-21,288),*mount]
+    # Swept windows milled through one annulus. A second contour picks
+    # out the cutting bevel against the darker wall on each opening.
+    for i in range(4):
+        a = ARM_ANGLE+radians(24+i*90)
+        loop, rows = [], []
+        for j in range(96):
+            t = j*tau/96
+            x = copysign(abs(cos(t))**.56,cos(t))
+            z = copysign(abs(sin(t))**.56,sin(t))
+            contour = []
+            for b in (0,.65,1.6):
+                radius = 48+z*((12 if red else 10)+b)+4*x
+                u = radial(a+x*(.57+b/48)+.21*z)
+                contour.append(u*radius)
+            q,mid,edge = contour
+            loop.append((q.x,q.z))
+            rows.append([p+s+Y*d for s,d in ((q,-1.1),(mid,-2.36),(edge,-2.36),
+                                             (edge,-1.75),(mid,-1.5))])
+        loops.append(loop)
+        finished_loft(g,rows,('crank-dark-cut',face,face,face,face),loop=True)
+    g.plate(p,loops,-2.2,2.2,face,.65)
+    # The rear boss carries the same through-holes as the front face.
+    g.plate(p,[circle(31,192),*mount],2,7.25,'crank-black',.48)
+    g.ring(p-Y*2.2,Y,32,29.7,.9,'crank-graphite',192,.32)
+    # Tie the small ring's slotted web into the same blank.
+    inner = pitch_radius(teeth)
+    g.ring(p+Y*4,Y,inner-23.2,inner-26.8,7.5,'crank-black',192,.58)
+
+
+def inner_mounts(g,p,r,model):
+    angles = [ARM_ANGLE+radians(a) for a in SPIDERS[model][0]]
+    radius = BOLT_RADII[model][0] if model in BOLT_RADII else 55
+    edge = []
+    for i in range(320):
+        a = tau*i/320
+        weight = max(max(0,cos(a-b))**30 for b in angles)
+        bore = r-12-(r-12-radius+7.8)*weight
+        edge.append((bore*cos(a),bore*sin(a)))
+    loops = [circle(r-5.5,320),edge]
+    for a in angles:
+        q = radial(a)*radius
+        loops.append(circle(3.95,48,q.x,q.z))
+        g.ring(p+q+Y*1.52,Y,6.15,4,.65,'crank-dark-cut',64,.2)
+    g.plate(p,loops,-1.5,1.5,'crank-teeth',.48)
+    g.ring(p-Y*1.5,Y,r-9.2,r-10.2,.6,'crank-black',256,.13)
+
+
+def gate_teeth(teeth,phase):
+    # Snap the four pickup stations to the chain pitch, including on the
+    # odd 45T ring. Relief is cut into the teeth immediately before a pin.
+    return [round((ARM_ANGLE+a-phase)*teeth/tau)%teeth for a in (.31,2.18,3.42,5.21)]
+
+
+def profiled_teeth(g,p,r,teeth,phase,outer,direct):
+    gates = gate_teeth(teeth,phase) if outer else []
+    relief = {(gate-1)%teeth for gate in gates}
+    # Roller pocket, steep working flank and a rounded, asymmetric crest.
+    # The two chamfers narrow towards the root to preserve the roller seat.
+    profile = ((0,-3.82),(.07,-3.73),(.135,-3.45),(.19,-3.04),(.235,-2.5),
+               (.27,-1.88),(.302,-1.04),(.336,.12),(.375,1.34),(.41,2.03),
+               (.448,2.44),(.49,2.62),(.536,2.64),(.575,2.57),(.612,2.29),
+               (.647,1.8),(.68,.98),(.717,-.44),(.749,-1.69),(.78,-2.37),
+               (.82,-2.97),(.87,-3.42),(.93,-3.72))
+    rows = []
+    for i in range(teeth):
+        cut = 1.25 if i in relief else .46*int(i in gates)
+        for t,h in profile:
+            u = radial(phase+tau*(i+t)/teeth)
+            crown = max(0,(h+2)/4.65)
+            tip = r+h-crown*cut
+            back = .38+crown*(1.32 if i in gates else .5)
+            rows.append([p+u*s+Y*d for s,d in (
+                (r-7,-.87),(r-4.85,-.92),(tip-.62,-.92),(tip-.36,-.83),
+                (tip-.09,-.57),(tip,-.34),(tip,.29),(tip-.11,.5),
+                (tip-back*.76,.85),(tip-back,.92),(r-4.86,.92),(r-7,.87))])
+    face = 'crank-cut' if direct and outer else 'crank-teeth'
+    finished_loft(g,rows,(face,face,'crank-dark-cut','crank-cut','crank-cut','crank-teeth',
+                          'crank-cut','crank-dark-cut',face,face,face,face),loop=True)
+
+
+def shift_gates(g,p,r,teeth,phase):
+    for gate in gate_teeth(teeth,phase):
+        a = phase+tau*(gate+.5)/teeth
+        q = p+radial(a)*(r-9.8)
+        g.lathe(q,Y,[(-3.2,.5),(-3.2,1.45),(-2.94,1.92),(-2.46,2.05),
+                     (1.85,2.05),(2,1.68),(3.72,1.68),(4,1.44),(4,.5)],'crank-cut',64)
+        g.rod(q-Y*3.05,q+Y*3.78,.56,'crank-dark-cut',32)
+        for bias in (0,.105):
+            rows = []
+            for j in range(25):
+                t = j/24
+                angle = a-.23*(1-t)-bias
+                u = radial(angle)
+                radius = r-19+9*t*t-4*bias
+                height = 1.94+1.98*sin(pi*t*.78)
+                w = .7+1.13*sin(pi*t)
+                rows.append([p+u*(radius+s)+Y*d for s,d in (
+                    (-w,1.25),(-w,height-.42),(-w+.35,height),(w-.35,height),
+                    (w,height-.42),(w,1.25))])
+            finished_loft(g,rows,('crank-black','crank-dark-cut','crank-cut',
+                                  'crank-dark-cut','crank-black','crank-black'))
+    # Chain catcher on the outboard face, hidden behind the drive arm.
+    q = p+radial(ARM_ANGLE)*(r-8)
+    g.ring(q-Y*3,Y,3,1.5,1.6,'crank-dark-cut',64,.36)
+    g.rod(q-Y*3,q-Y*9,1.85,'crank-cut',48)
 
 
 def finished_loft(g, rows, finishes, loop=False):

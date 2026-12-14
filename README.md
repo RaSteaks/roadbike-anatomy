@@ -30,6 +30,7 @@ npm run dev
 ## 使用
 
 - 整车总览右侧直接选配。手机点「自由搭配」，切换车架、套件、车把与轮组。选择自动保存在当前浏览器，可点「恢复默认」。车架下管两侧的文字默认显示，可用「字标」关闭。
+- 在「车架组」先选品牌，再选系列与型号。目录包含 20 个品牌的 84 款碟刹架和 3 款圈刹架。品牌按英文名排列，标注可选数量。换品牌时优先保留制动类型，自动装上该品牌首款匹配的车架。点车架或前叉也能在「这辆车上」切换。也可搜索「SL9」「梅花 Y1Rs」并点「换装车架」。默认车型仍是 Tarmac SL8。
 - 在「车架组」选择 Factor ONE、OSTRO VAM、MONZA 或 O2 VAM。点车架下方的「搭配」可同时装上参考把组和轮组，单独切换车架会保留已有选择。也可以独立选择「车把 → 把组型号」和「轮组 → 轮组参考系列」。Black Inc 的「看对照」打开其他花鼓的教学剖面。
 - 选择套件品牌与系列，变速方式随具体型号确定。105 R7100 的机械和 Di2 版本分列。制动选项同时取决于车架和手柄。在「车架组」选择带「圈刹」标识的 Ritchey Road Logic、Cannondale CAAD12 或 Specialized S-Works Tarmac SL5，会装上前后双轴夹器、拉线与快拆杆。原套件仅支持碟刹时，切至同品牌的圈刹套件。圈刹示例采用 700C、最大标称胎宽 30 mm。切回碟刹架会自动恢复碟刹。目录仍可单独对照未安装的制动结构。
 - 在「套件 → 制动」切换液压碟刹与线拉碟刹。DURA-ACE、ULTEGRA、Rival 22 和 Chorus 可换装公路拉线手柄搭配 TRP Spyre。两种碟刹共用碟片，圈刹夹住轮圈。搜索「油压碟刹」或「线拉碟刹」可独立查看前后卡钳、拆解和制动动画。九套传动各 16 张参考图，另有 12 张线拉卡钳图，见[多角度建模依据](docs/REFERENCES.md#九套传动的建模图板)。
@@ -55,6 +56,8 @@ npm run dev
 完整重建资源时运行 `npm run models`，依次生成 GLB、PNG 并压缩模型。`npm run models:optimize` 也会从整车 PNG 生成透明的首屏 WebP。默认使用 macOS 的 `/Applications/Blender.app/Contents/MacOS/Blender`，可用 `BLENDER_BIN` 指定其他安装位置。
 
 Vite 在构建或启动时将 `public/models/` 下的 GLB 原始字节数编入查看器，用于计算 gzip 等传输压缩下的下载进度。替换模型后请重新构建静态站点或重启服务，让大小清单与模型同步。
+
+新增碟刹车架时，在 `blender/disc_profiles.py` 填写管型参数，在 `content/builds.json` 的 `frameset` 追加唯一 ID、品牌、型号、涂装与对应的 `study` 名称。以 SL9 为例，运行 `npm run models:build -- -- options/sl9` 后执行 `npm run models:optimize` 和 `npm run validate`。开发服务按选择加载对应 GLB，刷新页面可重新读取已缓存的选件。网页与本地 `bike.blend` 共用车架生成参数，网页使用统一装配位置和较低网格密度，手工修改工作文件不会自动同步到网页。
 
 建模入口为 `blender/build_all.py`。脚本使用毫米绘制，输出以米为单位的 glTF，统一采用 Blender 3.6 的 NLA 轨道。整车资源承载 L1 和 L2，20 个细节入口按需加载。车架、传动、把组、碟片与 Black Inc 轮组的替换网格位于 `public/models/options`，不同套件对应的手柄、前拨、后拨、牙盘和飞轮细节位于 `public/models/variants`。相机空物体、节点 ID 和装配轴数据存放在 GLB 内。模型是教学示意，不应用作制造、装配或维修尺寸依据。
 

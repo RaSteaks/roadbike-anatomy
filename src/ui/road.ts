@@ -1,4 +1,4 @@
-import { guides, lineups, shimanoSingle } from '../content/references'
+import { guides, lineups } from '../content/references'
 import type { Reference } from '../content/references'
 import { assembly, build } from '../state/build'
 import './road.css'
@@ -33,32 +33,6 @@ export function roadResults(query: string) {
     })
     .sort((a, b) => Number(b.exact) - Number(a.exact))
     .map((result) => result.html)
-    .join('')
-}
-
-export function roadLineups(overview = false) {
-  const group = build.groupset
-  return lineups
-    .filter((item) => overview || item.brand === group.brand)
-    .map((lineup) => {
-      const rows = lineup.rows.map((row) => {
-        const charts = row.charts.map((chart) => {
-          const active = chart.build === group.id && (!chart.brake || chart.brake === build.brake)
-          return `<div data-chart="${chart.page}">${link(new URL(chart.page, lineup.base).href, chart.label)}${active ? '<span>已选</span>' : ''}</div>`
-        })
-        return `<tr><th scope="row">${row.series}<small>${row.generation}</small></th>
-        <td>${charts.join('')}</td></tr>`
-      })
-      return `<details class="road-lineup"${overview && lineup.brand === group.brand ? ' open' : ''}>
-      <summary>${lineup.brand} ROAD · 公路套件系列</summary>
-      <p>${lineup.intro}</p>
-      <table aria-label="${lineup.brand} 公路套件系列与配置"><tbody>${rows.join('')}</tbody></table>
-      ${lineup.brand === 'Shimano' ? `<p>另有跨系列的${link(shimanoSingle, '弯把液压碟刹 1×12 Di2')}。</p>` : ''}
-      <p>${lineup.note}</p>
-      ${link(lineup.index, lineup.brand + ' 官方系列总表')}
-      <button class="library-link" data-library="${lineup.brand}">查阅 ${lineup.brand} 文档</button>
-    </details>`
-    })
     .join('')
 }
 

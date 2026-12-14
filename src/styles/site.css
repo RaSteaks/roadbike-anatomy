@@ -660,6 +660,14 @@ main {
 .label.below {
   margin-top: 24px;
 }
+/* Set by the viewer: a sideways nudge back into the drawing, or a flip below
+   the point when the space above is taken. */
+.label {
+  translate: var(--shift, 0px) 0;
+}
+.label.flipped {
+  translate: var(--shift, 0px) calc(100% + 48px);
+}
 .label small,
 .hover small {
   display: block;
@@ -1237,11 +1245,13 @@ output {
   }
 }
 
-.label.below::before {
+.label.below::before,
+.label.flipped::before {
   top: auto;
   bottom: 100%;
 }
-.label.below::after {
+.label.below::after,
+.label.flipped::after {
   top: auto;
   bottom: calc(100% + 18px);
 }

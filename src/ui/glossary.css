@@ -1,0 +1,209 @@
+/* The glossary shares the documents page frame (#library, .library-page). */
+#library .glossary-page form {
+  grid-template-columns: minmax(0, 1fr);
+  margin: 16px 0 10px;
+}
+.glossary-intro {
+  margin-top: 8px;
+  max-width: 46em;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.7;
+}
+.glossary-groups {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin-bottom: 10px;
+  padding-bottom: 2px;
+}
+.glossary-groups button {
+  flex: none;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.glossary-groups button[aria-pressed='true'] {
+  border-color: transparent;
+  background: #195ccd;
+  color: white;
+}
+@media (hover: hover) {
+  .glossary-groups button[aria-pressed='true']:hover {
+    background: #0e48ae;
+    color: white;
+  }
+}
+.glossary-list h2 {
+  margin: 26px 0 12px;
+  font-size: 17px;
+  font-weight: 660;
+}
+.glossary-list section:first-child h2 {
+  margin-top: 8px;
+}
+.terms {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 12px;
+}
+.term {
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  scroll-margin: 16px;
+}
+.term:focus {
+  outline: none;
+}
+.term:focus-visible,
+.term.flash {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--faint);
+}
+.term h3 {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 660;
+}
+.term h3 small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 450;
+}
+.term p {
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.75;
+}
+.term-example {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--stage);
+  font-size: 13px !important;
+}
+.term-example b {
+  margin-right: 8px;
+  color: var(--accent);
+  font-weight: 620;
+}
+.term-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+.term-links button {
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--accent);
+}
+.term-links .term-part {
+  gap: 5px;
+  border-color: transparent;
+  background: var(--faint);
+}
+.glossary-empty {
+  padding: 30px 0;
+  color: var(--text);
+}
+@media (max-width: 760px) {
+  .terms {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .term {
+    padding: 14px;
+  }
+}
+/* Comparison entries span the full row: options side by side, then advice. */
+.term.wide {
+  grid-column: 1 / -1;
+}
+.term-options {
+  width: 100%;
+  margin-top: 12px;
+  border-collapse: collapse;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.term-options th,
+.term-options td {
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+.term-options thead th {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.term-options tbody th {
+  width: 24%;
+  color: var(--ink);
+  font-weight: 620;
+}
+.term-options td {
+  color: var(--text);
+}
+.term-options td:nth-child(2)::before,
+.term-options td:nth-child(3)::before {
+  display: none;
+}
+.term-choose {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 8px 8px 0;
+  background: var(--faint);
+  color: var(--ink) !important;
+}
+.term-choose b {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--accent);
+  font-weight: 640;
+}
+/* On a phone each option becomes a small block: name, then 优势 / 劣势. */
+@media (max-width: 690px) {
+  .term-options thead {
+    display: none;
+  }
+  .term-options tr {
+    display: grid;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .term-options th,
+  .term-options td {
+    width: auto;
+    padding: 2px 0;
+    border: 0;
+  }
+  .term-options td:nth-child(2)::before,
+  .term-options td:nth-child(3)::before {
+    display: inline;
+    margin-right: 6px;
+    font-weight: 620;
+  }
+  .term-options td:nth-child(2)::before {
+    content: '优势';
+    color: #2f8f5b;
+  }
+  .term-options td:nth-child(3)::before {
+    content: '劣势';
+    color: #c0533a;
+  }
+}

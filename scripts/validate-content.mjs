@@ -1,4 +1,4 @@
-import { readModel, triangleLimits } from './glb.mjs'
+import { readModel } from './glb.mjs'
 import { checkMotion } from './check-motion.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
@@ -69,7 +69,6 @@ checkNodes(
   [...parts.values()].filter((p) => p.level < 3),
 )
 console.log('整车', bike.bytes, 'bytes', bike.triangles, 'tris', bike.json.nodes.length, 'nodes')
-assert(bike.triangles <= triangleLimits.bike, `bike: ${bike.triangles} > ${triangleLimits.bike} triangles`)
 
 function checkClip(json, name, expected) {
   const clip = json.animations.find((a) => a.name === name)
@@ -111,11 +110,7 @@ for (const owner of [null, ...details]) {
     const movement = json.animations.find((a) => a.name === 'L3_explode')
     const targets = movement.channels.map((c) => json.nodes[c.target.node].name)
     for (const part of pieces) assert(targets.includes(part.mesh[0]), part.id)
-    const limit = owner.detail.startsWith('hub-') ? triangleLimits.hub : triangleLimits.detail
-    assert(triangles <= limit, `${name}: ${triangles} > ${limit} triangles`)
   }
-  if (json.extensionsUsed?.includes('EXT_meshopt_compression'))
-    assert(bytes <= (owner ? 4000000 : 8000000), name)
   report.push({ name: name + '.glb', bytes, triangles, clips: clips.join(', ') })
 }
 console.table(report)

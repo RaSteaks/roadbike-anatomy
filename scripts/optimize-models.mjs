@@ -1,10 +1,10 @@
 import { readdir } from 'node:fs/promises'
 import { NodeIO } from '@gltf-transform/core'
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions'
-import { dedup, meshopt, prune, simplifyPrimitive, weld } from '@gltf-transform/functions'
-import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer'
+import { dedup, meshopt, prune } from '@gltf-transform/functions'
+import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer'
 import sharp from 'sharp'
-import { readModel, triangleLimits } from './glb.mjs'
+import { readModel } from './glb.mjs'
 
 // Keep the transparent full-size poster, but avoid competing with the GLB for bandwidth.
 await sharp('public/previews/bike.png')
@@ -26,23 +26,7 @@ for (const name of names) {
   if (before.json.extensionsUsed?.includes('EXT_meshopt_compression')) continue
   const path = 'public/models/' + name + '.glb'
   const doc = await io.read(path)
-  // Preserve the authored shapes whenever they fit. The GLB validator
-  // checks the final count independently, including protected lettering.
-  if (name === 'bike' && before.triangles > triangleLimits.bike) {
-    const surface = {
-      simplifier: MeshoptSimplifier,
-      ratio: triangleLimits.bike / before.triangles,
-      error: 0.0002,
-      lockBorder: true,
-    }
-    await doc.transform(weld({ overwrite: false }))
-    // Long chords across a projected glyph can disappear into the shell.
-    const printed = /(^MESH_|-)name$|logo|^MESH_wing-|^MESH_rd-mark/
-    for (const mesh of doc.getRoot().listMeshes()) {
-      if (printed.test(mesh.getName())) continue
-      for (const primitive of mesh.listPrimitives()) simplifyPrimitive(primitive, surface)
-    }
-  }
+  // Authored shapes are kept as built: no triangle budget, no simplification.
   // Default cleanup prunes the CAM_* empties used to frame selections.
   await doc.transform(
     dedup(),

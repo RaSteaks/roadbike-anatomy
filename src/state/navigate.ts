@@ -54,6 +54,21 @@ export function explode() {
   return true
 }
 
+// Go straight to the exploded view that shows a part best, from anywhere:
+// its own detail scene, the detail scene it sits in, or, for a part with no
+// scene of its own, its group pulled apart with the part selected.
+export function openExploded(id: string) {
+  const part = paths.get(id)?.at(-1)
+  if (!part) return
+  if (part.level === 3) {
+    select(id, true)
+    return
+  }
+  select(id)
+  if (explode()) return
+  animator(0.72)
+}
+
 // Step back one level: a part inside a detail scene, the detail scene, an
 // exploded group, the lifted part or group, then the exploded bike.
 export function back() {

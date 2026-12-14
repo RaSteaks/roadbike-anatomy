@@ -2,7 +2,7 @@ import shimano from '../../content/shimano-road.json'
 import sram from '../../content/sram-road.json'
 import campagnolo from '../../content/campagnolo-road.json'
 
-interface Lineup {
+export interface Lineup {
   brand: string
   index: string
   base: string
