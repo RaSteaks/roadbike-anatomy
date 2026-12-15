@@ -33,7 +33,8 @@ import { icon } from '../ui/icons'
 import { setSheet, sheetOpen } from '../ui/sheet'
 import { categories, color, catalog, previewUrl } from '../content/load'
 import { loadModel } from './model-registry'
-import { blackIncHub, build, defaults, installedHub, saveBuild } from '../state/build'
+import { blackIncHub, build, calipers, defaults, installedHub, onBike, saveBuild } from '../state/build'
+import type { Part } from '../content/load'
 import type { Model } from './model-registry'
 import { sampleHub } from './hub'
 import { selectionOutline } from './outline'
@@ -367,26 +368,57 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
     flight = gsap.to(progress, { t: 1, duration: 0.72, ease: 'power3.inOut', onUpdate: update })
   }
 
+  // The parts a newcomer meets first, named on the whole bike when the
+  // labels are switched from the six systems to parts.
+  function coreParts() {
+    const bar = build.cockpit.type === 'integrated' ? ['integrated-cockpit'] : ['handlebar', 'stem']
+    return ['saddle', 'seatpost', 'frame', 'fork', ...bar, 'shifter', calipers[build.brake],
+      'front-derailleur', 'crankset', 'chain', 'cassette', 'rear-derailleur', 'pedals', 'rim', 'tire', 'hub']
+      .map((id) => catalog.get(id))
+      .filter((part): part is Part => Boolean(part))
+  }
+  // One of a pair, so a leader meets the part instead of the gap between two.
+  const single: Record<string, string> = {
+    hub: 'MESH_hub-front',
+    pedals: 'MESH_pedal-body',
+    caliper: 'MESH_caliper-front',
+    'cable-caliper': 'MESH_cable-caliper-front',
+    'rim-brake': 'MESH_rim-brake-front',
+  }
+  // Labels of a lifted group ride up with it; this is how far they already have.
+  let labelLift = 0
+  let liftedLabels = false
+
   function annotate() {
     anchors.splice(0).forEach((label) => label.removeFromParent())
+    liftedLabels = false
     if (!model || !state.labels || state.clip) return
-    // The assembled bike names its six systems, so newcomers can tell them
-    // apart before opening anything. A lifted part or closed detail stays bare.
+    // The assembled bike names its six systems (or its main parts), so
+    // newcomers can tell them apart before opening anything. A lifted group
+    // names the parts in it; a lifted part or closed detail stays bare.
     const valves = state.detail?.id === 'tube-valve'
     if (valves && state.selected !== state.detail) return
     const assembled = state.amount < 0.14
-    if (assembled && (state.selected || state.detail)) return
+    const group = !state.detail && Boolean(state.selected) && state.selected === state.category
+    if (assembled && (state.selected || state.detail) && !group) return
+    const partsLayer = state.partLabels && !state.selected && !state.detail
     const items =
       state.detail?.children ??
-      (state.category ? visibleChildren(state.category) : categories) ??
+      (state.category ? visibleChildren(state.category) : partsLayer ? coreParts() : categories) ??
       []
+    liftedLabels = group && assembled
+    labelLift = lift.t
     for (const [index, item] of items.entries()) {
+      // On the bike, a kind of part kept only for comparison is not named.
+      if (!state.detail && item !== state.selected && item.level > 1 && !onBike(item.id)) continue
       // The chip above the lifted part already names it.
       if (item === state.selected && explodable()) continue
       const pedalMeter = item.id === 'power-meter' && build.meter === 'pedal'
       // Assembled, the pedals sit on the cranks; name the groupset at the derailleur.
       const box = model.bounds(assembled && item.id === 'groupset' ? 'rear-derailleur' : item.id)
       if (pedalMeter) box.setFromObject(model.root.getObjectByName('MESH_meter-pedal-right')!)
+      const one = !state.detail && single[item.id] && model.root.getObjectByName(single[item.id])
+      if (one && one.visible) box.setFromObject(one)
       if (box.isEmpty()) continue
       const tag = document.createElement('button')
       describe(tag, partName(item), item.summary)
@@ -409,7 +441,7 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
       }
       // A pair of wheels has an empty midpoint. Attach leaders to the
       // appropriate tyre, rim or hub instead of the space between axles.
-      if (state.category?.id === 'wheelset' && !state.detail) {
+      if ((state.category?.id === 'wheelset' || (partsLayer && ['rim', 'tire'].includes(item.id))) && !state.detail) {
         model.nodes.get(item.id)!.getWorldPosition(anchor.position)
         if (item.id === 'hub' && state.hubOverview && state.wheel === 'front') {
           anchor.position.x = model.nodes.get('spokes')!.userData.origin_mm[0] * 0.001
@@ -562,6 +594,11 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
     applyLift()
     model!.pose()
     if (chipBox) placeChip()
+    if (liftedLabels) {
+      const step = lift.offset.clone().multiplyScalar(lift.t - labelLift)
+      for (const anchor of anchors) anchor.position.add(step)
+      labelLift = lift.t
+    }
     invalidate()
   }
   function updateLift() {

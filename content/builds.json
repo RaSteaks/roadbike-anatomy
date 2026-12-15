@@ -1,6 +1,6 @@
 {
   "frameset": [
-    {"id":"sl8","brand":"Specialized","model":"Tarmac SL8","note":"闪电 · 前伸头管与纤细座管","brakes":["disc"],"paint":"d6d3c9","trim":"161824","letter":"14151b"},
+    {"id":"sl8","brand":"Specialized","model":"Tarmac SL8","note":"闪电 · 前伸头管与纤细座管","brakes":["disc"],"paint":"d6d3c9","trim":"161824","letter":"14151b","sworks":true},
     {"id":"dogma","brand":"Pinarello","model":"DOGMA F","note":"皮娜瑞罗 · 波形前叉与非对称后叉","brakes":["disc"],"paint":"1f1c20","trim":"e28c47","letter":"dedcd9"},
     {"id":"aeroad","brand":"Canyon","model":"Aeroad CFR","note":"高截面下管与低位后上叉","brakes":["disc"],"paint":"d6d9d7","trim":"181c22","letter":"919595"},
     {"id":"tcr","brand":"Giant","model":"TCR Advanced Pro","note":"捷安特 · 大斜度上管与紧凑后三角","brakes":["disc"],"paint":"1c4e85","trim":"1c4e85","letter":"d1d8e0"},
@@ -15,9 +15,9 @@
     {"id":"monza","brand":"Factor","model":"MONZA","note":"综合公路 · 下管储物舱与双座杆夹","brakes":["disc"],"paint":"16c8bd","trim":"087677","letter":"10151d","cockpit":"hb04","wheelset":"black-45"},
     {"id":"o2-vam","brand":"Factor","model":"O2 VAM","note":"轻量爬坡 · 超薄上管与外套式座杆","brakes":["disc"],"paint":"536c89","trim":"243243","letter":"f9f5ec","cockpit":"black-integrated","wheelset":"black-2833"},
     {"id":"litening","brand":"CUBE","model":"Litening Aero","note":"扁平上管与宽肩前叉","brakes":["disc"],"paint":"234677","trim":"142334","letter":"dae5ea"},
-    {"id":"sl9","brand":"Specialized","model":"Tarmac SL9","note":"闪电 · 加宽叉肩与收短的头管前缘","brakes":["disc"],"paint":"e43337","trim":"161824","letter":"f1ede5","study":"Specialized Tarmac SL9"},
-    {"id":"aethos-2","brand":"Specialized","model":"Aethos 2","note":"纤细下管 · 高位后上叉","brakes":["disc"],"paint":"e3d1bd","trim":"20564f","letter":"191c22","study":"Specialized Aethos 2"},
-    {"id":"roubaix-sl8","brand":"Specialized","model":"Roubaix SL8","note":"渐变截面下管 · 低位后上叉","brakes":["disc"],"paint":"54685c","trim":"1c4e85","letter":"f1ede5","study":"Specialized Roubaix SL8"},
+    {"id":"sl9","brand":"Specialized","model":"Tarmac SL9","note":"闪电 · 加宽叉肩与收短的头管前缘","brakes":["disc"],"paint":"e43337","trim":"161824","letter":"f1ede5","study":"Specialized Tarmac SL9","sworks":true},
+    {"id":"aethos-2","brand":"Specialized","model":"Aethos 2","note":"纤细下管 · 高位后上叉","brakes":["disc"],"paint":"e3d1bd","trim":"20564f","letter":"191c22","study":"Specialized Aethos 2","sworks":true},
+    {"id":"roubaix-sl8","brand":"Specialized","model":"Roubaix SL8","note":"渐变截面下管 · 低位后上叉","brakes":["disc"],"paint":"54685c","trim":"1c4e85","letter":"f1ede5","study":"Specialized Roubaix SL8","sworks":true},
     {"id":"allez-sprint","brand":"Specialized","model":"Allez Sprint","note":"渐变截面下管 · 低位后上叉","brakes":["disc"],"paint":"9dcecd","trim":"161824","letter":"191c22","study":"Specialized Allez Sprint"},
     {"id":"allez-sport","brand":"Specialized","model":"Allez Sport","note":"纤细下管 · 高位后上叉","brakes":["disc"],"paint":"334876","trim":"20564f","letter":"f1ede5","study":"Specialized Allez Sport"},
     {"id":"filante-ultimate","brand":"Wilier","model":"Filante Ultimate","note":"深截面下管 · 低位后上叉","brakes":["disc"],"paint":"964534","trim":"181c22","letter":"f1ede5","study":"Wilier Filante Ultimate"},

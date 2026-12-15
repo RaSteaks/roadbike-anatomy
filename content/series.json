@@ -1,0 +1,221 @@
+{
+  "note": "公路套件按品牌分档，旗舰在前。gears 与 generation 取自各品牌系列表（*-road.json）；builds 是图鉴能装到车上的套件。",
+  "brands": [
+    {
+      "brand": "Shimano",
+      "note": "同一代里，Di2 与机械版的齿比和换挡逻辑相同，差别在于由电机还是钢索推动拨链器。",
+      "series": [
+        {
+          "id": "shimano-dura-ace",
+          "series": "DURA-ACE",
+          "generation": "R9200",
+          "class": "旗舰",
+          "gears": "12 速 · 仅 Di2",
+          "role": "职业比赛旗舰，同代中最轻。",
+          "builds": [
+            {
+              "id": "dura-ace",
+              "label": "Di2"
+            }
+          ],
+          "aliases": [
+            "R9200",
+            "DA",
+            "dura ace",
+            "杜拉"
+          ]
+        },
+        {
+          "id": "shimano-ultegra",
+          "series": "ULTEGRA",
+          "generation": "R8100",
+          "class": "高阶",
+          "gears": "12 速 · 仅 Di2",
+          "role": "高阶业余，功能与旗舰一致，用料稍重。上一代 R8000 为 11 速机械。",
+          "builds": [
+            {
+              "id": "ultegra",
+              "label": "Di2"
+            }
+          ],
+          "aliases": [
+            "R8100",
+            "UT",
+            "ultegra di2",
+            "极致"
+          ]
+        },
+        {
+          "id": "shimano-105",
+          "series": "105",
+          "generation": "R7100",
+          "class": "中端",
+          "gears": "12 速 · 机械或 Di2",
+          "role": "业余训练与比赛的常见起点，也是 Shimano 公路线里最低的 12 速与 Di2 档次。",
+          "builds": [
+            {
+              "id": "105",
+              "label": "机械"
+            },
+            {
+              "id": "105-di2",
+              "label": "Di2"
+            }
+          ],
+          "aliases": [
+            "R7100",
+            "R7150",
+            "105 di2"
+          ]
+        },
+        {
+          "id": "shimano-tiagra",
+          "series": "TIAGRA",
+          "generation": "4700 / R4000",
+          "class": "入门进阶",
+          "gears": "10 / 11 速 · 机械",
+          "role": "进阶训练与长途。4700 另有液压碟刹版。",
+          "aliases": [
+            "4700",
+            "R4000"
+          ]
+        },
+        {
+          "id": "shimano-sora",
+          "series": "SORA",
+          "generation": "R3000",
+          "class": "入门",
+          "gears": "9 速 · 机械",
+          "role": "入门公路车常见，另有机械碟刹版。",
+          "aliases": [
+            "R3000"
+          ]
+        },
+        {
+          "id": "shimano-claris",
+          "series": "CLARIS",
+          "generation": "R2000",
+          "class": "入门",
+          "gears": "8 速 · 机械",
+          "role": "入门与通勤，结构最简单。",
+          "aliases": [
+            "R2000"
+          ]
+        }
+      ]
+    },
+    {
+      "brand": "SRAM",
+      "note": "公路系列现均为无线电子变速 AXS。SRAM 将 Apex 归入 Gravel。",
+      "series": [
+        {
+          "id": "sram-red",
+          "series": "RED",
+          "generation": "AXS E1",
+          "class": "旗舰",
+          "gears": "12 速 · 电子",
+          "role": "旗舰，同代中最轻。",
+          "builds": [
+            {
+              "id": "red",
+              "label": "E1"
+            }
+          ],
+          "aliases": [
+            "red axs",
+            "red e1"
+          ]
+        },
+        {
+          "id": "sram-force",
+          "series": "Force",
+          "generation": "AXS E1 / D2",
+          "class": "高阶",
+          "gears": "12 速 · 电子",
+          "role": "中高档，与旗舰共享无线换挡逻辑。",
+          "builds": [
+            {
+              "id": "force",
+              "label": "D2"
+            }
+          ],
+          "aliases": [
+            "force axs",
+            "force d2"
+          ]
+        },
+        {
+          "id": "sram-rival",
+          "series": "Rival",
+          "generation": "AXS E1",
+          "class": "中端",
+          "gears": "12 速 · 电子",
+          "role": "公路 AXS 的入门档。旧款 Rival 22 为 11 速机械。",
+          "builds": [
+            {
+              "id": "rival",
+              "label": "Rival 22"
+            }
+          ],
+          "aliases": [
+            "rival axs",
+            "rival 22"
+          ]
+        }
+      ]
+    },
+    {
+      "brand": "Campagnolo",
+      "note": "13 速的 Record 与 Super Record 均为无线电子变速，分公路双盘、All Road 双盘和公路单盘。",
+      "series": [
+        {
+          "id": "campagnolo-super-record",
+          "series": "Super Record",
+          "generation": "13 / Wireless 12s",
+          "class": "旗舰",
+          "gears": "13 或 12 速 · 无线电子",
+          "role": "旗舰。12s 另有机械版。",
+          "builds": [
+            {
+              "id": "record",
+              "label": "Wireless 12s"
+            }
+          ],
+          "aliases": [
+            "super record 13",
+            "sr",
+            "超级记录"
+          ]
+        },
+        {
+          "id": "campagnolo-record",
+          "series": "Record",
+          "generation": "13",
+          "class": "高阶",
+          "gears": "13 速 · 无线电子",
+          "role": "高阶档，与旗舰同为 13 速。",
+          "aliases": [
+            "record 13"
+          ]
+        },
+        {
+          "id": "campagnolo-chorus",
+          "series": "Chorus",
+          "generation": "12s",
+          "class": "中端",
+          "gears": "12 速 · 机械",
+          "role": "图鉴中 Campagnolo 的入门档，有液压碟刹和圈刹两版。",
+          "builds": [
+            {
+              "id": "chorus",
+              "label": "12s"
+            }
+          ],
+          "aliases": [
+            "chorus 12"
+          ]
+        }
+      ]
+    }
+  ]
+}

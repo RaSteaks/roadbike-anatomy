@@ -70,6 +70,8 @@ export function presetTires(wheel: (typeof options.wheelset)[number]): WheelSetu
 export const defaults = {
   frameset: options.frameset[0],
   lettering: true,
+  // Specialized frames with an S-Works version print either wordmark.
+  wordmark: 'brand' as 'brand' | 'sworks',
   meter: 'crank' as keyof typeof meters,
   ...presetTires(options.wheelset[0]),
   groupset: options.groupset[0],
@@ -103,6 +105,7 @@ export let build: Build = compatible({
   nipple: readChoice(nipples, saved.get('nipple'), preset.nipple),
   tireWidth: tireWidths.find((x) => x === Number(saved.get('tireWidth'))) ?? preset.tireWidth,
   lettering: saved.get('lettering') !== 'false',
+  wordmark: saved.get('wordmark') === 'sworks' ? 'sworks' : 'brand',
   frameset: options.frameset.find((x) => x.id === saved.get('frameset')) ?? defaults.frameset,
   groupset: options.groupset.find((x) => x.id === saved.get('groupset')) ?? defaults.groupset,
   cockpit: options.cockpit.find((x) => x.id === saved.get('cockpit')) ?? defaults.cockpit,
@@ -201,6 +204,7 @@ export function choose(field: string, value: string): Build {
   const next = { ...build }
   if (field === 'reset') return defaults
   if (field === 'lettering') next.lettering = !build.lettering
+  if (field === 'wordmark') next.wordmark = value === 'sworks' ? 'sworks' : 'brand'
   if (field === 'brand') {
     const choices = options.groupset.filter((x) => x.brand === value)
     next.groupset =
@@ -267,4 +271,15 @@ export function assembly(part?: string) {
   const mount = brake === 'rim' ? 'rim' : 'disc'
   const actuation = brake === 'disc' ? 'hydraulic' : 'cable'
   return { brake, mount, actuation, shift, cockpit }
+}
+
+// Whether this kind of part is fitted to the bike (a hose on a hydraulic
+// build, a stem on a split cockpit) rather than kept for comparison.
+export function onBike(part: string) {
+  const reference = assembly(part)
+  return (
+    reference.brake === build.brake &&
+    reference.cockpit === build.cockpit.type &&
+    reference.shift === build.groupset.shift
+  )
 }

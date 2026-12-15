@@ -82,7 +82,6 @@ export function rotorComparison() {
 export function rotorPanel() {
   const rotor = state.rotor
   return `<div class="detail-row rotor-nav">
-    <button data-id="rotor">${icon('left', 14)} 返回</button>
     <select aria-label="碟片结构" data-rotor-type>${options.rotor
       .map(
         (item) =>

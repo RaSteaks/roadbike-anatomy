@@ -1,6 +1,6 @@
 import { paths } from '../content/load'
 import { installedHub } from './build'
-import { select, state } from './store'
+import { partName, select, state } from './store'
 
 // Gestures move the explode amount through the same tween as the dock slider,
 // which main.ts registers. Without it (static page) the value jumps.
@@ -69,13 +69,16 @@ export function openExploded(id: string) {
   animator(0.72)
 }
 
-// Step back one level: a part inside a detail scene, the detail scene, an
-// exploded group, the lifted part or group, then the exploded bike.
+// Step back one level: a part inside a detail scene, the opened detail scene
+// (it closes up into the whole part first), the detail scene, an exploded
+// group, the lifted part or group, then the exploded bike.
 export function back() {
   const part = state.selected
   const detail = state.detail
-  if (detail) select(detail.id, part !== detail)
-  else if (!part) {
+  if (detail) {
+    if (part === detail && exploded()) animator(0)
+    else select(detail.id, part !== detail)
+  } else if (!part) {
     if (!state.amount) return false
     animator(0)
   } else if (exploded()) {
@@ -83,6 +86,31 @@ export function back() {
     else select(state.category!.id)
   } else select('')
   return true
+}
+
+// What the view shows, in a word beside its title: a part lifted out of the
+// bike, an opened group or part, or a close-up model put back together.
+export function stage() {
+  if (state.detail) return exploded() ? '已拆开' : '细节模型'
+  if (!state.selected) return state.amount > 0.01 ? '已拆开' : ''
+  if (exploded()) return '已拆开'
+  if (state.hubOverview || state.brakeView || state.brakePreview) return '已选中'
+  return '已跳出'
+}
+
+// Where `back` leads, worded for the back button; empty on the assembled bike.
+export function backLabel() {
+  const part = state.selected
+  const detail = state.detail
+  if (detail) {
+    const name = partName(detail)
+    if (part !== detail) return '返回' + name
+    return exploded() ? '合拢' + name : '放回车上'
+  }
+  if (!part) return state.amount ? '组装整车' : ''
+  const group = partName(state.category!)
+  if (exploded()) return part === state.category ? '合拢' + group : '返回' + group
+  return '回到整车'
 }
 
 // Entering a detail scene starts assembled and opens once the model is shown.

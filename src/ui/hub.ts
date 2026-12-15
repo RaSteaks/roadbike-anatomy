@@ -168,7 +168,6 @@ export function hubPanel() {
   const legend = lessons[id].legends
   return `<section class="hub-panel" data-mode="${mode}" aria-label="花鼓机构演示">
     <div class="detail-row hub-nav">
-      <button data-id="hub">${icon('left', 14)} 返回</button>
       <select aria-label="花鼓品牌与结构" data-hub-system>${hubSystems
         .map(
           (s) =>

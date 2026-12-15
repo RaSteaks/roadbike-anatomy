@@ -12,11 +12,15 @@ export function setSheet(open: boolean) {
   sheet.classList.remove('dragging')
   sheet.style.removeProperty('height')
   sheet.classList.toggle('expanded', open)
-  // WebKit does not restyle an ancestor matched through :has() when a
-  // descendant's class changes, so the shared layout keys off the app itself.
-  document
-    .getElementById('app')!
-    .classList.toggle('sheet-config', open && Boolean(sheet.querySelector('#config')))
+  syncSheet()
+}
+
+// The open sheet shrinks to leave room for the bike while build options show.
+// WebKit does not restyle an ancestor matched through :has() when a
+// descendant's class changes, so the shared layout keys off the app itself.
+export function syncSheet() {
+  const shown = info().querySelector('[data-pane="config"]:not([hidden]) #config')
+  document.getElementById('app')!.classList.toggle('sheet-config', sheetOpen() && Boolean(shown))
 }
 
 // The handle follows the finger and settles by direction and speed. A short

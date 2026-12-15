@@ -224,3 +224,147 @@
   gap: 6px 12px;
   margin-top: 14px;
 }
+
+/* Two views side by side share one camera; a thin line marks the halves. */
+.compare-stage:not(.overlay)::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 56px;
+  bottom: 70px;
+  width: 1px;
+  background: var(--border);
+  pointer-events: none;
+}
+.compare-stage.stacked:not(.overlay)::after {
+  left: 16px;
+  right: 16px;
+  top: 50%;
+  bottom: auto;
+  width: auto;
+  height: 1px;
+}
+.compare-stage.stacked .compare-captions b:first-child,
+.compare-stage.stacked .compare-captions b:last-child {
+  left: 50%;
+}
+.compare-stage.stacked .compare-captions b:last-child {
+  top: calc(50% + 10px);
+}
+/* Overlaid, the second version is the translucent blue ghost. */
+.compare-stage.overlay .compare-captions b:first-child,
+.compare-stage.overlay .compare-captions b:last-child {
+  left: 50%;
+}
+.compare-stage.overlay .compare-captions b:last-child {
+  top: 46px;
+  color: #3d8bff;
+  border-color: color-mix(in srgb, #3d8bff 50%, transparent);
+}
+.compare-captions b.missing {
+  color: var(--muted);
+  border-style: dashed;
+}
+/* Part names float at each part's centre and never block dragging. */
+.compare-labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.compare-part {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 11px;
+  white-space: nowrap;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--surface) 86%, transparent);
+  box-shadow: 0 1px 4px var(--shade);
+}
+.compare-part.active {
+  color: white;
+  background: #3d8bff;
+}
+.compare-tools {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--surface);
+  box-shadow: 0 2px 8px var(--shade);
+}
+.compare-tools button {
+  padding: 5px 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.compare-tools button[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--faint);
+}
+.compare-scale {
+  position: absolute;
+  left: 16px;
+  bottom: 22px;
+  display: grid;
+  gap: 3px;
+  font-size: 11px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.compare-scale i {
+  display: block;
+  height: 6px;
+  border: 1.5px solid var(--muted);
+  border-top: 0;
+}
+/* The differences that matter, under the models; pointing at one marks the part. */
+.compare-diffs {
+  margin-top: 16px;
+}
+.compare-diffs h2 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+.compare-diffs > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.compare-diff {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 7px 11px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  font-size: 12px;
+  text-align: left;
+  cursor: default;
+}
+.compare-diff[data-part] {
+  cursor: pointer;
+}
+.compare-diff b {
+  font-weight: 600;
+}
+.compare-diff i {
+  font-style: normal;
+  color: var(--muted);
+}
+.compare-diff.active,
+.compare-table tr.active {
+  border-color: #3d8bff;
+  background: color-mix(in srgb, #3d8bff 12%, transparent);
+}
+.compare-table tr[data-part] {
+  cursor: pointer;
+}
+
+.compare-stage.stacked .compare-captions b:first-child {
+  top: 52px;
+}

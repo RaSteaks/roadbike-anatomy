@@ -21,7 +21,17 @@ export interface Part {
   children?: Part[]
   detail?: string
   mechanisms?: { clip: string; label: string; caption: string }[]
+  // Where the part sits on the bike, in one short phrase.
+  where?: string
+  // The groupset's three jobs: shifting, driving the wheel, stopping it.
+  role?: string
+  // What to check before buying, symptoms with their usual cause, and care.
+  buy?: string[]
+  problems?: { symptom: string; cause: string; check: string }[]
+  care?: string[]
 }
+
+export const roles: Record<string, string> = { shift: '变速', drive: '传动', brake: '制动' }
 
 export const categories: Part[] = [frameset, wheelset, groupset, cockpit, saddle, pedals]
 export const colors = ['#df592d', '#2982b2', '#c58a26', '#8d66bc', '#299369', '#d04661']

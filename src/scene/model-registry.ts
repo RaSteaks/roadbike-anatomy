@@ -148,6 +148,7 @@ export async function loadModel(name: string, progress: (percent: number) => voi
       const d = obj.userData
       return (
         (!d.lettering || build.lettering) &&
+        (!d.wordmark || d.wordmark === (build.frameset.sworks ? build.wordmark : 'brand')) &&
         (!d.cockpit || d.cockpit === show.cockpit) &&
         (!d.brake || d.brake === show.mount) &&
         (!d.actuation || d.actuation === show.actuation) &&

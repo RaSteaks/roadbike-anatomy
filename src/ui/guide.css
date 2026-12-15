@@ -263,3 +263,33 @@
 .static #help {
   display: none;
 }
+/* The first visit shows the three steps and the search hint only; the rest
+   is one click away, and always shown when opened from the help button. */
+.guide-search {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 16px;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--text);
+}
+.guide-search > svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--accent);
+}
+.guide-expand {
+  display: none;
+  margin-top: 10px;
+  padding-block: 6px;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--accent);
+}
+#guide.brief .guide-expand {
+  display: inline-flex;
+}
+#guide.brief .guide-more {
+  display: none;
+}

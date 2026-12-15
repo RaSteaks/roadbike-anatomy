@@ -27,6 +27,7 @@ import { icon } from './icons'
 import { groupsetTiers } from './tiers'
 import { compareButton, components, crankAxle, rival } from './compare'
 import { rotorChoice, rotorNote } from './rotor'
+import { hasLadder } from './ladder'
 import './configurator.css'
 
 // Same order and names as the structure directory on the left.
@@ -115,6 +116,11 @@ function frameControls() {
     <div class="frame-paint"><small>${frame.note}</small>
       <button type="button" class="lettering" data-build="lettering" aria-label="下管品牌文字"
         aria-pressed="${build.lettering}">字标<i aria-hidden="true"></i></button></div>
+    ${frame.sworks ? `<div class="toggle wordmark-choice" role="group" aria-label="下管字标">
+      ${[['brand', 'SPECIALIZED'], ['sworks', 'S-WORKS']]
+        .map(([id, text]) => `<button type="button" data-build="wordmark" value="${id}" aria-pressed="${build.wordmark === id}" ${build.lettering ? '' : 'disabled'}>${text}</button>`)
+        .join('')}</div>
+      <small class="fit-note">S-Works 是 Specialized 最高档的车架线，许多 S-Works 车架下管印 S-WORKS；其他档次印 SPECIALIZED。</small>` : ''}
     ${frame.axle === 'qr' ? `<small class="fit-note">圈刹 · 前后快拆 · 700C<br>联动手柄 ${build.groupset.rim}，可在套件中更换。</small>` : ''}
     ${bar && wheel ? `<button class="section-link" data-build="pairing" ${paired ? 'disabled' : ''}>
       ${paired ? '已搭配' : '搭配'} ${bar.model} + ${wheel.model} ${icon(paired ? 'adjust' : 'right', 13)}</button>` : ''}`
@@ -300,7 +306,6 @@ function current(key: Section) {
 }
 
 export function configurator() {
-  const group = build.groupset
   const section = (key: Section) =>
     `<section class="kit" data-section="${key}">
       <h3><button class="kit-head" data-config="${key}" aria-expanded="false" aria-controls="kit-${key}">
@@ -310,11 +315,8 @@ export function configurator() {
     (key) => build[key] !== defaults[key],
   )
   return `<div id="config">
-    <div class="config-head"><h1>整车搭配</h1>
+    <div class="config-head"><h2>整车搭配</h2>
       <button data-build="reset" ${changed ? '' : 'disabled'}>${icon('reset', 14)}恢复默认</button></div>
-    <div class="quick-build"><strong>${build.frameset.brand} ${build.frameset.model}</strong>
-      <small>${group.brand} ${group.model} · ${build.cockpit.model} · ${build.wheelset.brand} ${build.wheelset.model}</small>
-      <button data-config="frameset">自由搭配 ${icon('right', 14)}</button></div>
     <div class="kit-nav">${Object.entries(titles)
       .map(([key, title]) => `<button data-config="${key}">${title}</button>`)
       .join('')}</div>
@@ -386,7 +388,10 @@ export function fittedPart() {
     } else if (within('power-meter')) controls = meterSettings()
     else {
       line = '随套件 ' + name(group.brand + ' ' + group.model)
-      controls = `<button class="section-link" data-id="groupset">换套件，看各档次的差别 ${icon('right', 13)}</button>`
+      // A part with its own brand-and-tier ladder points down to it.
+      controls = hasLadder(part)
+        ? `<button class="section-link" data-jump="ladder">看各品牌、各档次的差别 ${icon('right', 13)}</button>`
+        : `<button class="section-link" data-id="groupset">换套件，看各档次的差别 ${icon('right', 13)}</button>`
       // Parts modelled for every groupset can be set beside another brand's.
       const variant = components.find(
         (c) => state.detail?.detail === c.detail || state.path.some((p) => p.detail === c.detail),

@@ -1,5 +1,8 @@
 import { build, defaults, options } from '../state/build'
 import { icon } from './icons'
+import { catalog } from '../content/load'
+import { ladderFacts } from './ladder'
+import { seriesOf } from './tiers'
 import type { CompareStage } from '../scene/compare'
 import './compare.css'
 
@@ -17,9 +20,13 @@ interface Kind {
   detail: string
   name: string
   choices: () => Choice[]
-  rows: [string, (id: string) => string][]
+  rows: Row[]
   pair: (current: string) => [string, string]
+  // The ladder in content/ladders that carries official figures for it.
+  ladder?: string
 }
+// A specification row: its name, its value per version, and the part it is about.
+type Row = [string, (id: string) => string, string?]
 
 const group = (id: string) => options.groupset.find((g) => g.id === id) ?? options.groupset[0]
 const label = (g: Groupset) => g.brand + ' ' + g.model
@@ -82,35 +89,35 @@ const groupsetParts = [
   { detail: 'shifter', name: '刹变手柄' },
 ]
 
-function groupsetRows(detail: string): [string, (id: string) => string][] {
+function groupsetRows(detail: string): Row[] {
   const g = (id: string) => group(id)
-  const common: [string, (id: string) => string][] = [
+  const common: Row[] = [
     ['品牌', (id) => g(id).brand],
     ['系列', (id) => g(id).model],
     ['变速', (id) => (g(id).shift === 'electronic' ? '电子变速' : '机械变速')],
     ['速别', (id) => `${g(id).rings.length} × ${g(id).cogs.length} 速`],
   ]
-  const specific: Record<string, [string, (id: string) => string][]> = {
+  const specific: Record<string, Row[]> = {
     'crankset-bb': [
-      ['牙盘齿数', (id) => g(id).rings.join(' / ') + 'T'],
-      ['中轴主轴', (id) => cranks[id]?.axle ?? '—'],
-      ['盘片安装', (id) => cranks[id]?.rings ?? '—'],
+      ['牙盘齿数', (id) => g(id).rings.join(' / ') + 'T', 'crank-rings'],
+      ['中轴主轴', (id) => cranks[id]?.axle ?? '—', 'crank-axle'],
+      ['盘片安装', (id) => cranks[id]?.rings ?? '—', 'crank-spider'],
       ['最轻挡齿比', (id) => (g(id).rings.at(-1)! / g(id).cogs[0]).toFixed(2)],
       ['最重挡齿比', (id) => (g(id).rings[0] / g(id).cogs.at(-1)!).toFixed(2)],
     ],
     cassette: [
-      ['齿数范围', (id) => `${g(id).cogs.at(-1)}-${g(id).cogs[0]}T`],
-      ['逐片齿数', (id) => [...g(id).cogs].reverse().join(' · ')],
-      ['塔基', (id) => g(id).driver],
+      ['齿数范围', (id) => `${g(id).cogs.at(-1)}-${g(id).cogs[0]}T`, 'cassette-sprockets'],
+      ['逐片齿数', (id) => [...g(id).cogs].reverse().join(' · '), 'cassette-sprockets'],
+      ['塔基', (id) => g(id).driver, 'cassette-freehub'],
     ],
     'rear-derailleur': [
       ['型号', (id) => g(id).rearDerailleur],
-      ['驱动', (id) => (g(id).shift === 'electronic' ? '电机' : '钢索')],
-      ['导轮 / 张紧轮', (id) => g(id).pulleys.join('T / ') + 'T'],
+      ['驱动', (id) => (g(id).shift === 'electronic' ? '电机' : '钢索'), 'rd-link'],
+      ['导轮 / 张紧轮', (id) => g(id).pulleys.join('T / ') + 'T', 'rd-pulleys'],
     ],
-    'front-derailleur': [['驱动', (id) => (g(id).shift === 'electronic' ? '电机' : '钢索')]],
+    'front-derailleur': [['驱动', (id) => (g(id).shift === 'electronic' ? '电机' : '钢索'), 'fd-drive']],
     shifter: [
-      ['碟刹手柄', (id) => g(id).disc],
+      ['碟刹手柄', (id) => g(id).disc, 'shifter-master'],
       ['圈刹手柄', (id) => g(id).rim ?? '无圈刹版本'],
     ],
   }
@@ -160,11 +167,11 @@ const systems: Record<string, { holes: string; entry: string; float: string; mec
     use: '通勤、砾石与越野',
   },
 }
-const systemRows: [string, (id: string) => string][] = [
-  ['鞋底孔位', (id) => systems[id].holes],
-  ['入锁', (id) => systems[id].entry],
-  ['浮动角', (id) => systems[id].float],
-  ['卡扣机构', (id) => systems[id].mechanism],
+const systemRows: Row[] = [
+  ['鞋底孔位', (id) => systems[id].holes, 'cleat'],
+  ['入锁', (id) => systems[id].entry, 'pedal-body'],
+  ['浮动角', (id) => systems[id].float, 'cleat'],
+  ['卡扣机构', (id) => systems[id].mechanism, 'pedal-retention'],
   ['下车走路', (id) => systems[id].walk],
   ['适合', (id) => systems[id].use],
 ]
@@ -182,6 +189,7 @@ const kinds: Kind[] = [
         note: notes[part.detail][g.brand] ?? '',
       })),
     rows: groupsetRows(part.detail),
+    ladder: part.detail === 'crankset-bb' ? 'crankset' : part.detail,
     pair: (current: string): [string, string] => {
       const a = group(current || build.groupset.id).id
       return [a, rival(a)]
@@ -236,21 +244,44 @@ export function compareButton(detail: string, a: string, b: string, text?: strin
   return `<button class="compare-link" data-compare="${detail}|${a}|${b}">${icon('layers', 14)}${name}</button>`
 }
 
-function rows(kind: Kind, a: string, b: string) {
-  return kind.rows
-    .map(([name, value]) => {
-      const left = value(a)
-      const right = value(b)
-      return `<tr${left === right ? '' : ' class="differs"'}><th scope="row">${name}</th><td>${left}</td><td>${right}</td></tr>`
-    })
+// The specification rows, then the official figures from the part's tier
+// ladder that the rows above do not already cover.
+function table(kind: Kind, a: string, b: string): { name: string; left: string; right: string; part?: string }[] {
+  const base = kind.rows.map(([name, value, part]) => ({ name, left: value(a), right: value(b), part }))
+  if (!kind.ladder) return base
+  const left = ladderFacts(kind.ladder, a)
+  const right = ladderFacts(kind.ladder, b)
+  const names = [...new Set([...left, ...right].map((f) => f.name))].filter(
+    (name) => !base.some((row) => row.name === name),
+  )
+  const value = (facts: typeof left, name: string) => facts.find((f) => f.name === name)?.value ?? '—'
+  return [...base, ...names.map((name) => ({ name: '官方 · ' + name, left: value(left, name), right: value(right, name) }))]
+}
+
+// Groupsets by brand, each named with its tier, e.g. DURA-ACE R9200 Di2 · 旗舰.
+function sideOptions(kind: Kind, value: string) {
+  const choices = kind.choices()
+  const option = (c: Choice) => {
+    const tier = options.groupset.some((g) => g.id === c.id) ? seriesOf(c.id)?.tier.class : ''
+    return `<option value="${c.id}" ${c.id === value ? 'selected' : ''}>${c.label}${tier ? ' · ' + tier : ''}</option>`
+  }
+  const brands = [...new Set(choices.map((c) => options.groupset.find((g) => g.id === c.id)?.brand ?? ''))]
+  if (brands.length < 2) return choices.map(option).join('')
+  return brands
+    .map(
+      (brand) =>
+        `<optgroup label="${brand}">${choices
+          .filter((c) => options.groupset.find((g) => g.id === c.id)?.brand === brand)
+          .map(option)
+          .join('')}</optgroup>`,
+    )
     .join('')
 }
 
-function sideOptions(kind: Kind, value: string) {
-  return kind
-    .choices()
-    .map((c) => `<option value="${c.id}" ${c.id === value ? 'selected' : ''}>${c.label}</option>`)
-    .join('')
+// What a part is called on one version; SRAM's chainrings bolt straight on.
+function partLabel(kind: Kind, id: string, choice: string) {
+  if (id === 'crank-spider' && kind.detail === 'crankset-bb' && group(choice).brand === 'SRAM') return '直装盘片接口'
+  return catalog.get(id)?.name_zh ?? id
 }
 
 let stage: CompareStage | undefined
@@ -269,10 +300,11 @@ export function showCompare(root: HTMLElement, request = '') {
   let [a, b] = kind.pair(valid(askA) ? askA : '')
   if (valid(askA)) a = askA
   if (valid(askB)) b = askB
+  let labelsOn = true
   root.innerHTML = `<div class="library-page compare-page">
     <div class="library-heading"><h1 id="library-title" tabindex="-1">套件对比</h1>
       <button data-return>${icon('left', 14)} 返回图鉴</button></div>
-    <p class="glossary-intro">选一个部件和两种款式，并排查看结构，下方列出规格差别。除了套件，也能对比锁踏和锁片。</p>
+    <p class="glossary-intro">选一个部件和两种款式。左右两侧同步转动；指向任一零件，两边会同时标出它。也能对比锁踏和锁片。</p>
     <form class="compare-controls" aria-label="对比设置">
       <label class="compare-field"><span>部件</span><select data-component>${kinds
         .map((k) => `<option value="${k.detail}" ${k === kind ? 'selected' : ''}>${k.name}</option>`)
@@ -282,11 +314,19 @@ export function showCompare(root: HTMLElement, request = '') {
       <label class="compare-field"><span>右侧</span><select data-side="b"></select></label>
     </form>
     <div class="compare-stage">
+      <div class="compare-labels" aria-hidden="true"></div>
       <div class="compare-captions"><b data-caption="a"></b><b data-caption="b"></b></div>
+      <div class="compare-tools" role="group" aria-label="显示方式">
+        <button type="button" data-compare-mode="side" aria-pressed="true">并排</button>
+        <button type="button" data-compare-mode="overlay" aria-pressed="false">重叠</button>
+        <button type="button" data-compare-labels aria-pressed="true">零件名</button>
+      </div>
       <p class="compare-status" role="status"></p>
+      <div class="compare-scale" aria-hidden="true"><i></i><span></span></div>
       <div class="compare-dock"><label for="compare-amount">拆解程度</label>
-        <input id="compare-amount" type="range" min="0" max="100" value="83"><output>83%</output></div>
+        <input id="compare-amount" type="range" min="0" max="100" value="45"><output>45%</output></div>
     </div>
+    <div class="compare-diffs" aria-label="差异要点"></div>
     <div class="compare-notes"></div>
     <table class="compare-table"><thead><tr><th scope="col">项目</th><th scope="col" data-head="a"></th><th scope="col" data-head="b"></th></tr></thead><tbody></tbody></table>
   </div>`
@@ -295,31 +335,106 @@ export function showCompare(root: HTMLElement, request = '') {
   const slider = root.querySelector<HTMLInputElement>('#compare-amount')!
   const output = root.querySelector('output')!
   const dock = root.querySelector<HTMLElement>('.compare-dock')!
+  const layer = root.querySelector<HTMLElement>('.compare-labels')!
+  const scale = root.querySelector<HTMLElement>('.compare-scale')!
+  const [captionA, captionB] = root.querySelectorAll<HTMLElement>('[data-caption]')
   const [sideA, sideB] = root.querySelectorAll<HTMLSelectElement>('[data-side]')
   const part = root.querySelector<HTMLSelectElement>('[data-component]')!
+  let mode: 'side' | 'overlay' = 'side'
+  // A tall stage stacks the two views; captions and the divider follow.
+  new ResizeObserver(() => host.classList.toggle('stacked', host.clientHeight > host.clientWidth * 1.1)).observe(host)
   const fill = () => {
     sideA.innerHTML = sideOptions(kind, a)
     sideB.innerHTML = sideOptions(kind, b)
   }
+  const pick = (id: string) => kind.choices().find((c) => c.id === id)!
   const show = () => {
-    const pick = (id: string) => kind.choices().find((c) => c.id === id)!
     void stage?.show(kind.detail, pick(a).model, pick(b).model).then((moving) => {
       // Single cleats have nothing to take apart.
       dock.hidden = !moving
     })
   }
+
+  // One part named everywhere at once: on both models, in the chips and in
+  // the table. A version without it says so under its caption.
+  let focus = ''
+  function focusPart(id: string) {
+    focus = id
+    const missing = stage?.highlight(id) ?? []
+    for (const el of root.querySelectorAll<HTMLElement>('[data-part]'))
+      el.classList.toggle('active', Boolean(id) && el.dataset.part === id)
+    const names = [a, b].map((choice) => (id ? partLabel(kind, id, choice) : ''))
+    ;[captionA, captionB].forEach((caption, i) => {
+      const base = pick(i ? b : a).label
+      caption.textContent = id ? base + ' · ' + (missing.includes(i) ? '无此部件' : names[i]) : base
+      caption.classList.toggle('missing', missing.includes(i))
+    })
+  }
+  const hoverable = (el: HTMLElement) => {
+    el.onmouseenter = el.onfocus = () => focusPart(el.dataset.part ?? '')
+    el.onmouseleave = el.onblur = () => focusPart('')
+  }
+
   function render() {
-    const choices = kind.choices()
-    const pick = (id: string) => choices.find((c) => c.id === id)!
-    for (const [key, id] of [['a', a], ['b', b]] as const) {
-      root.querySelector(`[data-caption="${key}"]`)!.textContent = pick(id).label
+    const rowsShown = table(kind, a, b)
+    for (const [key, id] of [['a', a], ['b', b]] as const)
       root.querySelector(`[data-head="${key}"]`)!.textContent = pick(id).label
-    }
-    root.querySelector('tbody')!.innerHTML = rows(kind, a, b)
+    root.querySelector('tbody')!.innerHTML = rowsShown
+      .map(
+        (row) =>
+          `<tr class="${row.left === row.right ? '' : 'differs'}" ${row.part ? `data-part="${row.part}" tabindex="0"` : ''}>
+          <th scope="row">${row.name}</th><td>${row.left}</td><td>${row.right}</td></tr>`,
+      )
+      .join('')
+    // The differences that matter, as chips right under the models.
+    // Brand and series are in the captions already; a long list of teeth
+    // reads better in the table than in a chip.
+    const diffs = rowsShown
+      .filter(
+        (row) =>
+          row.left !== row.right &&
+          ![row.left, row.right].includes('—') &&
+          !['品牌', '系列', '官方 · 型号'].includes(row.name) &&
+          row.left.length + row.right.length < 64,
+      )
+      .slice(0, 6)
+    root.querySelector('.compare-diffs')!.innerHTML = diffs.length
+      ? `<h2>差异要点</h2><div>${diffs
+          .map(
+            (row) => `<button type="button" class="compare-diff" ${row.part ? `data-part="${row.part}"` : ''}>
+            <b>${row.name.replace('官方 · ', '')}</b><span>${row.left}</span><i>vs</i><span>${row.right}</span></button>`,
+          )
+          .join('')}</div>`
+      : '<h2>差异要点</h2><p>两者在列出的规格上相同，差别见下方结构说明。</p>'
+    for (const el of root.querySelectorAll<HTMLElement>('.compare-diffs [data-part], tbody [data-part]')) hoverable(el)
     const notesShown = [...new Set([pick(a).note, pick(b).note])].filter(Boolean)
     root.querySelector('.compare-notes')!.innerHTML = notesShown.map((note) => `<p>${note}</p>`).join('')
+    focusPart('')
     show()
   }
+
+  // Labels sit at each part's centre; on one side, a label too close to one
+  // already placed is left out rather than stacked on top of it.
+  function labels(items: { side: number; id: string; x: number; y: number }[]) {
+    if (!labelsOn) {
+      layer.innerHTML = ''
+      return
+    }
+    const placed: { side: number; x: number; y: number }[] = []
+    const kept = items.filter((item) => {
+      const clash = placed.some((p) => p.side === item.side && Math.abs(p.x - item.x) < 86 && Math.abs(p.y - item.y) < 24)
+      if (!clash) placed.push(item)
+      return !clash
+    })
+    layer.innerHTML = kept
+      .filter((item) => mode === 'side' || item.side === 0)
+      .map(
+        (item) =>
+          `<span class="compare-part${item.id === focus ? ' active' : ''}" data-part="${item.id}" style="left:${item.x}px;top:${item.y}px">${partLabel(kind, item.id, item.side ? b : a)}</span>`,
+      )
+      .join('')
+  }
+
   root.querySelector('form')!.onchange = (event) => {
     if (event.target === part) {
       kind = kindOf(part.value)
@@ -336,6 +451,19 @@ export function showCompare(root: HTMLElement, request = '') {
     fill()
     render()
   }
+  for (const button of root.querySelectorAll<HTMLButtonElement>('[data-compare-mode]'))
+    button.onclick = () => {
+      mode = button.dataset.compareMode === 'overlay' ? 'overlay' : 'side'
+      for (const other of root.querySelectorAll<HTMLElement>('[data-compare-mode]'))
+        other.setAttribute('aria-pressed', String(other === button))
+      host.classList.toggle('overlay', mode === 'overlay')
+      stage?.setMode(mode)
+    }
+  root.querySelector<HTMLButtonElement>('[data-compare-labels]')!.onclick = (event) => {
+    labelsOn = !labelsOn
+    ;(event.currentTarget as HTMLElement).setAttribute('aria-pressed', String(labelsOn))
+    stage?.refit()
+  }
   fill()
   render()
   if (document.body.classList.contains('static')) {
@@ -345,7 +473,14 @@ export function showCompare(root: HTMLElement, request = '') {
     status.textContent = '载入模型…'
     void import('../scene/compare').then(({ startCompare }) => {
       if (!host.isConnected) return
-      stage = startCompare(host, status, slider.valueAsNumber / 100)
+      stage = startCompare(host, status, slider.valueAsNumber / 100, {
+        hover: (id) => focusPart(id),
+        labels,
+        scale: (mm, px) => {
+          scale.querySelector('i')!.style.width = px + 'px'
+          scale.querySelector('span')!.textContent = mm + ' mm'
+        },
+      })
       slider.oninput = () => {
         output.textContent = slider.value + '%'
         stage?.setAmount(slider.valueAsNumber / 100)

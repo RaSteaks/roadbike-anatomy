@@ -2,18 +2,20 @@ import { brakeLines, build, calipers, choose, rotorOption, saveBuild } from './s
 import { gsap } from 'gsap'
 import { catalog, previewUrl } from './content/load'
 import { preloadBike } from './scene/download'
-import { chooseChain, chooseRotor, hubFreehubs, state, notify, reduced, select, subscribe } from './state/store'
+import { chooseChain, chooseRotor, hubFreehubs, partName, state, notify, reduced, select, subscribe } from './state/store'
 import { hubOwner, hubSystem } from './state/hubs'
 import { chainType } from './state/chains'
-import { back, explodable, explode, openExploded, setAnimator } from './state/navigate'
+import { back, backLabel, explodable, explode, openExploded, setAnimator, stage } from './state/navigate'
 import { readPreference, savePreference } from './state/storage'
-import { breadcrumb, infoPanel, mechanismPanel, results, tree } from './ui/panels'
+import { breadcrumb, infoPanel, mechanismPanel, tree } from './ui/panels'
+import { results } from './ui/search'
+import { ladderClick, prepareRow } from './ui/ladder'
 import { icon } from './ui/icons'
 import { showLibrary } from './ui/library'
 import { showGlossary } from './ui/glossary'
 import { closeCompare, showCompare } from './ui/compare'
 import { activateHubClip, handleHubButton, setHubPhase, updateHubPanel } from './ui/hub'
-import { dragSheet, setSheet, sheetOpen } from './ui/sheet'
+import { dragSheet, setSheet, sheetOpen, syncSheet } from './ui/sheet'
 import { guideMarkup, setupGuide } from './ui/guide'
 import './styles/site.css'
 import './styles/hub.css'
@@ -38,7 +40,7 @@ el('#app').innerHTML = `
 <button id="veil" aria-label="收起目录" hidden></button>
 <main>
   <div id="drawing"><i class="contact"></i><i class="contact"></i><img id="poster" src="${previewUrl()}" alt="整车渲染预览"></div>
-  <div class="view-title"><span id="level">L0</span><b id="title">整车视图</b></div>
+  <div class="view-title"><button id="back" class="step-back" hidden></button><b id="title">整车视图</b><span id="level" hidden></span></div>
   <div class="tools">${tool('labels', '显示部件标注', 'tag')}${tool('fit', '适应窗口', 'fit')}${tool('reset', '复位视角', 'reset')}${tool('wide', '收起两侧面板', 'panels')}</div>
   <div id="mechanism"></div>
   <div id="status" role="status">载入模型…</div>
@@ -152,9 +154,50 @@ demo.onclick = () => {
   }
   animate(state.amount > 0.99 ? 0 : 1, true)
 }
+// One step back, the same as a click on empty space or Escape. The button
+// names where the step leads and disappears on the assembled bike.
+const backButton = el<HTMLButtonElement>('#back')
+let backText = ''
+backButton.onclick = () => back()
+function updateBack() {
+  const label = backLabel()
+  if (label === backText) return
+  backText = label
+  if (!label && document.activeElement === backButton) {
+    // Keep keyboard focus on the page once there is nothing left to step back from.
+    const fallback = mobile.matches
+      ? el('#menu')
+      : getComputedStyle(directory).visibility === 'hidden'
+        ? el('#wide')
+        : el('#tree .home')
+    fallback.focus({ preventScroll: true })
+  }
+  backButton.hidden = !label
+  backButton.innerHTML = `${icon('left', 14)}<span>${label}</span>`
+  backButton.title = label && '后退：' + label + '（Esc）'
+  backButton.setAttribute('aria-label', '后退：' + label)
+}
+// On the whole bike the labels name the six systems, then the main parts,
+// then go off. Inside a group or detail scene they simply turn on and off.
 el('#labels').onclick = () => {
-  state.labels = !state.labels
+  if (state.selected || state.detail) state.labels = !state.labels
+  else if (!state.labels) [state.labels, state.partLabels] = [true, false]
+  else if (!state.partLabels) state.partLabels = true
+  else state.labels = false
   notify('labels')
+}
+function labelMode() {
+  const button = el('#labels')
+  const mode = !state.labels ? 'off' : state.partLabels ? 'parts' : 'systems'
+  const label = {
+    systems: '标注：六大系统 · 点击改为标注零件',
+    parts: '标注：主要零件 · 点击关闭标注',
+    off: '标注已关闭 · 点击标注六大系统',
+  }[mode]
+  button.dataset.mode = mode
+  button.setAttribute('aria-pressed', String(state.labels))
+  button.setAttribute('aria-label', label)
+  button.title = label
 }
 // The drawing can take the whole width; the choice is kept in this browser.
 function widen(on: boolean) {
@@ -190,6 +233,36 @@ function showSection() {
     button.setAttribute('aria-selected', String(button.dataset.tab === current))
   for (const pane of panel.querySelectorAll<HTMLElement>('[data-pane]'))
     pane.hidden = pane.dataset.pane !== current
+  panel.classList.toggle('home', !state.selected)
+  // The contents bar belongs to the profile face, and sections scroll into
+  // view below the pinned head.
+  const nav = panel.querySelector<HTMLElement>('.dossier-nav')
+  if (nav) nav.hidden = current !== 'info'
+  panel.style.setProperty('--head', (panel.querySelector<HTMLElement>('.panel-head')?.offsetHeight ?? 0) + 'px')
+  syncSheet()
+}
+
+// Bring a profile section, or one row of its tier ladder, into view. The
+// panel may be folded away on a phone or in the wide drawing.
+function showPanel() {
+  if (mobile.matches) setSheet(true)
+  else if (document.body.classList.contains('wide')) widen(false)
+}
+function jumpTo(section: string) {
+  const target = panel.querySelector<HTMLElement>('#dossier-' + section)
+  if (!target) return
+  showPanel()
+  target.scrollIntoView({ block: 'start', behavior: reduced.matches ? 'auto' : 'smooth' })
+}
+function revealRow(key: string) {
+  const row = panel.querySelector<HTMLElement>(`[data-ladder-row="${key}"]`)
+  if (!row) return
+  showPanel()
+  row.scrollIntoView({ block: 'center' })
+  row.classList.remove('flash')
+  void row.offsetWidth
+  row.classList.add('flash')
+  row.focus({ preventScroll: true })
 }
 
 function applyBuild(field: string, value: string) {
@@ -290,6 +363,13 @@ document.addEventListener('click', (event) => {
     returnToBike()
     return
   }
+  // Brand tabs and the table switch of a tier ladder change in place.
+  if (ladderClick(button)) return
+  // The dossier's contents bar jumps within the open profile.
+  if (data.jump && data.id === undefined) {
+    jumpTo(data.jump)
+    return
+  }
   if (data.frame) {
     select('frame')
     applyBuild('frameset', data.frame)
@@ -332,7 +412,12 @@ document.addEventListener('click', (event) => {
   if (data.tab) {
     tab = data.tab
     showSection()
-    panel.querySelector<HTMLElement>(`[data-tab="${tab}"]`)?.focus({ preventScroll: true })
+    // The collapsed phone sheet offers both faces of the overview as buttons.
+    if (mobile.matches && button.closest('.quick-build')) {
+      setSheet(true)
+      panel.scrollTop = 0
+    }
+    panel.querySelector<HTMLElement>(`.pane-tabs [data-tab="${tab}"]`)?.focus({ preventScroll: true })
     return
   }
   if (data.branch) {
@@ -374,6 +459,8 @@ document.addEventListener('click', (event) => {
     const fold = !mobile.matches && !state.selected && button.classList.contains('kit-head')
     editing = fold && editing === data.config ? '' : data.config
     if (state.selected) select('')
+    // Build options live on the overview's second tab.
+    tab = 'config'
     showSection()
     if (!editing) return
     if (mobile.matches) {
@@ -395,7 +482,11 @@ document.addEventListener('click', (event) => {
     const id = data.enter ?? data.id ?? ''
     // The selection listener replaces the tree, detaching the original button.
     const inTree = target.closest('#tree')
+    if (data.ladder) prepareRow(id, data.ladder)
     select(id, Boolean(data.enter), undefined, hubSystem(data.system))
+    // A model number from search lands on its row in the part's tier ladder.
+    if (data.ladder) revealRow(data.ladder)
+    else if (data.jump) jumpTo(data.jump)
     if (data.chart) {
       // Search opens the chart for reference without changing the assembled bike.
       // The configuration tab also contains a copy for the selected brand.
@@ -604,19 +695,24 @@ subscribe((change) => {
   const mount = mechanism.querySelector('[data-mount]')
   if (mount) mount.setAttribute('aria-pressed', String(state.mounted && state.amount === 0))
   demo.title = state.amount > 0.99 ? '重新组装' : '开始拆解'
-  el('#labels').setAttribute('aria-pressed', String(state.labels))
+  labelMode()
+  updateBack()
   // The touch hint shows only on the assembled bike, before anything is opened.
   el('.dock').classList.toggle('home', !state.selected && !state.amount)
-  el('#title').textContent = state.hubDetail
-    ? state.hub.system.label
-    : (state.detail?.name_zh ?? state.category?.name_zh ?? '整车视图')
-  el('#level').textContent = state.detail
-    ? 'L3'
-    : state.category
-      ? 'L2'
-      : state.amount > 0
-        ? 'L1'
-        : 'L0'
+  // The title names what is in view; the chip beside it says whether it is
+  // lifted out, opened, or a close-up model.
+  const shown = state.selected
+  el('#title').textContent =
+    state.hubDetail && shown === state.detail
+      ? state.hub.system.label
+      : shown
+        ? state.hubOverview && state.wheel === 'front'
+          ? '前花鼓'
+          : partName(shown)
+        : '整车视图'
+  const level = el('#level')
+  level.textContent = stage()
+  level.hidden = !level.textContent
   const percent = Math.round(state.amount * 100)
   if (!tween || tween.duration() > 0.3) slider.value = String(percent)
   slider.style.setProperty('--t', percent + '%')

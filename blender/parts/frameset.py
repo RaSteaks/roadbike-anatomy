@@ -319,11 +319,14 @@ def finish(obj, name, fork):
 def build(cat, option=BUILDS['frameset'][0], *, study=False):
     # The web viewer reuses wheel, BB and headset anchors across models.
     # Share the study sections, but reserve size-specific fitting for bike.blend.
+    # Only the geometry inherits the family. Keep the model id for its decals.
+    name = option['id']
     profile = None
     if title := option.get('study'):
         family, *values = STUDIES[title].split()
         height, join, seat, post, nose, depth = map(int,values[:-1])
-        option = dict(option, id=family,
+        name = family
+        option = dict(option,
                       hatch=title.startswith(('Trek Domane SLR','Argon 18 Krypton','BMC Roadmachine','Cannondale Synapse')),
                       split=title in ('Colnago Y1Rs','Lotus Type 136'))
         # Keep the joints buried in the BB and head tube. Increase chord
@@ -339,7 +342,6 @@ def build(cat, option=BUILDS['frameset'][0], *, study=False):
                        blade=1.32 if title=='Specialized Tarmac SL9' else scale**.5, roof=(seat/PROFILES[family][2])**.4,
                        stay=scale**.4, rake=(nose-5)*.35)
     from parts import brakes
-    name = option['id']
     factor = option['brand']=='Factor'
     FINISH['paint'] = (option['paint'], .38, .29)
     FINISH['trim'] = (option['trim'], .46, .31)

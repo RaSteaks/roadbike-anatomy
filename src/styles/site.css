@@ -201,10 +201,48 @@ kbd {
 }
 #results button {
   width: 100%;
-  padding: 11px;
-  justify-content: space-between;
+  padding: 8px 11px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
   text-align: left;
   color: var(--ink);
+}
+#results button > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#results button i {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--part, var(--accent));
+}
+/* Each kind of result under its own caption: parts, models, terms, mentions. */
+.result-group + .result-group {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border);
+}
+.result-group h4 {
+  margin: 6px 11px 2px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+#results mark {
+  color: inherit;
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+  border-radius: 2px;
+}
+.result-hint {
+  margin: 8px 11px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--muted);
 }
 small {
   color: var(--muted);
@@ -431,6 +469,33 @@ aside {
   width: 3px;
   height: 3px;
 }
+/* Captions inside an open group: the groupset's three jobs, then the kinds
+   of part this bike does not carry, kept for comparison. */
+.group > .tree-role {
+  position: relative;
+  margin: 10px 0 2px 20px;
+  padding: 0 10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.group > .tree-role::after {
+  content: '';
+  position: absolute;
+  left: -9px;
+  top: -10px;
+  bottom: -2px;
+  width: 1px;
+  background: var(--border);
+}
+.row.absent .entry {
+  color: var(--muted);
+}
+.row.absent .entry i {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--muted);
+}
 .directory-foot {
   flex: none;
   margin: 8px 13px 16px;
@@ -516,6 +581,60 @@ h3 {
   font-size: 15px;
   font-weight: 640;
 }
+/* The overview: the six systems, each with the parts fitted now. */
+.home-build {
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+.home-build .section-link {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: 4px;
+  font-size: 13px;
+  color: var(--accent);
+}
+.systems {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.systems li {
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--part);
+  border-radius: 9px;
+  padding: 8px 12px 12px;
+}
+.system-head {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 6px 0;
+  font-size: 15px;
+  font-weight: 620;
+  text-align: left;
+}
+.system-head > svg:first-child {
+  color: var(--part);
+}
+.system-head span {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.system-head > svg:last-child {
+  margin-left: auto;
+  color: var(--muted);
+}
+.systems p {
+  margin: 0 0 9px;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--muted);
+}
 .geometry {
   color: var(--muted);
   width: 100%;
@@ -591,6 +710,19 @@ dd {
   border: 1px solid var(--border);
   font-size: 12px;
   padding: 6px 9px;
+}
+.parts-section + .parts-section {
+  margin-top: 12px;
+}
+.parts-section h4 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 560;
+  color: var(--muted);
+}
+.parts-section.absent .parts button {
+  color: var(--muted);
+  border-style: dashed;
 }
 .brands {
   margin-bottom: 8px;
@@ -777,18 +909,41 @@ main {
   gap: 10px;
   font-size: 14px;
 }
-.view-title span {
-  font:
-    600 12px ui-monospace,
-    monospace;
+/* The state beside the title: lifted out, opened, or a close-up model. */
+#level {
+  flex: none;
+  font-size: 12px;
+  font-weight: 550;
   color: var(--accent);
   border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent);
   background: var(--faint);
-  padding: 4px 7px;
-  border-radius: 5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+#level[hidden] {
+  display: none;
 }
 .view-title b {
   font-weight: 560;
+}
+/* One step back, named for where it leads. */
+.step-back {
+  gap: 4px;
+  min-width: 0;
+  max-width: 190px;
+  padding: 6px 11px 6px 7px;
+  font-size: 13px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: 0 2px 8px var(--shade);
+}
+.step-back[hidden] {
+  display: none;
+}
+.step-back span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .tools,
 .zoom {
@@ -805,6 +960,23 @@ main {
 .tool[aria-pressed='true'] {
   background: var(--faint);
   color: var(--accent);
+}
+/* The label button names its second mode, which labels parts, not systems. */
+#labels {
+  position: relative;
+}
+#labels[data-mode='parts']::after {
+  content: '零件';
+  position: absolute;
+  right: -3px;
+  bottom: -5px;
+  padding: 1px 3px;
+  border-radius: 4px;
+  font-size: 9px;
+  line-height: 1.2;
+  font-weight: 600;
+  color: white;
+  background: var(--accent);
 }
 .zoom {
   top: auto;
@@ -1273,6 +1445,9 @@ output {
   .pop button {
     padding: 9px 15px 9px 12px;
   }
+  .step-back {
+    padding: 9px 13px 9px 9px;
+  }
   .label {
     padding: 7px 11px;
   }
@@ -1281,5 +1456,84 @@ output {
   #library input,
   select {
     font-size: 16px !important;
+  }
+}
+
+/* A part's profile: where it sits, then five sections behind a contents bar
+   that stays under the pinned title on wide screens. */
+.where {
+  margin-bottom: 8px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.dossier-nav {
+  display: flex;
+  gap: 2px;
+  margin: 0 -6px 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.dossier-nav[hidden] {
+  display: none;
+}
+.dossier-nav button {
+  flex: none;
+  padding: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.dossier {
+  scroll-margin-top: calc(var(--head, 0px) + 8px);
+}
+.dossier .ladder-row {
+  scroll-margin-top: calc(var(--head, 0px) + 12px);
+}
+.dossier h4 {
+  margin: 18px 0 8px;
+  font-size: 13px;
+  font-weight: 620;
+}
+.dossier ul {
+  padding-left: 18px;
+  line-height: 1.7;
+}
+.dossier ul.problems {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.problems li {
+  display: grid;
+  gap: 3px;
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: var(--stage);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.problems em {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-right: 6px;
+}
+.dossier .section-link,
+.ladder .section-link {
+  color: var(--accent);
+  font-size: 13px;
+  gap: 4px;
+  margin-top: 6px;
+  min-height: 30px;
+}
+.ladder-tabs {
+  scroll-margin-top: calc(var(--head, 0px) + 8px);
+}
+@media (max-width: 900px) {
+  #info:not(.expanded) .where,
+  #info:not(.expanded) .dossier-nav {
+    display: none;
   }
 }

@@ -7,39 +7,164 @@ from config import BB, CROWN, STEER
 from lib.geom import X, Y, Z, Shape, Vector, curve
 from lib.materials import FINISH, material
 
-# Typeset brand names. Both the font data and temporary curve stay out of the GLB.
-# Width along the down tube, cap height and relative centre on the working profile.
-# System faces chosen for the character of each wordmark: rounded lowercase
-# for Cervélo and Orbea, geometric DIN for Canyon and Factor, condensed faces
-# for Merida and Trek. They are stand-ins, not the makers' own lettering.
-PRINT = {
-    'sl8': ('Arial Bold Italic', 347, 33, .535, .16),
-    'dogma': ('Arial Black', 358, 39, .533, .16),
-    'aeroad': ('DIN Alternate Bold', 332, 51, .508, .22),
-    'tcr': ('Arial Black', 309, 38, .531, .23),
-    'propel': ('Arial Black', 318, 43, .525, .23),
-    'madone': ('Impact', 316, 36, .519, .16),
-    's5': ('Arial Rounded Bold', 346, 61, .49, 0),
-    'v4rs': ('Arial Bold', 350, 38, .526, .09),
-    'reacto': ('DIN Condensed Bold', 333, 47, .525, .12),
-    'orca': ('Arial Rounded Bold', 294, 31, .518, .1),
-    'litening': ('Arial Black', 290, 49, .502, .12),
-    'factor-one': ('DIN Alternate Bold', 365, 54, .514, .19),
-    'ostro-vam': ('DIN Alternate Bold', 373, 51, .508, .17),
-    'monza': ('DIN Alternate Bold', 354, 52, .516, .17),
-    'o2-vam': ('DIN Alternate Bold', 346, 39, .513, .16),
-}
+# System faces approximate the photographed wordmarks. Text, font, shear and
+# character spacing belong to the brand, independently of the tube geometry.
 FACTOR = 'DIN Alternate Bold'
+TYPE = {
+    'Specialized': ('SPECIALIZED', 'Arial Narrow Bold Italic', .21, 1.02),
+    'Pinarello': ('PINARELLO', 'Arial Bold', .10, .98),
+    # On the drive side the C is at the BB. The strokes lean back towards it.
+    'Canyon': ('CANYON', 'Arial Narrow', -.76, 1.78),
+    'Giant': ('GIANT', 'Arial Black', .22, 1.01),
+    'Trek': ('TREK', 'Arial Black', .17, 1.03),
+    'Cervélo': ('cervélo', 'Arial Rounded Bold', 0, 1.01),
+    'Colnago': ('COLNAGO', 'Arial Bold', .06, 1.02),
+    'Merida': ('MERIDA', 'DIN Alternate Bold', .23, 1.02),
+    'Orbea': ('ORBEA', 'Arial Bold', .05, 1.02),
+    'Factor': ('FACTOR', FACTOR, .17, 1.08),
+    'CUBE': ('CUBE', 'Arial Black', .04, .99),
+    'Wilier': ('Wilier', 'Brush Script', .08, 1.00),
+    'Lotus': ('LOTUS', 'Arial Bold', 0, 1.26),
+    'Argon 18': ('ARGON 18', 'Arial Black', .06, .99),
+    'Winspace': ('WINSPACE', 'Arial Bold Italic', .04, 1.03),
+    'Scott': ('SCOTT', 'Arial Black', .25, .99),
+    'Cannondale': ('cannondale', 'Arial Bold', 0, .99),
+    'BMC': ('BMC', 'Arial Black', .08, 1.02),
+    'Bianchi': ('Bianchi', 'Arial Black', .12, .98),
+}
+
+# Length and full ink height in mm, then centre along the BB-to-head path.
+# Fit each model's free span and depth, including the accents on lowercase marks.
+PRINT = {
+    'sl8': (350, 37, .55),
+    'sl9': (354, 46, .55),
+    'aethos-2': (329, 29, .54),
+    'roubaix-sl8': (368, 40, .54),
+    'allez-sprint': (351, 41, .55),
+    'allez-sport': (335, 35, .55),
+
+    'dogma': (418, 38, .535),
+    'dogma-x': (407, 36, .535),
+    'f7': (413, 38, .535),
+    'x5': (406, 35, .535),
+
+    'aeroad': (407, 57, .49),
+    'ultimate-cfr': (394, 40, .51),
+    'endurace-cfr': (406, 51, .50),
+    'endurace-cf': (388, 40, .51),
+    'endurace-allroad': (380, 39, .51),
+
+    'tcr': (312, 38, .55),
+    'propel': (322, 46, .55),
+    'defy-advanced-sl': (294, 36, .55),
+    'contend-ar': (323, 37, .55),
+    'contend-sl-disc': (317, 37, .55),
+
+    'madone': (159, 22, .30),
+    'domane-slr-gen-4': (293, 42, .52),
+    'domane-al-gen-4': (287, 36, .53),
+    'emonda-alr-disc': (310, 39, .54),
+
+    's5': (386, 69, .49),
+    'soloist': (383, 55, .51),
+    'r5': (371, 36, .51),
+    'caledonia-5': (369, 46, .50),
+
+    'v4rs': (359, 40, .55),
+    'c72-road': (350, 40, .53),
+    'y1rs': (369, 50, .54),
+    'v5rs': (357, 40, .54),
+    'v4': (360, 41, .55),
+    'steelnovo': (280, 24, .54),
+    'c68-road': (342, 39, .51),
+    'c68-allroad': (329, 37, .50),
+
+    'reacto': (390, 47, .52),
+    'scultura-team': (403, 38, .53),
+    'scultura-endurance': (392, 37, .53),
+
+    'orca': (362, 34, .54),
+    'orca-aero': (380, 49, .53),
+    'avant': (354, 36, .54),
+
+    'factor-one': (382, 54, .514),
+    'ostro-vam': (390, 53, .508),
+    'monza': (385, 55, .516),
+    'o2-vam': (369, 39, .513),
+
+    'litening': (393, 62, .49),
+    'litening-air': (381, 47, .49),
+
+    'filante-ultimate': (337, 58, .57),
+    'filante-slr-id2': (337, 56, .57),
+    'filante-slr': (321, 49, .57),
+    'filante-sl': (319, 48, .57),
+    'verticale-slr': (289, 34, .58),
+    'granturismo-slr': (298, 40, .57),
+    'granturismo-sl': (298, 39, .57),
+    'garda': (279, 38, .60),
+    'zero-slr': (296, 33, .58),
+
+    'type-136': (330, 49, .51),
+
+    'nitrogen-pro': (407, 49, .55),
+    'nitrogen': (406, 48, .55),
+    'sum-pro': (405, 42, .55),
+    'sum': (404, 41, .55),
+    'krypton-pro': (405, 51, .56),
+    'krypton': (398, 46, .56),
+
+    't1600-ultra': (353, 50, .51),
+    't1600': (378, 43, .52),
+    'slc5-0': (369, 36, .52),
+    'slc3-0': (355, 30, .52),
+    't1550-gen-2': (353, 37, .52),
+    'agile': (359, 34, .52),
+    'c5-aero': (364, 36, .52),
+
+    'foil-rc': (361, 50, .52),
+    'addict-rc': (365, 41, .52),
+    'addict-10': (355, 40, .52),
+    'speedster-10': (351, 35, .52),
+
+    'supersix-evo-gen-5': (381, 45, .49),
+    'caad14': (398, 36, .50),
+    'synapse-carbon': (374, 43, .48),
+
+    'teammachine-r': (319, 57, .52),
+    'teammachine-slr': (308, 46, .52),
+    'roadmachine': (304, 47, .51),
+
+    'oltre-rc': (399, 62, .49),
+    'specialissima-rc': (398, 43, .51),
+    'infinito': (392, 42, .50),
+}
 
 
 def wordmark(shell, option, line):
     key = option['id']
-    family, length, height, center, slant = PRINT[key]
-    body = option['brand'].lower() if key=='s5' else option['brand'].upper()
+    length, height, center = PRINT[key]
+    body, family, slant, spacing = TYPE[option['brand']]
+    if key=='t1600-ultra':
+        body = 'winspace'
     path = curve([BB+X*x+Z*z for x,z,_,_ in line],12)
     ink = 'script-'+key
     FINISH[ink] = (option['letter'],.48,.30)
-    project(shell, path, body, family, length, height, center, slant, ink, 'frame-name')['lettering'] = True
+    mark = project(shell, path, body, family, length, height, center, slant, ink, 'frame-name',
+                   spacing=spacing)
+    mark['lettering'] = True
+    if option['brand']=='Wilier':
+        # The small line sits over the trailing flourish on both sides.
+        project(shell, path, 'TRIESTINA', 'Arial Black', length*.25, height*.17,
+                center, .2, ink, 'frame-triestina', offset=(length*.38, height*.43))['lettering'] = True
+    # Specialized's top frames carry the S-Works wordmark instead. Both are
+    # printed on the shell; the viewer shows the one the visitor picks.
+    if option.get('sworks'):
+        mark['wordmark'] = 'brand'
+        works = project(shell, path, 'S-WORKS', 'Arial Black', length*.74, height*1.08,
+                        center, .2, ink, 'frame-name-sworks')
+        works['lettering'] = True
+        works['wordmark'] = 'sworks'
 
 
 def fork_mark(fork, option):
@@ -60,14 +185,15 @@ def head_mark(shell,option):
 
 
 def project(shell, path, body, family, length, height, center, slant, ink, name, *,
-            front=False, drive_only=False, top=False, lift=.32, resolution=7):
+            front=False, drive_only=False, top=False, lift=.32, resolution=7,
+            spacing=1.08, offset=(0,0)):
     text = bpy.data.curves.new('Down tube type', 'FONT')
     text.body = body
     file = Path('/System/Library/Fonts/Supplemental')/(family+'.ttf')
     if not file.exists():
         raise FileNotFoundError(file)
     text.font = bpy.data.fonts.load(str(file), check_existing=True)
-    text.space_character = 1.04 if body=='PINARELLO' else 1.08
+    text.space_character = spacing
     text.shear = slant
     # Finer glyph outlines: round letters showed flats at close range.
     text.resolution_u = resolution
@@ -84,8 +210,9 @@ def project(shell, path, body, family, length, height, center, slant, ink, name,
     xmin, xmax = min(v.co.x for v in bm.verts), max(v.co.x for v in bm.verts)
     ymin, ymax = min(v.co.y for v in bm.verts), max(v.co.y for v in bm.verts)
     for v in bm.verts:
-        v.co.x = (v.co.x-xmin)/(xmax-xmin)*length
-        v.co.y = ((v.co.y-ymin)/(ymax-ymin)-.5)*height
+        # Offset in reading coordinates before reversing the run on the far side.
+        v.co.x = (v.co.x-xmin)/(xmax-xmin)*length + offset[0]
+        v.co.y = ((v.co.y-ymin)/(ymax-ymin)-.5)*height + offset[1]
     # Rotate skinny diagonals while each glyph is still planar. A line
     # of collinear points can otherwise fold into several overlapping
     # triangles as soon as it is subdivided or projected.

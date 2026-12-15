@@ -3,15 +3,20 @@ import {
   AmbientLight,
   AnimationMixer,
   Box3,
+  Color,
   DirectionalLight,
   LoopOnce,
+  MeshBasicMaterial,
   PerspectiveCamera,
   PMREMGenerator,
+  Raycaster,
   Scene,
+  Sphere,
+  Vector2,
   Vector3,
   WebGLRenderer,
 } from 'three'
-import type { AnimationAction, Object3D } from 'three'
+import type { AnimationAction, Material, Object3D } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
@@ -34,26 +39,40 @@ const views: Record<string, [number, number, number]> = {
 }
 
 const props = ['rd-sprockets']
+const accent = new Color(0x3d8bff)
 
 interface Side {
   root: Object3D
   action?: AnimationAction
   mixer: AnimationMixer
-  box: Box3
+  // The named parts of the component and the meshes that draw each one.
+  parts: Map<string, Mesh[]>
+}
+
+// The part a mesh belongs to: its nearest ancestor carrying a part id.
+function partOf(obj: Object3D | null) {
+  for (let o = obj; o; o = o.parent) if (o.userData.id && o.userData.level) return o.userData.id as string
+  return ''
 }
 
 async function load(name: string, progress: (pct: number) => void): Promise<Side> {
   const data = await downloadModel(name, progress)
   const file = await loader.parseAsync(data, LoaderUtils.extractUrlBase(modelUrl(name)))
   const root = file.scene
-  // Some detail scenes carry teaching props that are not part of the
-  // component, e.g. the rear derailleur's three reference sprockets that mark
-  // where the pulley lines up. Side by side they read as part of the product.
+  const parts = new Map<string, Mesh[]>()
   root.traverse((obj) => {
+    // Some detail scenes carry teaching props that are not part of the
+    // component, e.g. the rear derailleur's reference sprockets. Optional
+    // extras (a shoe sole, a power-meter pedal body) stay out as well.
     if (props.includes(obj.userData.id)) obj.visible = false
-    // Optional extras (a shoe sole, a power-meter pedal body) appear in the
-    // main viewer only when selected; leave them out of the side-by-side view.
     if (obj.userData.optional || obj.userData.meter === 'pedal') obj.visible = false
+    if (!(obj instanceof Mesh)) return
+    // Own materials, so lighting up a part on one side leaves the other alone.
+    obj.material = Array.isArray(obj.material)
+      ? obj.material.map((m: Material) => m.clone())
+      : (obj.material as Material).clone()
+    const id = partOf(obj)
+    if (id) parts.set(id, [...(parts.get(id) ?? []), obj])
   })
   const mixer = new AnimationMixer(root)
   const clip = file.animations.find((c) => c.name === 'L3_explode')
@@ -63,18 +82,24 @@ async function load(name: string, progress: (pct: number) => void): Promise<Side
     action.clampWhenFinished = true
     action.play().paused = true
   }
-  return { root, action, mixer, box: new Box3() }
+  return { root, action, mixer, parts }
 }
 
 // Bounds of what is drawn; hidden teaching props do not count.
-function visibleBox(root: Object3D) {
+function visibleBox(objects: Object3D[]) {
   const box = new Box3()
-  root.updateMatrixWorld(true)
-  root.traverseVisible((obj) => {
-    if (obj instanceof Mesh) box.expandByObject(obj)
-  })
+  for (const root of objects) {
+    root.updateMatrixWorld(true)
+    root.traverseVisible((obj) => {
+      if (obj instanceof Mesh) box.expandByObject(obj)
+    })
+  }
   return box
 }
+const shown = (meshes: Mesh[]) => meshes.filter((m) => {
+  for (let o: Object3D | null = m; o; o = o.parent) if (!o.visible) return false
+  return true
+})
 
 function pose(side: Side, amount: number) {
   if (!side.action) return
@@ -82,7 +107,20 @@ function pose(side: Side, amount: number) {
   side.mixer.update(0)
 }
 
-export function startCompare(host: HTMLElement, status: HTMLElement, initial: number) {
+export type CompareMode = 'side' | 'overlay'
+export interface CompareHooks {
+  // A part pointed at on either model, or '' when the pointer leaves.
+  hover(id: string): void
+  // Where each part's label goes, in stage pixels.
+  labels(items: { side: number; id: string; x: number; y: number }[]): void
+  // Pixels for a round length in millimetres at the models' depth.
+  scale(mm: number, px: number): void
+}
+
+// Two models seen through one shared camera. Side by side, each has its own
+// viewport and turns about its own centre, so both always face the same way;
+// overlaid, the second is drawn as a translucent ghost over the first.
+export function startCompare(host: HTMLElement, status: HTMLElement, initial: number, hooks: CompareHooks) {
   const canvas = document.createElement('canvas')
   host.prepend(canvas)
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true })
@@ -102,39 +140,96 @@ export function startCompare(host: HTMLElement, status: HTMLElement, initial: nu
   const rim = new DirectionalLight(0xd8ebff, 1.96)
   rim.position.set(-3, 2, -4)
   scene.add(key, rim, new AmbientLight(0xf4f7ff, 0.45))
-  const captions = [...host.querySelectorAll<HTMLElement>('[data-caption]')]
+  const ghost = new MeshBasicMaterial({ color: 0x3d8bff, transparent: true, opacity: 0.3, depthWrite: false })
   let sides: Side[] = []
   let amount = initial
+  let mode: CompareMode = 'side'
+  let focus = ''
   let token = 0
   let frame = 0
+  let detailShown = ''
+
+  // The viewports in CSS pixels: two halves, stacked on a tall stage, or one.
+  function viewports() {
+    const w = canvas.clientWidth
+    const h = canvas.clientHeight
+    if (mode === 'overlay') return [{ x: 0, y: 0, w, h }]
+    if (h > w * 1.1) return [{ x: 0, y: 0, w, h: h / 2 }, { x: 0, y: h / 2, w, h: h / 2 }]
+    return [{ x: 0, y: 0, w: w / 2, h }, { x: w / 2, y: 0, w: w / 2, h }]
+  }
+
+  function only(index: number | undefined) {
+    sides.forEach((side, i) => (side.root.visible = index === undefined || i === index))
+  }
 
   function draw() {
     frame = 0
-    renderer.render(scene, camera)
-    // Each caption follows the top of its own model as the view turns.
-    const w = canvas.clientWidth
     const h = canvas.clientHeight
-    // Each caption sits above the highest point of its model on screen, so a
-    // flat part seen from above is not covered by its own name.
-    const corner = new Vector3()
-    sides.forEach((side, i) => {
-      const { min, max } = side.box
-      let x = 0
-      let y = -Infinity
-      for (const cx of [min.x, max.x])
-        for (const cy of [min.y, max.y])
-          for (const cz of [min.z, max.z]) {
-            corner.set(cx, cy, cz).project(camera)
-            x += corner.x / 8
-            y = Math.max(y, corner.y)
-          }
-      const p = { x, y }
-      const caption = captions[i]
-      if (!caption) return
-      caption.style.left = ((p.x + 1) / 2) * w + 'px'
-      caption.style.top = Math.max(8, ((1 - p.y) / 2) * h - 34) + 'px'
-    })
+    const ports = viewports()
+    camera.aspect = ports[0].w / ports[0].h
+    camera.updateProjectionMatrix()
+    renderer.setScissorTest(true)
+    renderer.autoClear = false
+    renderer.clear()
+    if (mode === 'overlay') {
+      const v = ports[0]
+      renderer.setViewport(v.x, h - v.y - v.h, v.w, v.h)
+      renderer.setScissor(v.x, h - v.y - v.h, v.w, v.h)
+      only(0)
+      renderer.render(scene, camera)
+      only(1)
+      // The ghost keeps the depth test: blue shows where the second version
+      // reaches beyond or in front of the first, which is where they differ.
+      scene.overrideMaterial = ghost
+      renderer.render(scene, camera)
+      scene.overrideMaterial = null
+    } else {
+      ports.forEach((v, i) => {
+        renderer.setViewport(v.x, h - v.y - v.h, v.w, v.h)
+        renderer.setScissor(v.x, h - v.y - v.h, v.w, v.h)
+        only(i)
+        renderer.render(scene, camera)
+      })
+    }
+    only(undefined)
+    renderer.setScissorTest(false)
+    report(ports)
   }
+
+  // Label anchors and the scale bar follow the view.
+  function report(ports: ReturnType<typeof viewports>) {
+    const items: { side: number; id: string; x: number; y: number }[] = []
+    const p = new Vector3()
+    sides.forEach((side, i) => {
+      const v = mode === 'overlay' ? ports[0] : ports[i]
+      for (const [id, meshes] of side.parts) {
+        const visible = shown(meshes)
+        if (!visible.length) continue
+        // Above the part's top edge on screen: parts threaded on one axle
+        // share a centre, but each reaches a different height.
+        const { min, max } = visibleBox(visible)
+        let x = 0
+        let y = -Infinity
+        for (const cx of [min.x, max.x])
+          for (const cy of [min.y, max.y])
+            for (const cz of [min.z, max.z]) {
+              p.set(cx, cy, cz).project(camera)
+              x += p.x / 8
+              y = Math.max(y, p.y)
+            }
+        items.push({ side: i, id, x: v.x + ((x + 1) / 2) * v.w, y: v.y + ((1 - y) / 2) * v.h - 10 })
+      }
+    })
+    hooks.labels(items)
+    // Millimetres per pixel at the orbit centre, rounded to a readable bar.
+    const right = new Vector3().setFromMatrixColumn(camera.matrixWorld, 0)
+    const a = controls.target.clone().project(camera)
+    const b = controls.target.clone().addScaledVector(right, 0.01).project(camera)
+    const pxPerMm = (Math.abs(b.x - a.x) / 2) * ports[0].w / 10
+    const mm = [5, 10, 20, 25, 50, 100, 200].find((n) => n * pxPerMm >= 70) ?? 200
+    hooks.scale(mm, mm * pxPerMm)
+  }
+
   const invalidate = () => {
     if (!frame) frame = requestAnimationFrame(draw)
   }
@@ -144,48 +239,39 @@ export function startCompare(host: HTMLElement, status: HTMLElement, initial: nu
     const w = host.clientWidth
     const h = host.clientHeight
     if (!w || !h) return
-    camera.aspect = w / h
-    camera.updateProjectionMatrix()
     renderer.setSize(w, h, false)
-    // Turning a phone changes whether the pair should stack.
-    if (arranged && sides.length && stacked !== camera.aspect < 0.9) arrange(arranged)
+    if (sides.length) fit()
     invalidate()
   }
   const observer = new ResizeObserver(resize)
   observer.observe(host)
 
-  // Two models stand side by side across the view direction, spaced by their
-  // fully exploded size so the slider never makes them overlap.
-  let arranged = ''
-  let stacked = false
-  function arrange(detail: string) {
-    arranged = detail
-    const direction = new Vector3(...(views[detail] ?? [0.44, 0.34, 1])).normalize()
-    const right = new Vector3().crossVectors(new Vector3(0, 1, 0), direction).normalize()
-    // A tall stage, as on a phone, stacks the pair instead of setting it side by side.
-    stacked = camera.aspect < 0.9
-    const across = stacked ? new Vector3().crossVectors(direction, right).normalize() : right
-    let radius = 0
-    const centers: Vector3[] = []
+  // Each model is centred on the origin by its assembled bounds, so the two
+  // line up when overlaid and stay put while the slider takes them apart.
+  function centre() {
     for (const side of sides) {
       side.root.position.set(0, 0, 0)
-      pose(side, 1)
-      side.root.updateMatrixWorld(true)
-      const box = visibleBox(side.root)
-      centers.push(box.getCenter(new Vector3()))
-      radius = Math.max(radius, box.getSize(new Vector3()).length() / 2)
+      pose(side, 0)
+      const c = visibleBox([side.root]).getCenter(new Vector3())
+      side.root.position.copy(c.negate())
     }
-    sides.forEach((side, i) => {
-      const shift = across.clone().multiplyScalar((i ? 1 : -1) * radius * (stacked ? -1.05 : 1.05))
-      side.root.position.copy(shift.sub(centers[i]))
-    })
-    place()
-    // Fit the pair across the width and one model across the height.
+  }
+
+  // Frame the larger model in one viewport, at the current spread or at
+  // least half open, so scrubbing does not push parts out of view at once.
+  function fit() {
+    const direction = new Vector3(...(views[detailShown] ?? [0.44, 0.34, 1])).normalize()
+    let radius = 0
+    for (const side of sides) {
+      pose(side, Math.max(amount, 0.5))
+      radius = Math.max(radius, visibleBox([side.root]).getBoundingSphere(new Sphere()).radius)
+      pose(side, amount)
+    }
+    const v = viewports()[0]
+    camera.aspect = v.w / v.h
     const vertical = Math.tan((camera.fov * Math.PI) / 360)
-    const horizontal = vertical * camera.aspect
-    const distance = stacked
-      ? Math.max((radius * 1.15) / horizontal, (radius * 2.15) / vertical)
-      : Math.max((radius * 2.15) / horizontal, (radius * 1.15) / vertical)
+    const fill = Math.min(vertical, vertical * camera.aspect)
+    const distance = (radius * 1.08) / fill
     controls.target.set(0, 0, 0)
     camera.position.copy(direction).multiplyScalar(distance)
     camera.near = distance / 200
@@ -208,16 +294,17 @@ export function startCompare(host: HTMLElement, status: HTMLElement, initial: nu
       if (mine === token) status.textContent = '载入模型 ' + Math.round((progress[0] + progress[1]) / 2) + '%'
     }
     try {
-      const loaded = await Promise.all([
-        load(a, report(0)),
-        load(b, report(1)),
-      ])
+      const loaded = await Promise.all([load(a, report(0)), load(b, report(1))])
       if (mine !== token) return false
       for (const side of sides) scene.remove(side.root)
       sides = loaded
       for (const side of sides) scene.add(side.root)
-      resize()
-      arrange(detail)
+      detailShown = detail
+      centre()
+      renderer.setSize(host.clientWidth, host.clientHeight, false)
+      fit()
+      for (const side of sides) pose(side, amount)
+      highlight(focus)
       status.hidden = true
       invalidate()
       return sides.some((side) => side.action)
@@ -227,32 +314,86 @@ export function startCompare(host: HTMLElement, status: HTMLElement, initial: nu
     }
   }
 
-  // Pose both models at the shared amount and note where each caption sits.
-  function place() {
-    for (const side of sides) {
-      pose(side, amount)
-      side.root.updateMatrixWorld(true)
-      const box = visibleBox(side.root)
-      side.box.copy(box)
-    }
-  }
-
   function setAmount(value: number) {
     amount = value
-    place()
+    for (const side of sides) pose(side, amount)
     invalidate()
   }
+
+  function setMode(next: CompareMode) {
+    mode = next
+    fit()
+    invalidate()
+  }
+
+  // Light up one part on both models. Returns the sides that lack it, so the
+  // page can say so instead of leaving one model unmarked.
+  function highlight(id: string) {
+    focus = id
+    const missing: number[] = []
+    sides.forEach((side, i) => {
+      for (const [part, meshes] of side.parts)
+        for (const mesh of meshes)
+          for (const m of [mesh.material].flat() as Material[]) {
+            const lit = m as Material & { emissive?: Color; emissiveIntensity?: number }
+            if (!lit.emissive) continue
+            lit.userData.base ??= lit.emissive.clone()
+            lit.emissive.copy(part === id ? accent : lit.userData.base)
+            lit.emissiveIntensity = part === id ? 0.55 : 1
+          }
+      if (id && !shown(side.parts.get(id) ?? []).length) missing.push(i)
+    })
+    invalidate()
+    return missing
+  }
+
+  // Pointing at a part on either model lights it on both.
+  const ray = new Raycaster()
+  const pointer = new Vector2()
+  let hovered = ''
+  canvas.addEventListener('pointermove', (e) => {
+    if (e.buttons) return
+    const rect = canvas.getBoundingClientRect()
+    const x = e.clientX - rect.left
+    const y = e.clientY - rect.top
+    const ports = viewports()
+    const i = ports.findIndex((v) => x >= v.x && x < v.x + v.w && y >= v.y && y < v.y + v.h)
+    let id = ''
+    if (i >= 0) {
+      const v = ports[i]
+      pointer.set(((x - v.x) / v.w) * 2 - 1, -((y - v.y) / v.h) * 2 + 1)
+      camera.aspect = v.w / v.h
+      camera.updateProjectionMatrix()
+      ray.setFromCamera(pointer, camera)
+      // Overlaid, the solid model is the one under the pointer.
+      const target = sides[mode === 'overlay' ? 0 : i]
+      if (target) {
+        const hit = ray.intersectObject(target.root, true).find((h) => shown([h.object as Mesh]).length)
+        id = partOf(hit?.object ?? null)
+      }
+    }
+    if (id === hovered) return
+    hovered = id
+    canvas.style.cursor = id ? 'pointer' : 'grab'
+    hooks.hover(id)
+  })
+  canvas.addEventListener('pointerleave', () => {
+    if (!hovered) return
+    hovered = ''
+    hooks.hover('')
+  })
 
   function dispose() {
     token++
     observer.disconnect()
     cancelAnimationFrame(frame)
     controls.dispose()
+    ghost.dispose()
     renderer.dispose()
     renderer.forceContextLoss()
     canvas.remove()
   }
   resize()
-  return { show, setAmount, dispose }
+  return { show, setAmount, setMode, highlight, refit: () => (fit(), invalidate()), dispose }
 }
 export type CompareStage = ReturnType<typeof startCompare>

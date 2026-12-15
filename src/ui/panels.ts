@@ -1,29 +1,45 @@
-import { beds, blackIncHub, brakeLever, brakes, build, frameBrands, installedHub, installedRotor, kitRotor, meters, nipples, tires } from '../state/build'
+import { beds, blackIncHub, brakeLever, brakes, build, frameBrands, installedHub, installedRotor, kitRotor, meters, nipples, onBike, tires } from '../state/build'
 import {
   configurable,
   configurator,
   gears,
   fittedPart,
-  frameResults,
   sectionControls,
   tireSize,
   wheelSize,
 } from './configurator'
-import { catalog, categories, color } from '../content/load'
+import { catalog, categories, color, paths, roles } from '../content/load'
+import { terms } from '../content/glossary'
+import { ladderSection } from './ladder'
 import type { Part } from '../content/load'
 import { partName, state, visibleChildren } from '../state/store'
 import { icon } from './icons'
 import { currentHub, hubComparison, hubPanel } from './hub'
-import { roadDocuments, roadResults } from './road'
+import { roadDocuments } from './road'
 import { groupsetTiers } from './tiers'
-import { glossaryResults } from './glossary'
 import { compareButton } from './compare'
-import { hubOwner, hubPreview, hubSystems, shortHubTitle } from '../state/hubs'
-import { chainComparison, chainPanel, chainResults, chainSource, chainSpecs, chainSummary } from './chain'
-import { currentRotor, rotorComparison, rotorPanel, rotorResults, rotorSource, rotorSpecs, rotorSummary } from './rotor'
+import { hubOwner, hubPreview, shortHubTitle } from '../state/hubs'
+import { chainComparison, chainPanel, chainSource, chainSpecs, chainSummary } from './chain'
+import { currentRotor, rotorComparison, rotorPanel, rotorSource, rotorSpecs, rotorSummary } from './rotor'
+
+// Children in reading order: the groupset by its three jobs, and in every
+// group the kinds fitted to this bike before those kept for comparison.
+export function sortedChildren(children: Part[]) {
+  const sections: { title: string; parts: Part[]; absent?: boolean }[] = []
+  const fitted = children.filter((child) => onBike(child.id))
+  const absent = children.filter((child) => !onBike(child.id))
+  if (fitted.some((child) => child.role))
+    for (const [role, title] of Object.entries(roles)) {
+      const parts = fitted.filter((child) => child.role === role)
+      if (parts.length) sections.push({ title, parts })
+    }
+  else if (fitted.length) sections.push({ title: '', parts: fitted })
+  if (absent.length) sections.push({ title: '对照 · 这辆车上没有', parts: absent, absent: true })
+  return sections
+}
 
 export function tree(expanded: ReadonlySet<string>, library = false) {
-  const row = (part: Part): string => {
+  const row = (part: Part, absent = false): string => {
     const active =
       state.selected === part || (part.id === 'hub' && Boolean(hubOwner(state.selected?.id)))
     const children = visibleChildren(part)
@@ -33,7 +49,7 @@ export function tree(expanded: ReadonlySet<string>, library = false) {
     const opens = (part.level === 1 || Boolean(part.detail)) && state.detail !== part
     const entry = `<button class="entry level${part.level}" style="--part:${color(part.id)}"
       data-id="${part.id}" ${active && !library ? 'aria-current="true"' : ''}
-      ${part.level === 1 ? `title="${name} · ${part.name_en}"` : ''}>
+      ${part.level === 1 ? `title="${name} · ${part.name_en}"` : absent ? 'title="这辆车上没有装，可作结构对照"' : ''}>
       ${part.level === 1 ? icon(part.id, 20) : '<i></i>'}<span>${name}</span></button>`
     const actions =
       (opens
@@ -42,12 +58,24 @@ export function tree(expanded: ReadonlySet<string>, library = false) {
       (children
         ? `<button class="row-branch" data-branch="${part.id}" aria-label="${name}子目录" aria-expanded="${open}">${icon('right', 14)}</button>`
         : '')
-    const rowHtml = `<div class="row level${part.level}${active && !library ? ' current' : ''}${open ? ' open' : ''}"
+    const rowHtml = `<div class="row level${part.level}${active && !library ? ' current' : ''}${open ? ' open' : ''}${absent ? ' absent' : ''}"
       style="--part:${color(part.id)}">${entry}${actions}</div>`
-    return open ? `<div class="group">${rowHtml}${children.map(row).join('')}</div>` : rowHtml
+    if (!open) return rowHtml
+    // Only levels with several kinds of part get captions; a single
+    // unnamed section reads as a plain list.
+    const sections = part.level === 1 ? sortedChildren(children) : [{ title: '', parts: children }]
+    const body = sections
+      .map(
+        (section) =>
+          (section.title && sections.length > 1
+            ? `<div class="tree-role${'absent' in section ? ' absent' : ''}">${section.title}</div>`
+            : '') + section.parts.map((child) => row(child, 'absent' in section)).join(''),
+      )
+      .join('')
+    return `<div class="group">${rowHtml}${body}</div>`
   }
   return `<button class="entry home" data-id="" ${state.selected || library ? '' : 'aria-current="true"'}>${icon('bike', 20)}<span>整车总览</span></button>
-    ${categories.map(row).join('')}`
+    ${categories.map((part) => row(part)).join('')}`
 }
 
 export function breadcrumb() {
@@ -203,31 +231,59 @@ function specs(values: Part['specs']) {
   )
 }
 
+// The overview: how the bike divides into six systems and the parts of each
+// fitted now, so a visitor can learn the names first and open any of them.
+// The build options sit on the second tab.
 function overview() {
   const hub = installedHub()
-  return `${configurator()}
+  const group = build.groupset
+  const systems = categories
+    .map((category) => {
+      const parts = (visibleChildren(category) ?? []).filter((child) => onBike(child.id))
+      return `<li style="--part:${color(category.id)}">
+        <button class="system-head" data-id="${category.id}">${icon(category.id, 19)}<span>${category.name_zh}<small lang="en">${category.name_en}</small></span>${icon('right', 14)}</button>
+        <p>${category.summary}</p>
+        ${parts.length ? `<div class="parts">${parts.map((c) => `<button data-id="${c.id}">${partName(c)}</button>`).join('')}</div>` : ''}
+      </li>`
+    })
+    .join('')
+  return `<div class="panel-head home-head"><div class="panel-title"><h1>整车总览</h1><div lang="en">Road Bike Overview</div></div>
+    <div class="pane-tabs" role="tablist" aria-label="整车总览">
+      <button role="tab" data-tab="info" aria-selected="true">认识这辆车</button>
+      <button role="tab" data-tab="config" aria-selected="false">${icon('adjust', 14)}搭配</button></div></div>
+    <div class="quick-build"><strong>${build.frameset.brand} ${build.frameset.model}</strong>
+      <small>${group.brand} ${group.model} · ${build.cockpit.model} · ${build.wheelset.brand} ${build.wheelset.model}</small>
+      <div class="quick-actions"><button data-tab="info">认识这辆车</button>
+      <button data-config="frameset">自由搭配 ${icon('right', 14)}</button></div></div>
+    <div class="pane" data-pane="info">
     <h3 class="static-overview">公路自行车 · 默认装配预览</h3>
-    <h3>整车几何</h3>
-    <svg class="geometry" role="img" aria-label="五通至头管顶端的水平前伸 390 毫米，垂直堆高 565 毫米" viewBox="0 0 260 142">
+    <p class="summary">一辆公路车可以分成六个系统。点系统名看它整体怎么工作，点零件名让它从车上跳出来。</p>
+    <p class="home-build">这辆车：${build.frameset.brand} ${build.frameset.model} · ${group.brand} ${group.model} · ${build.wheelset.brand} ${build.wheelset.model}
+      <button class="section-link" data-tab="config">换搭配 ${icon('right', 13)}</button></p>
+    <ol class="systems">${systems}</ol>
+    <h3>机构精选</h3>
+    <button class="feature" data-enter="${hub.owner}" data-system="${hub.id}"><img src="${import.meta.env.BASE_URL}previews/${hubPreview(hub, catalog.get(hub.owner)!.detail!)}.png" alt=""><span>${hub.title}<small>花鼓 · ${hub.label}</small></span>${icon('right', 15)}</button>
+    <h3>车架几何怎么看</h3>
+    <svg class="geometry" role="img" aria-label="堆高是五通到头管顶端的垂直距离，前伸是两者的水平距离" viewBox="0 0 260 142">
       <g fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round">
         <path d="M32 108 81 46l90-8 8 25-77 57-70-12Zm70 12L76 31M179 63l29 45M171 38l-3-10" />
         <path d="M23 108h195M102 120V12m69 26V12m-69 108h136M171 38h67" stroke-width=".8" stroke-dasharray="3 3"/>
       </g>
       <g stroke="var(--accent)" stroke-width="1.2" fill="none"><path d="M102 19h69m-69-4v8m69-8v8M231 38v82m-4 0h8m-8-82h8"/>
         <circle cx="102" cy="120" r="4" fill="var(--surface)"/><circle cx="171" cy="38" r="3" fill="var(--surface)"/></g>
-      <g fill="var(--accent)" font-size="11" text-anchor="middle"><text x="136" y="13">390</text><text x="245" y="82">565</text></g>
+      <g fill="var(--accent)" font-size="11" text-anchor="middle"><text x="136" y="13">前伸 Reach</text><text x="245" y="82" writing-mode="tb">堆高 Stack</text></g>
     </svg>
+    <p>堆高是五通到头管顶端的垂直距离，前伸是两者的水平距离。堆高越高、前伸越短，骑姿越直立；反过来越低趴。每款车架、每个尺码都不一样，以厂商几何表为准。</p>
     ${specs([
       { label: '轮径', value: wheelSize() },
       { label: '轮胎', value: tireSize() },
-      { label: '堆高 / 前伸', value: '565 / 390 mm' },
       { label: '双盘与飞轮', value: gears() },
       build.brake !== 'rim'
         ? { label: '前后碟片', value: '160 / 140 mm · ' + installedRotor().label }
         : { label: '圈刹', value: '前后双轴夹器' },
     ])}
-    <h3>机构精选</h3>
-    <button class="feature" data-enter="${hub.owner}" data-system="${hub.id}"><img src="${import.meta.env.BASE_URL}previews/${hubPreview(hub, catalog.get(hub.owner)!.detail!)}.png" alt=""><span>${hub.title}<small>花鼓 · ${hub.label}</small></span>${icon('right', 15)}</button>`
+    </div>
+    <div class="pane home-config" data-pane="config" hidden>${configurator()}</div>`
 }
 
 export function infoPanel() {
@@ -246,10 +302,20 @@ export function infoPanel() {
   } else if (p.detail) {
     action = `<button class="primary" data-enter="${p.id}">${icon('layers')} 拆开 ${icon('arrow')}</button>`
   }
+  const children = state.hubOverview ? undefined : visibleChildren(p)
+  const chips = (parts: Part[]) => parts.map((c) => `<button data-id="${c.id}">${partName(c)}</button>`).join('')
+  const sections = children?.length ? (p.level === 1 ? sortedChildren(children) : [{ title: '', parts: children }]) : []
   const links =
-    (state.hubOverview ? undefined : visibleChildren(p))
-      ?.map((c) => `<button data-id="${c.id}">${partName(c)}</button>`)
-      .join('') ?? ''
+    sections.length > 1
+      ? sections
+          .map(
+            (section) => `<div class="parts-section${'absent' in section ? ' absent' : ''}">
+              ${section.title ? `<h4>${section.title}</h4>` : ''}<div class="parts">${chips(section.parts)}</div></div>`,
+          )
+          .join('')
+      : sections.length
+        ? `<div class="parts">${chips(sections[0].parts)}</div>`
+        : ''
   const title = front ? '前花鼓' : partName(p)
   let en = hubPage && owner ? hub.title : p.name_en
   let summary = p.summary
@@ -327,11 +393,34 @@ export function infoPanel() {
     (p.id === 'chain' ? chainSource() : '')
   const frameCatalog = ['frameset', 'frame', 'fork'].includes(p.id)
   const brands = frameCatalog ? frameBrands.map((item) => item.brand) : p.brands
-  // What it does, what is fitted here, its numbers and parts, how it works,
-  // then care and further reading.
-  return `<div class="panel-head"><div class="panel-title"><h1>${title}</h1><div lang="en">${en}</div></div>${tabs}</div>
+  // Where it is and what it does, what is fitted here, then five sections
+  // behind a pinned contents bar: numbers and parts, how it works, brands
+  // and tiers, buying and care, and further reading.
+  const ladder = p.id === 'groupset' ? groupsetTiers() : ladderSection(p)
+  const comparisons =
+    (hubPage && owner ? hubComparison() : '') +
+    (p.id === 'rotor' ? rotorComparison() : '') +
+    (p.id === 'chain' ? chainComparison() : '')
+  const terms = glossaryFor(p.id)
+  const blocks: [string, string, string][] = [
+    ['overview', '概览', `<h3>关键参数</h3>${specs(currentSpecs(p))}
+      ${links ? `<h3>${p.id === 'tube-valve' ? '气嘴分类' : '组成部件'}</h3>${links}` : ''}`],
+    ['principle', '原理', `<h3>工作原理</h3><p>${p.description.replaceAll('\n\n', '</p><p>')}</p>
+      <h4>拆开后看这些地方</h4><ul>${p.anatomy.map((item) => '<li>' + item + '</li>').join('')}</ul>`],
+    ['ladder', '品牌与档次', `<h3>品牌与档次</h3>${ladder}${comparisons}
+      <h4>${frameCatalog ? '可选品牌' : '常见品牌'}</h4><p class="brands">${brands.join('、')}</p>`],
+    ['care', '选购保养', care(p)],
+    ['sources', '资料', resources || terms ? `<h3>资料</h3>${resources ? `<div class="resources">${resources}</div>` : ''}${terms}` : ''],
+  ]
+  const shown = blocks.filter(([, , body]) => body.trim())
+  const where = [trail(p), p.where].filter(Boolean).join(' · ')
+  const nav = `<nav class="dossier-nav" aria-label="档案目录">${shown
+    .map(([id, label]) => `<button data-jump="${id}">${label}</button>`)
+    .join('')}</nav>`
+  return `<div class="panel-head"><div class="panel-title"><h1>${title}</h1><div lang="en">${en}</div></div>${tabs}${nav}</div>
     ${tabs ? `<div class="pane" data-pane="config" hidden>${sectionControls(state.category!.id)}</div>` : ''}
     <div class="pane" data-pane="info">
+    ${where ? `<p class="where">${where}</p>` : ''}
     <p class="summary">${summary}</p>${action}
     ${p.id === 'caliper' || p.id === 'cable-caliper' ? `<div class="parts">
       <button data-enter="${p.id === 'caliper' ? 'cable-caliper' : 'caliper'}">对照${p.id === 'caliper' ? '线拉碟刹摇臂' : '液压碟刹活塞'}</button>
@@ -342,17 +431,42 @@ export function infoPanel() {
       ${compareButton('pedal-cleat', 'three-bolt', 'speedplay', '3D 对比三孔锁踏与 Speedplay')}
       ${compareButton('cleat', 'spd-sl', 'speedplay', '3D 对比不同锁片')}
       <button class="library-link" data-glossary="pedal-choose">锁踏与锁片怎么选</button></div>` : ''}
-    <h3>关键参数</h3>${specs(currentSpecs(p))}
-    ${links ? `<h3>${p.id === 'tube-valve' ? '气嘴分类' : '组成部件'}</h3><div class="parts">${links}</div>` : ''}
-    ${p.id === 'groupset' ? groupsetTiers() : ''}
-    <h3>工作原理</h3><p>${p.description.replaceAll('\n\n', '</p><p>')}</p>
-    ${hubPage && owner ? hubComparison() : ''}
-    ${p.id === 'rotor' ? rotorComparison() : ''}
-    ${p.id === 'chain' ? chainComparison() : ''}
-    <h3>结构要点</h3><ul>${p.anatomy.map((item) => '<li>' + item + '</li>').join('')}</ul>
-    <h3>选购与保养</h3><p>${p.tips.join(' ')}</p>
-    <h3>${frameCatalog ? '可选品牌' : '主流品牌'}</h3><p class="brands">${brands.join('、')}</p>
-    ${resources ? `<h3>资料</h3><div class="resources">${resources}</div>` : ''}${note}</div>`
+    ${shown.map(([id, , body]) => `<section class="dossier" id="dossier-${id}">${body}</section>`).join('')}
+    ${note}</div>`
+}
+
+// Where a part sits in the directory, e.g. 套件 › 变速.
+function trail(p: Part) {
+  const path = (paths.get(p.id) ?? []).slice(0, -1).map(partName)
+  if (p.role) path.push(roles[p.role])
+  return path.join(' › ')
+}
+
+// What to check before buying, what goes wrong and why, and routine care.
+// Parts without the structured fields keep their short tips.
+function care(p: Part) {
+  const list = (title: string, items?: string[]) =>
+    items?.length ? `<h4>${title}</h4><ul>${items.map((item) => `<li>${item}</li>`).join('')}</ul>` : ''
+  // Stacked rather than tabled: the panel is too narrow for three columns.
+  const problems = p.problems?.length
+    ? `<h4>常见问题</h4><ul class="problems">${p.problems
+        .map(
+          (x) => `<li><b>${x.symptom}</b><span><em>常见原因</em>${x.cause}</span><span><em>先查</em>${x.check}</span></li>`,
+        )
+        .join('')}</ul>`
+    : ''
+  const structured = list('选购时看', p.buy) + problems + list('日常保养', p.care)
+  return `<h3>选购与保养</h3>${structured}${structured ? `<h4>小提示</h4>` : ''}<p>${p.tips.join(' ')}</p>`
+}
+
+// Glossary terms that explain this part, as shortcuts to the glossary page.
+function glossaryFor(id: string) {
+  const related = [...terms.values()].filter((term) => term.part === id)
+  return related.length
+    ? `<h4>相关名词</h4><div class="parts">${related
+        .map((term) => `<button class="library-link" data-glossary="${term.id}">${term.name}</button>`)
+        .join('')}</div>`
+    : ''
 }
 
 export function mechanismPanel() {
@@ -365,7 +479,7 @@ export function mechanismPanel() {
   if (state.brakeView)
     return `<div class="detail-row">${sides}<button data-mount>查看装配</button></div>`
   if (state.selected?.id === 'rim' || owner?.id === 'rim')
-    return `<div class="detail-row">${owner ? '<button data-id="rim">返回</button>' : ''}${sides}</div>`
+    return `<div class="detail-row">${sides}</div>`
   if (!owner) return ''
   if (owner.id === 'tube-valve')
     return `<div class="detail-row">
@@ -380,8 +494,7 @@ export function mechanismPanel() {
   if (owner.id === 'pedals') {
     const mechanisms = owner.mechanisms ?? []
     const selected = mechanisms.find((m) => m.clip === state.clip)
-    return `<div class="detail-row"><button data-id="pedals">${icon('left', 14)} 返回</button>
-      <select aria-label="踏板系统" data-pedal-system>
+    return `<div class="detail-row"><select aria-label="踏板系统" data-pedal-system>
         <option value="three-bolt" ${state.pedalSystem === 'three-bolt' ? 'selected' : ''}>公路三孔</option>
         <option value="speedplay" ${state.pedalSystem === 'speedplay' ? 'selected' : ''}>Wahoo Speedplay</option>
       </select>
@@ -389,8 +502,7 @@ export function mechanismPanel() {
       ${selected ? `<div class="caption">${state.pedalSystem === 'speedplay' ? 'Speedplay 两面都能入锁：锁片从正上方压下，锁片里的弹簧张开后合拢，扣住踏板边缘。' : selected.caption}</div>` : ''}`
   }
   if (owner.id === 'cassette')
-    return `<div class="detail-row"><button data-id="cassette">${icon('left', 14)} 返回</button>
-      <button data-enter="cassette">全部齿片</button></div>
+    return `<div class="detail-row"><button data-enter="cassette">全部齿片</button></div>
       <div class="cogs" role="group" aria-label="按齿数选择飞轮片">
         ${build.groupset.cogs
           .map(
@@ -401,61 +513,8 @@ export function mechanismPanel() {
       </div>`
   const mechanisms = owner.mechanisms ?? []
   const selected = mechanisms.find((m) => m.clip === state.clip)
-  return `<div class="detail-row"><button data-id="${state.hubDetail ? 'hub' : owner.id}">${icon('left', 14)} 返回</button>
-    ${mechanisms.map((m) => `<button data-clip="${m.clip}" aria-pressed="${m === selected}">${icon(m === selected ? 'pause' : 'play', 13)}${m.label}</button>`).join('')}</div>
+  // Stepping back is the view's own back button; only demonstrations stay here.
+  if (!mechanisms.length) return ''
+  return `<div class="detail-row">${mechanisms.map((m) => `<button data-clip="${m.clip}" aria-pressed="${m === selected}">${icon(m === selected ? 'pause' : 'play', 13)}${m.label}</button>`).join('')}</div>
     ${selected ? `<div class="caption">${selected.caption}</div>` : ''}`
-}
-
-export function results(term: string) {
-  const query = term.trim().toLowerCase()
-  // Exact terms win over nearby words, e.g. "Chain" before "Chainrings".
-  function rank(part: Part) {
-    const names = [
-      part.name_zh,
-      partName(part),
-      part.name_en,
-      part.id,
-      ...(part.aliases ?? []),
-    ].map((name) => name.toLowerCase())
-    if (names.includes(query)) return 0
-    if (names.some((value) => value.startsWith(query))) return 1
-    if (names.some((value) => value.includes(query))) return 2
-    return part.summary.toLowerCase().includes(query) ? 3 : 4
-  }
-  // An exact part name must stay ahead of series and glossary suggestions
-  // because Enter activates the first result.
-  const parts = [...catalog.values()]
-    .filter((p) => !hubOwner(p.id) || p.id === 'hub')
-    .map((part) => ({ part, rank: rank(part) }))
-    .filter((match) => match.rank < 4)
-    .sort((a, b) => a.rank - b.rank)
-    .slice(0, 14)
-  const partButton = (p: Part) => `<button data-id="${p.id}">${partName(p)}<small>${p.name_en}</small></button>`
-  return (
-    parts.filter((match) => match.rank === 0).map(({ part }) => partButton(part)).join('') +
-    frameResults(query) +
-    hubSystems
-      .filter(
-        (s) =>
-          query &&
-          (s.title + ' ' + s.label + ' ' + s.note + ' ' + catalog.get(s.owner)!.name_zh)
-            .toLowerCase()
-            .includes(query) &&
-          query !== '花鼓',
-      )
-      .map(
-        (s) =>
-          `<button data-enter="${s.owner}" data-system="${s.id}">${s.title}<small>${s.label}</small></button>`,
-      )
-      .join('') +
-      glossaryResults(query) +
-      roadResults(query) +
-      rotorResults(query) +
-      chainResults(query) +
-      (query.length >= 2 && '文档与白皮书 用户手册 技术手册 technical library documents white paper'.includes(query)
-        ? '<button data-library="">文档与白皮书<small>Technical Library</small></button>'
-        : '') +
-      parts.filter((match) => match.rank !== 0).map(({ part }) => partButton(part))
-        .join('') || '<p>没有找到匹配的零件</p>'
-  )
 }

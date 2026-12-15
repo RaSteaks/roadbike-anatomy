@@ -42,12 +42,71 @@ function validate(node, level) {
   }
   for (const m of node.mechanisms ?? [])
     assert(m.clip.startsWith('mech_') && m.label && m.caption, id)
+  // Where it sits, the groupset's three jobs, and structured buying and care.
+  if (node.where !== undefined) assert(typeof node.where === 'string' && node.where.trim(), id + ' where')
+  for (const key of ['buy', 'care'])
+    for (const item of node[key] ?? []) assert(typeof item === 'string' && item.trim(), id + ' ' + key)
+  for (const problem of node.problems ?? [])
+    assert(problem.symptom?.trim() && problem.cause?.trim() && problem.check?.trim(), id + ' problem')
   for (const child of node.children ?? []) validate(child, level + 1)
 }
 for (const category of catalog) validate(category, 1)
+// The groupset's parts are listed under its three jobs.
+for (const child of parts.get('groupset').children)
+  assert(['shift', 'drive', 'brake'].includes(child.role), child.id + ' role')
 const details = [...parts.values()].filter((p) => p.detail)
 assert.equal(details.length, 20)
 console.log(`内容通过 · ${catalog.length} 大类 · ${parts.size} 节点 · ${details.length} 细节场景`)
+
+// Groupset series and the brand-and-tier ladders of each part: every
+// reference resolves, every value belongs to a named aspect, every source
+// is an https link.
+const builds = JSON.parse(readFileSync('content/builds.json', 'utf8'))
+const buildIds = new Set(builds.groupset.map((g) => g.id))
+const series = JSON.parse(readFileSync('content/series.json', 'utf8'))
+const seriesIds = new Set()
+for (const brand of series.brands) {
+  assert(brand.brand && brand.note && brand.series.length, 'series brand')
+  for (const tier of brand.series) {
+    assert(!seriesIds.has(tier.id), tier.id)
+    seriesIds.add(tier.id)
+    assert(tier.series && tier.generation && tier.class && tier.gears && tier.role, tier.id)
+    for (const fit of tier.builds ?? []) assert(buildIds.has(fit.id), tier.id + ' build ' + fit.id)
+  }
+}
+let rowCount = 0
+const ladderFiles = readdirSync('content/ladders').filter((name) => name.endsWith('.json'))
+for (const name of ladderFiles) {
+  const ladder = JSON.parse(readFileSync('content/ladders/' + name, 'utf8'))
+  assert.equal(ladder.part + '.json', name, name)
+  assert(parts.has(ladder.part), name + ' part')
+  assert(ladder.takeaway?.trim() && ladder.aspects.length && ladder.brands.length, name)
+  const aspects = new Set(ladder.aspects.map((a) => a.id))
+  assert.equal(aspects.size, ladder.aspects.length, name + ' aspects')
+  for (const aspect of ladder.aspects) assert(aspect.name && aspect.why, name + ' ' + aspect.id)
+  for (const brand of ladder.brands) {
+    assert(brand.brand && brand.character && brand.rows.length, name + ' ' + brand.brand)
+    const keys = new Set()
+    for (const row of brand.rows) {
+      rowCount++
+      const label = name + ' ' + row.model
+      assert(row.model?.trim(), label)
+      assert(row.series || row.tier, label + ' names a series or tier')
+      if (row.series) assert(seriesIds.has(row.series), label + ' series')
+      if (row.build) assert(buildIds.has(row.build), label + ' build')
+      // A row marked as fitted names frames or wheelsets this atlas offers.
+      for (const id of row.fits ?? [])
+        assert([...builds.frameset, ...builds.wheelset].some((item) => item.id === id), label + ' fits ' + id)
+      if (row.wordmark) assert(['brand', 'sworks'].includes(row.wordmark), label + ' wordmark')
+      for (const key of Object.keys(row.values)) assert(aspects.has(key), label + ' value ' + key)
+      if (row.source) assert(row.source.startsWith('https://'), label + ' source')
+      const key = row.build ?? row.series ?? row.tier ?? row.model
+      assert(!keys.has(key), label + ' duplicate row')
+      keys.add(key)
+    }
+  }
+}
+console.log(`档次通过 · ${seriesIds.size} 个套件系列 · ${ladderFiles.length} 份零件档次 · ${rowCount} 行`)
 
 const bike = readModel('bike')
 function checkNodes(json, items) {
@@ -150,6 +209,19 @@ for (const [category, items] of Object.entries(options)) {
         frame.json.nodes.some((n) => n.name === 'MESH_frame-name' && n.extras.lettering),
         item.id,
       )
+      // Wilier’s small second line must hide with the main lettering.
+      if (item.brand === 'Wilier')
+        assert(
+          frame.json.nodes.some((n) => n.name === 'MESH_frame-triestina' && n.extras?.lettering),
+          item.id + ' TRIESTINA',
+        )
+      // S-Works frames carry both wordmarks, told apart by `wordmark`.
+      if (item.sworks)
+        for (const [name, kind] of [['frame-name', 'brand'], ['frame-name-sworks', 'sworks']])
+          assert(
+            frame.json.nodes.some((n) => n.name === 'MESH_' + name && n.extras.wordmark === kind),
+            item.id + ' ' + name,
+          )
     }
     if (category === 'groupset') {
       const shifter = readModel(index ? 'variants/' + item.id + '-shifter' : 'detail/shifter')

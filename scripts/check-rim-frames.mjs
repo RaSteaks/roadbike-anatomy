@@ -11,6 +11,9 @@ export async function checkRimFrames(browser, url, check, shot, errors) {
   page.on('pageerror', (error) => errors.push(String(error)))
   const field = (name) => page.locator(`#config ${name === 'groupset' ? 'select' : ''}[data-build="${name}"]`)
   const expand = async (group) => {
+    // Build options are on the overview's 搭配 tab.
+    const tab = page.locator('.home-head [data-tab=config]')
+    if ((await tab.count()) && (await tab.getAttribute('aria-selected')) !== 'true') await tab.click()
     const head = page.locator(`.kit-head[data-config="${group}"]`)
     if (await head.getAttribute('aria-expanded') === 'false') await head.click()
   }

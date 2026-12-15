@@ -50,7 +50,6 @@ export function chainComparison() {
 
 export function chainPanel() {
   return `<div class="detail-row rotor-nav">
-    <button data-id="chain">${icon('left', 14)} 返回</button>
     <select aria-label="链条型号" data-chain-type>${chains
       .map(
         (item) =>

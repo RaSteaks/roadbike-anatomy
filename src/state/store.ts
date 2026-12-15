@@ -62,6 +62,8 @@ export const state = {
     return this.teeth
   },
   labels: true,
+  // Labels on the whole bike name its six systems, or its main parts.
+  partLabels: false,
   // The pedal detail scene can show a three-bolt road pedal or Speedplay.
   pedalSystem: 'three-bolt' as 'three-bolt' | 'speedplay',
   wheel: 'rear' as 'front' | 'rear',

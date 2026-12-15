@@ -3,11 +3,24 @@
 .quick-build,
 .kit-nav,
 .static #config,
-.static .current-kit {
+.static .current-kit,
+.static .home-head .pane-tabs {
   display: none;
 }
-#info:has(#config) #panel {
-  padding-top: 22px;
+.static .quick-build {
+  display: none !important;
+}
+/* The overview's gap above its title sits inside the pinned head: padding on
+   the scroll box would leave a strip where scrolled content shows through. */
+@media (min-width: 901px) {
+  .panel-head.home-head {
+    padding-top: 22px;
+  }
+  /* Build options pin their own head just below the overview's. */
+  .home-config .config-head {
+    top: var(--head, 0px);
+    z-index: 1;
+  }
 }
 .config-head,
 .kit h3,
@@ -23,8 +36,9 @@
 .config-line {
   justify-content: space-between;
 }
-.config-head h1 {
-  font-size: 21px;
+.config-head h2 {
+  margin: 0;
+  font-size: 17px;
 }
 .config-head button {
   color: var(--accent);
@@ -271,11 +285,11 @@
   #info:has(#config) #panel {
     padding: 0 16px 26px;
   }
-  body:not(.static) #info:not(.expanded):has(#config) #panel {
+  body:not(.static) #info:not(.expanded) #panel.home {
     overflow: hidden;
   }
-  #info:not(.expanded) #config > :not(.quick-build),
-  body:not(.static) #info:not(.expanded):has(#config) #panel > :not(#config),
+  /* Collapsed, the overview shows only the bike's name and two ways in. */
+  body:not(.static) #info:not(.expanded) #panel.home > :not(.quick-build),
   #info:not(.expanded) .current-kit,
   #info:not(.expanded) .pane-tabs {
     display: none;
@@ -301,15 +315,28 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .quick-build button {
-    color: white;
-    font-weight: 550;
-    background: #195ccd;
+  .quick-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
     margin-top: 7px;
-    height: 40px;
   }
-  #info.expanded:has(#config) {
+  .quick-actions button {
+    height: 40px;
+    font-weight: 550;
+    border: 1px solid var(--border);
+  }
+  .quick-actions button:first-child {
+    color: white;
+    background: #195ccd;
+    border-color: #195ccd;
+  }
+  #app.sheet-config #info.expanded {
     height: min(43dvh, 392px);
+  }
+  /* With build options open the tabs stay, the overview's title gives way. */
+  #app.sheet-config .home-head .panel-title {
+    display: none;
   }
   #app.sheet-config {
     grid-template-rows: 56px minmax(0, 1fr) min(43dvh, 392px);
@@ -318,7 +345,7 @@
     top: 10%;
     height: 74%;
   }
-  #info.expanded .config-head h1 {
+  #info.expanded .config-head h2 {
     font-size: 17px;
   }
   .kit-nav {
@@ -370,16 +397,18 @@
   .quick-build small {
     display: none;
   }
-  .quick-build button {
-    padding: 0 8px;
+  .quick-actions {
     margin: 0;
+  }
+  .quick-actions button {
+    padding: 0 8px;
     height: 31px;
   }
   #app.sheet-config {
     grid-template-rows: 46px minmax(0, 1fr);
     grid-template-columns: minmax(0, 1fr) 42%;
   }
-  #info.expanded:has(#config) {
+  #app.sheet-config #info.expanded {
     top: 46px;
     height: auto;
     left: 58%;
@@ -551,4 +580,15 @@
 }
 .fitted .compare-link {
   margin-top: 4px;
+}
+/* Which wordmark a Specialized frame with an S-Works version prints. */
+.wordmark-choice {
+  width: 100%;
+  margin-top: 8px;
+}
+.wordmark-choice button {
+  flex: 1;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  font-weight: 650;
 }

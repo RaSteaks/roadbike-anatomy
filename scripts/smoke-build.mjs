@@ -16,14 +16,25 @@ export async function checkBuild(browser, url, check, shot, errors, mobile = fal
     if (r.url().endsWith('.glb')) files.push(r.url().split('/').at(-1))
     if (r.status() >= 400) errors.push(r.status() + ' ' + r.url())
   })
-  const field = (key) => page.locator(`${key === 'groupset' ? 'select' : ''}[data-build="${key}"]:not(.pane[hidden] *)`)
+  // The overview's build tab may be hidden behind its 认识 tab; its values still read.
+  const field = (key) =>
+    page.locator(`${key === 'groupset' ? 'select' : ''}[data-build="${key}"]:not(.pane[hidden]:not(.home-config) *)`)
+  // The overview opens on its 认识 tab; build options are on the 搭配 tab.
+  const homeConfig = async () => {
+    const config = page.locator('.home-head [data-tab=config]')
+    if (!(await config.count()) || (await config.getAttribute('aria-selected')) === 'true') return
+    if (mobile && !(await config.isVisible())) await page.click('.quick-build [data-config]')
+    else await config.click()
+  }
   // Desktop groups start collapsed. Mobile uses the tabs above the sheet.
   const tab = async (name) => {
+    await homeConfig()
     if (mobile) return page.locator(`.kit-nav [data-config="${name}"]`).click()
     const head = page.locator(`.kit-head[data-config="${name}"]`)
     if (await head.getAttribute('aria-expanded') === 'false') await head.click()
   }
   const showControl = async (control) => {
+    await homeConfig()
     const group = await control.evaluate((el) => el.closest('.kit')?.dataset.section)
     if (group) await tab(group)
   }
@@ -138,7 +149,7 @@ export async function checkBuild(browser, url, check, shot, errors, mobile = fal
       await check(page, 'library returns focus to the collapsed parent')
       await page.click('.brand')
     }
-    if (mobile) await page.click('.quick-build button')
+    if (mobile) await page.click('.quick-build [data-config]')
     await page.click('#reset')
     await wait()
     const defaultBike = await settledImage()
@@ -152,7 +163,7 @@ export async function checkBuild(browser, url, check, shot, errors, mobile = fal
     assert(files.includes('verticale-slr.glb'))
     if (!mobile) {
       await page.fill('#search', '闪电 SL9')
-      assert.equal(await page.getAttribute('#results button:first-child', 'data-frame'), 'sl9')
+      assert.equal(await page.locator('#results button').first().getAttribute('data-frame'), 'sl9')
       await page.fill('#search', '梅花 Y1Rs')
       await page.keyboard.press('Enter')
       await wait()
@@ -164,6 +175,7 @@ export async function checkBuild(browser, url, check, shot, errors, mobile = fal
     await pick('frameBrand', 'Factor')
     await pick('frameset', 'ostro-vam')
     assert.equal(await field('wheelset').inputValue(), 'zipp')
+    await homeConfig()
     await field('pairing').click()
     await wait()
     assert.equal(await field('barModel').inputValue(), 'ab02')
@@ -185,6 +197,7 @@ export async function checkBuild(browser, url, check, shot, errors, mobile = fal
         ['o2-vam', 'black-integrated', 'black-2833'],
       ]) {
         await pick('frameset', frame)
+        await homeConfig()
         await field('pairing').click()
         await wait()
         assert.equal(await field('barModel').inputValue(), bar)
@@ -215,6 +228,7 @@ export async function checkBuild(browser, url, check, shot, errors, mobile = fal
       assert.match(await page.innerText('#panel'), /16 \/ 20/)
       await page.click('.brand')
     }
+    await homeConfig()
     await field('reset').click()
     await wait()
     await page.click('#reset')
@@ -375,6 +389,7 @@ export async function checkBuild(browser, url, check, shot, errors, mobile = fal
       assert.equal(await field('bed').inputValue(), 'hooked')
       assert.equal(await rimBrake.getAttribute('aria-pressed'), 'false')
       assert(await rimBrake.isDisabled())
+      await homeConfig()
       await field('reset').click()
       await wait()
       await page.click('#reset')
@@ -415,6 +430,7 @@ export async function checkBuild(browser, url, check, shot, errors, mobile = fal
       await wait()
       await shot(page, 'hub/c36-mounted')
       await page.click('.brand')
+      await homeConfig()
       await field('reset').click()
       await wait()
       assert.equal(await field('hub').inputValue(), 'auto')
@@ -432,7 +448,13 @@ export async function checkBuild(browser, url, check, shot, errors, mobile = fal
       (await settledImage()).equals(defaultBike),
       'lettering can be restored without reloading geometry',
     )
+    // Specialized frames with an S-Works version switch wordmarks in place.
+    await press('wordmark', 'sworks')
+    assert(!(await image()).equals(defaultBike), 'S-Works wordmark replaces SPECIALIZED')
+    await press('wordmark', 'brand')
+    assert((await settledImage()).equals(defaultBike), 'SPECIALIZED wordmark returns')
     await pick('frameBrand', 'Pinarello')
+    assert.equal(await field('wordmark').count(), 0, 'only S-Works frames offer the switch')
     assert.equal(await field('frameset').inputValue(), 'dogma')
     assert(files.includes('dogma.glb'))
     assert(!(await image()).equals(defaultBike))
@@ -471,7 +493,7 @@ export async function checkBuild(browser, url, check, shot, errors, mobile = fal
     }
     await page.click('.brand')
     if (mobile) {
-      await page.click('.quick-build button')
+      await page.click('.quick-build [data-config]')
       await tab('groupset')
     }
     assert.equal(await field('groupset').inputValue(), 'dura-ace', 'reference preserves the build')
@@ -518,7 +540,8 @@ export async function checkBuild(browser, url, check, shot, errors, mobile = fal
       await page.click('#handle')
       await check(page, 'mobile SRAM Rival 22 on disc frame')
       await shot(page, '390-config-collapsed')
-      await page.click('.quick-build button')
+      await page.click('.quick-build [data-config]')
+      await homeConfig()
       await field('reset').click()
       await wait()
       assert.equal(await field('frameset').inputValue(), 'sl8')
@@ -609,6 +632,7 @@ export async function checkBuild(browser, url, check, shot, errors, mobile = fal
     await page.click('.brand')
     await wait()
     assert.equal(await field('width').inputValue(), '19')
+    await homeConfig()
     await field('reset').click()
     await wait()
     for (const id of ['front-derailleur', 'rear-derailleur', 'crankset']) {

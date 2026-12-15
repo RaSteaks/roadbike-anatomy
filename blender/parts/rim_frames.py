@@ -18,10 +18,12 @@ PROFILES = {
     'sl5': (512, 17, 31, 8, [(0,0,34,33),(62,54,30,30),(188,204,24,26),(335,376,24,32)],
             [(-42,504,17,13),(130,523,16,12),(275,533,18,14),(351,531,22,21)]),
 }
+# Text, font, length, height, centre and shear. The rim SL5 has a fixed
+# S-Works livery, unlike the switchable disc models.
 MARKS = {
-    'road-logic': ('RITCHEY','Georgia Bold Italic',275,23,.19),
-    'caad12': ('Cannondale','Arial Bold Italic',364,32,.15),
-    'sl5': ('S-WORKS','Arial Black',340,36,.28),
+    'road-logic': ('RITCHEY','Georgia Bold Italic',263,25,.56,.13),
+    'caad12': ('cannondale','Arial Bold Italic',398,34,.525,.14),
+    'sl5': ('S-WORKS','Arial Black',379,40,.54,.34),
 }
 
 
@@ -149,10 +151,10 @@ def build(cat, option, *, study=False):
         g.ring(BB+SEAT*139,SEAT,16.1,14.3,14,'dark',44,.55)
     g.finish()
     frame_tab(shell.parent,shell)
-    word,font,length,size,slant=MARKS[key]
+    word,font,length,size,center,slant=MARKS[key]
     FINISH['script-'+key]=(option['letter'],.45,.28)
     path=[BB,lower] if steel else curve([BB+X*x+Z*z for x,z,w,d in down]+[lower],10)
-    lettering.project(shell,path,word,font,length,size,.555,slant,'script-'+key,'frame-name')['lettering']=True
+    lettering.project(shell,path,word,font,length,size,center,slant,'script-'+key,'frame-name')['lettering']=True
     lettering.project(shell,[CROWN+STEER*114,CROWN+STEER*38],
                       {'road-logic':'R','caad12':'C','sl5':'S'}[key],font,28,18,.5,.12,
                       'script-'+key,'head-name',front=True)['lettering']=True

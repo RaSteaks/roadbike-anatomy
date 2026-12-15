@@ -106,7 +106,8 @@ def thumbnail(scene, option, category):
                            obj.get('driver','') not in ('','HG L2' if style=='c36' else 'HG') or
                            obj.get('lacing','') not in ('','2to1' if style in ('c36','rapide') else 'equal') or
                            not parent or parent.get('id') not in keys or
-                           obj.get('brake')=='rim' or obj.get('nipple',nipple)!=nipple or obj.name.endswith(hidden_side))
+                           obj.get('brake')=='rim' or obj.get('nipple',nipple)!=nipple or obj.name.endswith(hidden_side)
+                           or obj.get('wordmark')=='sworks')
     render('options/'+option['id'], direction, 240)
 
 
@@ -144,7 +145,8 @@ def build(name, make):
                 or obj.get('teeth') not in (None,60 if name=='detail/hub-enve' else 36)
                 or obj.get('hubSystem') in ('classic','zr1') or obj.get('rotorType') not in (None,'freeza')
                 or obj.get('chainType') not in (None,'m9100')
-                or obj.get('freehub','HG')!='HG' or obj.get('driver','HG')!='HG'):
+                or obj.get('freehub','HG')!='HG' or obj.get('driver','HG')!='HG'
+                or obj.get('wordmark')=='sworks'):
             for child in [obj, *obj.children_recursive]:
                 child.hide_render = True
     if name=='bike':
