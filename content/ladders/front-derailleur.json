@@ -1,0 +1,190 @@
+{
+  "part": "front-derailleur",
+  "takeaway": "各档前拨的任务相同：把链条在大小盘之间推过去。差别在驱动方式、安装方式、能适配的盘片和用料。",
+  "aspects": [
+    {
+      "id": "drive",
+      "name": "驱动方式",
+      "why": "电子前拨由电机推动，上大盘只需轻按；机械前拨靠手指拉动钢索，上大盘时用力更多。"
+    },
+    {
+      "id": "mount",
+      "name": "安装方式",
+      "why": "直装座（Braze-on）焊在车架立管上；抱箍（Band）箍在圆管上，适合没有直装座的车架。"
+    },
+    {
+      "id": "rings",
+      "name": "适配盘片",
+      "why": "前拨导板的弧度按盘片大小设计，换齿数差很大的牙盘前要核对前拨能否适配。"
+    },
+    {
+      "id": "weight",
+      "name": "官方重量",
+      "why": "厂商标称值，各家的称重条件不同（是否含电池、哪种尺寸），只宜在同一品牌内比较；没有标称值的留空。"
+    }
+  ],
+  "brands": [
+    {
+      "brand": "Shimano",
+      "character": "12 速 Di2 前拨由车上的电池供电；105 另有机械版。入门各档同时提供直装座（-F）和抱箍（-B）版本。",
+      "rows": [
+        {
+          "series": "shimano-dura-ace",
+          "model": "FD-R9250",
+          "values": {
+            "drive": "Di2 电机",
+            "mount": "直装座"
+          },
+          "diff": "与 ULTEGRA 结构相同，用料更轻。",
+          "source": "https://productinfo.shimano.com/en/product/FD-R9250"
+        },
+        {
+          "series": "shimano-ultegra",
+          "model": "FD-R8150",
+          "values": {
+            "drive": "Di2 电机",
+            "mount": "直装座"
+          },
+          "diff": "比 105 Di2 轻。",
+          "source": "https://productinfo.shimano.com/en/product/FD-R8150"
+        },
+        {
+          "series": "shimano-105",
+          "model": "FD-R7150（Di2）/ FD-R7100-F（机械）",
+          "values": {
+            "drive": "Di2 电机，或钢索拉动",
+            "mount": "直装座"
+          },
+          "diff": "两种驱动方式都有。Di2 版另有专用手册。",
+          "source": "https://productinfo.shimano.com/en/product/FD-R7150"
+        },
+        {
+          "series": "shimano-tiagra",
+          "model": "FD-R4000 / FD-4700（-F 或 -B）",
+          "values": {
+            "drive": "钢索拉动",
+            "mount": "直装座或抱箍"
+          },
+          "source": "https://productinfo.shimano.com/en/lineup/tiagra-r4000-2x11"
+        },
+        {
+          "series": "shimano-sora",
+          "model": "FD-R3000（-F 或 -B）",
+          "values": {
+            "drive": "钢索拉动",
+            "mount": "直装座或抱箍"
+          },
+          "source": "https://productinfo.shimano.com/en/lineup/sora-2x9"
+        },
+        {
+          "series": "shimano-claris",
+          "model": "FD-R2000（-F 或 -B）",
+          "values": {
+            "drive": "钢索拉动",
+            "mount": "直装座或抱箍"
+          },
+          "source": "https://productinfo.shimano.com/en/lineup/claris-2x8"
+        }
+      ]
+    },
+    {
+      "brand": "SRAM",
+      "character": "AXS 前拨自带电池、不用走线，导板随前拨摆动改变角度（Yaw），减少链条摩擦。",
+      "rows": [
+        {
+          "series": "sram-red",
+          "model": "FD-RED-E-E1",
+          "values": {
+            "drive": "AXS 无线 · 自带电池",
+            "mount": "直装座",
+            "rings": "46/33、48/35、50/37 等"
+          },
+          "diff": "能适配的盘片最多，官网另列 52/39 到 56/43 的大盘。",
+          "source": "https://www.sram.com/en/sram/models/fd-red-e-e1"
+        },
+        {
+          "series": "sram-force",
+          "model": "FD-FRC-E-D2",
+          "values": {
+            "drive": "AXS 无线 · 自带电池",
+            "mount": "直装座",
+            "rings": "46/33、48/35、50/37"
+          },
+          "source": "https://www.sram.com/en/sram/models/fd-frc-e-d2"
+        },
+        {
+          "series": "sram-rival",
+          "model": "FD-RIV-E-E1",
+          "values": {
+            "drive": "AXS 无线 · 自带电池",
+            "mount": "直装座或抱箍",
+            "rings": "46/33、48/35、50/37"
+          },
+          "diff": "多一个抱箍版本，适合没有直装座的车架。",
+          "source": "https://www.sram.com/en/sram/models/fd-riv-e-e1"
+        },
+        {
+          "series": "sram-rival",
+          "build": "rival",
+          "tier": "Rival 22",
+          "generation": "11 速 · 机械",
+          "class": "旧款",
+          "model": "FD-RIV-B1",
+          "values": {
+            "drive": "钢索拉动",
+            "mount": "直装座",
+            "rings": "46/34 到 55/42"
+          },
+          "source": "https://www.sram.com/en/sram/models/fd-riv-b1"
+        }
+      ]
+    },
+    {
+      "brand": "Campagnolo",
+      "character": "无线前拨电池可拆、磁吸充电；机械 Chorus 前拨很轻，官网注明可配 32 mm 宽胎。",
+      "rows": [
+        {
+          "series": "campagnolo-super-record",
+          "tier": "Super Record 13",
+          "generation": "13 速",
+          "model": "CFDSUPERRECORD13",
+          "values": {
+            "drive": "无线电子"
+          },
+          "source": "https://www.campagnolo.com/us-en/super-record-13-front-derailleur/CFDSUPERRECORD13.html"
+        },
+        {
+          "series": "campagnolo-super-record",
+          "build": "record",
+          "tier": "Super Record Wireless",
+          "generation": "12 速",
+          "model": "CFDSUPERRECORDWRLDB12S",
+          "values": {
+            "drive": "无线 · 可拆电池",
+            "weight": "160 g"
+          },
+          "diff": "外导板碳纤维、内导板铝。",
+          "source": "https://www.campagnolo.com/us-en/super-record-wireless-front-derailleur/CFDSUPERRECORDWRLDB12S.html"
+        },
+        {
+          "series": "campagnolo-record",
+          "model": "CFDRECORD13",
+          "values": {
+            "drive": "无线电子"
+          },
+          "source": "https://www.campagnolo.com/us-en/record-13-front-derailleur/CFDRECORD13.html"
+        },
+        {
+          "series": "campagnolo-chorus",
+          "model": "CFDCHORUS12S",
+          "values": {
+            "drive": "钢索拉动",
+            "weight": "87 g"
+          },
+          "source": "https://www.campagnolo.com/ch-en/chorus-front-derailleur/CFDCHORUS12S.html"
+        }
+      ]
+    }
+  ],
+  "cross": "大致对位（非官方）：DURA-ACE ≈ RED ≈ Super Record，ULTEGRA ≈ Force ≈ Record，105 ≈ Rival。"
+}

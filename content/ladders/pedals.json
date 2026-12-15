@@ -1,0 +1,108 @@
+{
+  "part": "pedals",
+  "takeaway": "同一系统的锁踏，档次主要差在轴心材料、踏板体材料和重量；卡扣原理相同，锁片通用。",
+  "aspects": [
+    {
+      "id": "spindle",
+      "name": "轴心",
+      "why": "钛轴最轻，不锈钢和铬钼钢更重、更耐用；钛轴常有体重限制。"
+    },
+    {
+      "id": "body",
+      "name": "踏板体",
+      "why": "碳纤维比复合材料轻；踏面越大，受力越分散。"
+    },
+    {
+      "id": "weight",
+      "name": "重量",
+      "why": "厂商标称值（通常为一对）。"
+    }
+  ],
+  "brands": [
+    {
+      "brand": "Wahoo Speedplay",
+      "character": "Speedplay 两面都能入锁，卡扣弹簧装在锁片里；各款主要差在轴心材料。",
+      "rows": [
+        {
+          "tier": "NANO",
+          "class": "旗舰",
+          "model": "Speedplay NANO",
+          "values": {
+            "spindle": "钛",
+            "weight": "168 g"
+          },
+          "diff": "最轻，官网标注骑手体重上限 82 kg。",
+          "source": "https://www.wahoofitness.com/devices/pedals"
+        },
+        {
+          "tier": "ZERO",
+          "class": "高阶",
+          "model": "Speedplay ZERO",
+          "values": {
+            "spindle": "不锈钢",
+            "weight": "222 g"
+          },
+          "source": "https://www.wahoofitness.com/devices/pedals"
+        },
+        {
+          "tier": "AERO",
+          "class": "气动",
+          "model": "Speedplay AERO",
+          "values": {
+            "spindle": "不锈钢",
+            "body": "带凹坑的气动外形",
+            "weight": "224 g"
+          },
+          "source": "https://www.wahoofitness.com/devices/pedals"
+        },
+        {
+          "tier": "COMP",
+          "class": "入门",
+          "model": "Speedplay COMP",
+          "values": {
+            "spindle": "铬钼钢",
+            "weight": "232 g"
+          },
+          "diff": "官网称为日常入门款。",
+          "source": "https://www.wahoofitness.com/devices/pedals"
+        }
+      ]
+    },
+    {
+      "brand": "LOOK",
+      "character": "LOOK KÉO 为三孔锁片系统，高档用碳纤维片簧（Blade）代替螺旋弹簧。",
+      "rows": [
+        {
+          "tier": "KÉO Blade",
+          "class": "高阶",
+          "model": "KÉO Blade",
+          "values": {
+            "body": "碳纤维踏板体 · 专利片簧"
+          },
+          "diff": "另有陶瓷轴承、钛轴和功率计版本。",
+          "source": "https://www.lookcycle.com/"
+        },
+        {
+          "tier": "KÉO 2 MAX",
+          "class": "中端",
+          "model": "KÉO 2 MAX",
+          "values": {
+            "body": "复合材料或碳纤维 · 500 mm² 踏面"
+          },
+          "diff": "弹簧张力 8–12 可调。",
+          "source": "https://www.lookcycle.com/"
+        },
+        {
+          "tier": "KÉO Classic 3",
+          "class": "入门",
+          "model": "KÉO Classic 3",
+          "values": {
+            "body": "入门款 · Plus 版为不锈钢踏面"
+          },
+          "source": "https://www.lookcycle.com/"
+        }
+      ]
+    }
+  ],
+  "note": "不同系统的锁片互不通用：SPD-SL、KÉO、Speedplay 各配各的锁片。"
+}

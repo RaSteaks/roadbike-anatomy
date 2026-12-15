@@ -1,0 +1,61 @@
+{
+  "part": "tire",
+  "takeaway": "同一系列的轮胎常按用途分款：竞赛款胶料抓地好、滚阻低但较薄；四季和训练款更耐磨、防刺更强。",
+  "aspects": [
+    {
+      "id": "use",
+      "name": "用途",
+      "why": "竞赛、全能、四季或训练，决定胶料、厚度和防刺层的取舍。"
+    },
+    {
+      "id": "build",
+      "name": "结构",
+      "why": "胶料、防刺层和胎体决定抓地、滚阻和耐用。"
+    },
+    {
+      "id": "type",
+      "name": "类型",
+      "why": "真空胎（TR）不用内胎，可以加补胎液；开口胎需要内胎。"
+    }
+  ],
+  "brands": [
+    {
+      "brand": "Continental",
+      "character": "Continental Grand Prix 5000 系列用 BlackChili 胶料，分全能真空、四季真空和经典内胎款。",
+      "rows": [
+        {
+          "tier": "GP5000 S TR",
+          "class": "全能",
+          "model": "Grand Prix 5000 S TR",
+          "values": {
+            "use": "全能竞赛",
+            "build": "BlackChili 胶料 · Vectran 防刺层 · Lazer Grip",
+            "type": "真空胎"
+          },
+          "source": "https://www.continental-tires.com/products/bicycle/tires/grand-prix-5000-s-tr/"
+        },
+        {
+          "tier": "GP5000 AS TR",
+          "class": "四季",
+          "model": "Grand Prix 5000 AS TR",
+          "values": {
+            "use": "四季（官网：Conquer Every Season）",
+            "type": "真空胎"
+          },
+          "source": "https://www.continental-tires.com/products/bicycle/Grand-Prix-5000-Range/"
+        },
+        {
+          "tier": "GP5000",
+          "class": "经典",
+          "model": "Grand Prix 5000",
+          "values": {
+            "use": "经典款",
+            "type": "开口胎（配内胎）"
+          },
+          "source": "https://www.continental-tires.com/products/bicycle/Grand-Prix-5000-Range/"
+        }
+      ]
+    }
+  ],
+  "note": "胎宽要和内宽匹配，并留出车架间隙；无钩轮圈只能用厂商认可的真空胎。"
+}

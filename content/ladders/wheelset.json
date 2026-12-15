@@ -1,0 +1,120 @@
+{
+  "part": "wheelset",
+  "takeaway": "轮组分档主要看轮圈材料与工艺、花鼓结构和重量。框高决定定位（爬坡、全能、气动），不是档次。",
+  "aspects": [
+    {
+      "id": "rim",
+      "name": "轮圈",
+      "why": "框高越高越气动，但更重、更受侧风影响；内宽影响轮胎的实际宽度和胎压。"
+    },
+    {
+      "id": "hub",
+      "name": "花鼓",
+      "why": "花鼓决定啮合速度、轴承寿命和重量。高档轮组配更好的花鼓。"
+    },
+    {
+      "id": "weight",
+      "name": "重量",
+      "why": "厂商标称值，碟刹与圈刹、管胎与开口胎版本各不相同。"
+    }
+  ],
+  "brands": [
+    {
+      "brand": "DT Swiss",
+      "character": "DT Swiss 的轮组名里，字母表示定位（如 ARC 为气动、PRC/PR 为全能），四位数字表示档次，数字越小越高级。",
+      "rows": [
+        {
+          "tier": "ARC 1100",
+          "class": "气动旗舰",
+          "model": "ARC 1100 DICUT / SPLINE",
+          "values": {
+            "rim": "碳纤维气动轮圈"
+          },
+          "source": "https://www.dtswiss.com/en/wheels/wheels-road/aero",
+          "fits": [
+            "arc"
+          ]
+        },
+        {
+          "tier": "ARC 1400",
+          "class": "气动",
+          "model": "ARC 1400 DICUT",
+          "values": {
+            "rim": "碳纤维气动轮圈"
+          },
+          "source": "https://www.dtswiss.com/en/wheels/wheels-road/aero"
+        },
+        {
+          "tier": "PRC 1400",
+          "class": "全能",
+          "model": "PRC 1400 SPLINE",
+          "values": {
+            "rim": "碳纤维",
+            "weight": "1486 g 起（圈刹整套）"
+          },
+          "source": "https://www.dtswiss.com/en/wheels/wheels-road/performance"
+        },
+        {
+          "tier": "PR 1600",
+          "class": "全能",
+          "model": "PR 1600 SPLINE",
+          "values": {
+            "rim": "铝合金",
+            "weight": "1563 g 起（碟刹整套）"
+          },
+          "source": "https://www.dtswiss.com/en/wheels/wheels-road/performance"
+        },
+        {
+          "tier": "P 1800",
+          "class": "入门",
+          "model": "P 1800 SPLINE",
+          "values": {
+            "rim": "铝合金",
+            "weight": "1590 g 起（整套）"
+          },
+          "source": "https://www.dtswiss.com/en/wheels/wheels-road/performance"
+        }
+      ]
+    },
+    {
+      "brand": "Zipp",
+      "character": "Zipp 的公路碳轮按 NSW、Firecrest、S 分档；数字表示框高（303 约 40 mm，404 约 50 mm）。",
+      "rows": [
+        {
+          "tier": "353 NSW",
+          "class": "旗舰",
+          "model": "353 NSW",
+          "values": {
+            "rim": "35/40 mm 锯齿形轮廓",
+            "hub": "ZR1 SL · 陶瓷轴承 · 66 个啮合点"
+          },
+          "source": "https://www.sram.com/en/zipp/road/series/353-nsw"
+        },
+        {
+          "tier": "404 S",
+          "class": "入门碳轮",
+          "model": "404 S",
+          "values": {
+            "rim": "50 mm · 内宽 23 mm",
+            "hub": "76/176 · 三爪 · 36 个啮合点"
+          },
+          "diff": "框高更高，花鼓啮合点比 NSW 少。",
+          "source": "https://www.sram.com/en/zipp/road/series/404-s"
+        },
+        {
+          "tier": "303 S",
+          "class": "入门碳轮",
+          "model": "303 S",
+          "values": {
+            "rim": "真空碟刹轮组"
+          },
+          "source": "https://www.sram.com/en/zipp/road/series/303",
+          "fits": [
+            "zipp"
+          ]
+        }
+      ]
+    }
+  ],
+  "note": "换轮组前核对轴制式、碟片安装方式（Center Lock 或六钉）和塔基（HG、XDR、N3W）。"
+}

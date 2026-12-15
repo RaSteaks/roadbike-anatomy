@@ -1,0 +1,90 @@
+{
+  "part": "hub",
+  "takeaway": "花鼓分档看驱动机构、轴承和重量。啮合点越多，停踩后再踩时接合越快。",
+  "aspects": [
+    {
+      "id": "drive",
+      "name": "驱动机构",
+      "why": "端面棘轮、棘爪或楔块，决定啮合方式、声音和维护方法。"
+    },
+    {
+      "id": "engage",
+      "name": "啮合点",
+      "why": "每圈的接合位置数。越多，接合角越小，反应越快。"
+    },
+    {
+      "id": "weight",
+      "name": "重量",
+      "why": "厂商标称的最轻版本重量。"
+    }
+  ],
+  "brands": [
+    {
+      "brand": "DT Swiss",
+      "character": "DT Swiss 公路花鼓分 180、240、350 三档，都用端面棘轮，可免工具拆塔基。",
+      "rows": [
+        {
+          "tier": "180",
+          "class": "旗舰",
+          "model": "DT 180",
+          "values": {
+            "drive": "Ratchet EXP",
+            "weight": "87 g 起"
+          },
+          "source": "https://www.dtswiss.com/en/components/hubs-and-rws/hubs-road"
+        },
+        {
+          "tier": "240",
+          "class": "高阶",
+          "model": "DT 240",
+          "values": {
+            "drive": "Ratchet EXP",
+            "engage": "36 齿",
+            "weight": "104 g 起"
+          },
+          "diff": "新版加宽了轴承间距，官网称可延长轴承寿命。",
+          "source": "https://www.dtswiss.com/en/components/hubs-and-rws/hubs-road/240"
+        },
+        {
+          "tier": "350",
+          "class": "耐用款",
+          "model": "DT 350",
+          "values": {
+            "drive": "Ratchet System 36 SL",
+            "engage": "36 齿",
+            "weight": "114 g 起"
+          },
+          "diff": "铣削鼓壳和轻量轴心，比 240 重一些，结构更简单耐用。",
+          "source": "https://www.dtswiss.com/en/components/hubs-and-rws/hubs-road/350"
+        }
+      ]
+    },
+    {
+      "brand": "Zipp",
+      "character": "Zipp 高档轮组用 ZR1 SL 棘爪花鼓，入门碳轮用 76/176。",
+      "rows": [
+        {
+          "tier": "ZR1 SL",
+          "class": "旗舰",
+          "model": "ZR1 SL（353 NSW）",
+          "values": {
+            "drive": "棘爪 · 陶瓷轴承",
+            "engage": "66"
+          },
+          "source": "https://www.sram.com/en/zipp/road/series/353-nsw"
+        },
+        {
+          "tier": "76/176",
+          "class": "入门",
+          "model": "76/176（404 S）",
+          "values": {
+            "drive": "三棘爪",
+            "engage": "36"
+          },
+          "source": "https://www.sram.com/en/zipp/road/series/404-s"
+        }
+      ]
+    }
+  ],
+  "note": "下方可以切换七种花鼓结构的 3D 拆解，对照它们的啮合方式。"
+}

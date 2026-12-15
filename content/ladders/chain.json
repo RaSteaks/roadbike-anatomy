@@ -1,0 +1,175 @@
+{
+  "part": "chain",
+  "takeaway": "链条的档次差别在销钉（中空或实心）、表面处理、链板外形和重量。速别必须和整套传动一致。",
+  "aspects": [
+    {
+      "id": "speed",
+      "name": "速别",
+      "why": "速别越多，链条越窄。链条必须与飞轮、牙盘的速别一致。"
+    },
+    {
+      "id": "pin",
+      "name": "销钉",
+      "why": "中空销更轻；实心销更便宜、更耐用。"
+    },
+    {
+      "id": "shape",
+      "name": "外形与处理",
+      "why": "链板外形和表面处理影响换挡顺滑度、耐磨和防锈。"
+    },
+    {
+      "id": "weight",
+      "name": "官方重量",
+      "why": "厂商标称值，各家的称重条件不同（是否含电池、哪种尺寸），只宜在同一品牌内比较；没有标称值的留空。"
+    }
+  ],
+  "brands": [
+    {
+      "brand": "Shimano",
+      "character": "Shimano 12 速公路链条为 HYPERGLIDE+，加长内链板；用专用快扣 SM-CN910-12 连接。",
+      "rows": [
+        {
+          "series": "shimano-dura-ace",
+          "model": "CN-M9100",
+          "values": {
+            "speed": "12 速",
+            "pin": "中空销",
+            "shape": "HYPERGLIDE+"
+          },
+          "diff": "中空销，比 ULTEGRA / 105 链条轻。",
+          "source": "https://productinfo.shimano.com/en/product/CN-M9100"
+        },
+        {
+          "series": "shimano-ultegra",
+          "model": "CN-M8100",
+          "values": {
+            "speed": "12 速",
+            "pin": "实心销",
+            "shape": "HYPERGLIDE+"
+          },
+          "source": "https://productinfo.shimano.com/en/product/CN-M8100"
+        },
+        {
+          "series": "shimano-105",
+          "model": "CN-M7100",
+          "values": {
+            "speed": "12 速",
+            "pin": "实心销",
+            "shape": "HYPERGLIDE+"
+          },
+          "source": "https://productinfo.shimano.com/en/product/CN-M7100"
+        },
+        {
+          "series": "shimano-tiagra",
+          "model": "CN-LG500 / CN-HG54",
+          "values": {
+            "speed": "11 速 / 10 速"
+          },
+          "source": "https://productinfo.shimano.com/en/lineup/tiagra-r4000-2x11"
+        },
+        {
+          "series": "shimano-sora",
+          "model": "CN-HG53",
+          "values": {
+            "speed": "9 速"
+          },
+          "source": "https://productinfo.shimano.com/en/lineup/sora-2x9"
+        },
+        {
+          "series": "shimano-claris",
+          "model": "CN-HG71",
+          "values": {
+            "speed": "8 速"
+          },
+          "source": "https://productinfo.shimano.com/en/lineup/claris-2x8"
+        }
+      ]
+    },
+    {
+      "brand": "SRAM",
+      "character": "SRAM AXS 链条为 Flattop：外链板顶边平直，用 PowerLock 快扣连接。",
+      "rows": [
+        {
+          "series": "sram-red",
+          "model": "CN-RED-E1",
+          "values": {
+            "speed": "12 / 13 速",
+            "pin": "中空销",
+            "shape": "Flattop · 镂空链板",
+            "weight": "249 g（114 节）"
+          },
+          "source": "https://www.sram.com/en/sram/models/cn-red-e1"
+        },
+        {
+          "series": "sram-force",
+          "model": "CN-FRC-D1",
+          "values": {
+            "speed": "12 速",
+            "pin": "实心销",
+            "shape": "Flattop"
+          },
+          "diff": "与 RED 同为 Flattop，改用实心销，没有减重窗。"
+        },
+        {
+          "series": "sram-rival",
+          "model": "CN-RIV-E1",
+          "values": {
+            "speed": "12 / 13 速",
+            "pin": "实心销",
+            "shape": "硬铬处理 · PowerLock D1"
+          },
+          "source": "https://www.sram.com/en/sram/models/cn-riv-e1"
+        },
+        {
+          "series": "sram-rival",
+          "build": "rival",
+          "tier": "Rival 22",
+          "generation": "11 速 · 机械",
+          "class": "旧款",
+          "model": "PC-1130",
+          "values": {
+            "speed": "11 速",
+            "pin": "实心销",
+            "shape": "传统链板 · PowerLock",
+            "weight": "259 g（114 节）"
+          },
+          "source": "https://www.sram.com/en/sram/models/cn-1130-a1"
+        }
+      ]
+    },
+    {
+      "brand": "Campagnolo",
+      "character": "Campagnolo 链条按 13 速和 12 速分开，须用原厂指定的连接方式。",
+      "rows": [
+        {
+          "series": "campagnolo-super-record",
+          "tier": "Super Record 13",
+          "generation": "13 速",
+          "model": "CCNSUPERRECORD13",
+          "values": {
+            "speed": "13 速"
+          },
+          "source": "https://www.campagnolo.com/us-en/super-record-13-chain/CCNSUPERRECORD13.html"
+        },
+        {
+          "series": "campagnolo-record",
+          "model": "CCNRECORD13",
+          "values": {
+            "speed": "13 速"
+          },
+          "source": "https://www.campagnolo.com/us-en/campagnolo-13s-chain/CCNRECORD13.html"
+        },
+        {
+          "series": "campagnolo-chorus",
+          "model": "CCNCHORUS12S",
+          "values": {
+            "speed": "12 速"
+          },
+          "source": "https://www.campagnolo.com/us-en/chorus-12-speed-chain/CCNCHORUS12S.html"
+        }
+      ]
+    }
+  ],
+  "cross": "大致对位（非官方）：DURA-ACE ≈ RED ≈ Super Record，ULTEGRA ≈ Force ≈ Record，105 ≈ Rival。",
+  "note": "链条会随里程拉长，定期用链条尺检查；拉长过多会加速飞轮和盘片磨损。"
+}

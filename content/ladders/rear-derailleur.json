@@ -1,0 +1,213 @@
+{
+  "part": "rear-derailleur",
+  "takeaway": "同一品牌同一代的后拨，换挡逻辑相同。往上走主要换来更轻的材料和更好的链条稳定装置；档次高不等于齿比范围大，Shimano 105 后拨能带 36T，DURA-ACE 和 ULTEGRA 最大 34T。",
+  "aspects": [
+    {
+      "id": "drive",
+      "name": "驱动方式",
+      "why": "机械后拨靠钢索拉动；电子后拨由电机驱动，按键更轻、每次换挡力度一致，不受拉线老化影响，但要充电。"
+    },
+    {
+      "id": "range",
+      "name": "最大飞轮",
+      "why": "后拨能带的最大飞轮齿数决定最轻的挡位。爬坡多的人更在意这一项。"
+    },
+    {
+      "id": "build",
+      "name": "导轮与材质",
+      "why": "高档常用碳纤维件和更好的导轮轴承，主要省重量、减摩擦，换挡逻辑不变。"
+    },
+    {
+      "id": "damper",
+      "name": "链条稳定",
+      "why": "颠簸路面上链条会拍打车架。阻尼器或离合器让导轮架摆动有阻力，减少掉链和异响。"
+    },
+    {
+      "id": "weight",
+      "name": "官方重量",
+      "why": "厂商标称值，各家的称重条件不同（是否含电池、哪种尺寸），只宜在同一品牌内比较；没有标称值的留空。"
+    }
+  ],
+  "brands": [
+    {
+      "brand": "Shimano",
+      "character": "Shimano 公路线从 8 速的 CLARIS 到 12 速的 DURA-ACE。12 速 Di2 后拨由车上的电池有线供电，手柄与后拨无线通信；105 另有拉线版。后拨须与同代、同速别的手柄搭配。",
+      "rows": [
+        {
+          "series": "shimano-dura-ace",
+          "model": "RD-R9250",
+          "values": {
+            "drive": "Di2 电机 · 电池有线供电",
+            "range": "34T",
+            "build": "导轮 11T / 11T · 总容量 37T"
+          },
+          "diff": "与 ULTEGRA 的齿比范围和换挡逻辑相同，用料更轻。",
+          "source": "https://productinfo.shimano.com/en/product/RD-R9250"
+        },
+        {
+          "series": "shimano-ultegra",
+          "model": "RD-R8150",
+          "values": {
+            "drive": "Di2 电机 · 电池有线供电",
+            "range": "34T",
+            "build": "导轮 11T / 11T"
+          },
+          "diff": "比 105 Di2 轻；最大飞轮只到 34T，比 105 少一档大齿。",
+          "source": "https://productinfo.shimano.com/en/product/RD-R8150"
+        },
+        {
+          "series": "shimano-105",
+          "model": "RD-R7150（Di2）/ RD-R7100（机械）",
+          "values": {
+            "drive": "Di2 电机，或钢索拉动",
+            "range": "36T",
+            "build": "导轮 11T / 11T"
+          },
+          "diff": "Shimano 最低的 12 速档。能配 11-36T 飞轮，爬坡挡位反而最轻；机械版不用充电。",
+          "source": "https://productinfo.shimano.com/en/product/RD-R7150"
+        },
+        {
+          "series": "shimano-tiagra",
+          "model": "RD-R4000（11 速）/ RD-4700（10 速）",
+          "values": {
+            "drive": "钢索拉动"
+          },
+          "diff": "从这一档往下都是机械变速。4700 后拨分短腿（SS）和长腿（GS），长腿能带更大的飞轮。",
+          "source": "https://productinfo.shimano.com/en/lineup/tiagra-r4000-2x11"
+        },
+        {
+          "series": "shimano-sora",
+          "model": "RD-R3000-SS / GS",
+          "values": {
+            "drive": "钢索拉动 · 9 速"
+          },
+          "diff": "9 速，入门公路车常见。",
+          "source": "https://productinfo.shimano.com/en/lineup/sora-2x9"
+        },
+        {
+          "series": "shimano-claris",
+          "model": "RD-R2000-SS / GS",
+          "values": {
+            "drive": "钢索拉动 · 8 速"
+          },
+          "diff": "8 速，结构最简单，适合通勤和入门。",
+          "source": "https://productinfo.shimano.com/en/lineup/claris-2x8"
+        }
+      ],
+      "older": "上一代 R9100 / R8000 / R7000 为 11 速，DURA-ACE 与 ULTEGRA 各有机械版和有线 Di2 版（RD-R9150、RD-R8050），与 12 速零件不能混用。"
+    },
+    {
+      "brand": "SRAM",
+      "character": "SRAM 公路 AXS 全线无线：后拨自带可拆电池，和手柄无线连接，配 10T 起步的 XDR 飞轮，最大 36T。高档后拨用 Orbit 液压阻尼抑制链条拍打。",
+      "rows": [
+        {
+          "series": "sram-red",
+          "model": "RD-RED-E-E1",
+          "values": {
+            "drive": "AXS 无线 · 自带电池",
+            "range": "36T",
+            "build": "碳纤维导轮架",
+            "damper": "Orbit 液压阻尼"
+          },
+          "diff": "与 Force 同样最大 36T、同样有 Orbit，导轮架换成碳纤维。",
+          "source": "https://www.sram.com/en/sram/models/rd-red-e-e1"
+        },
+        {
+          "series": "sram-force",
+          "model": "RD-FRC-E-D2",
+          "values": {
+            "drive": "AXS 无线 · 自带电池",
+            "range": "36T",
+            "build": "铝导轮架",
+            "damper": "Orbit 液压阻尼"
+          },
+          "diff": "与 RED 共用无线换挡逻辑和 36T 上限，用铝导轮架。",
+          "source": "https://www.sram.com/en/sram/models/rd-frc-e-d2"
+        },
+        {
+          "series": "sram-rival",
+          "model": "RD-RIV-E-E1",
+          "values": {
+            "drive": "AXS 无线 · 自带电池",
+            "range": "36T",
+            "build": "铝导轮架",
+            "damper": "链条管理装置（官网未注明 Orbit）"
+          },
+          "diff": "公路 AXS 的入门档，功能与高档一致，用料更重。",
+          "source": "https://www.sram.com/en/sram/models/rd-riv-e-e1"
+        },
+        {
+          "series": "sram-rival",
+          "build": "rival",
+          "tier": "Rival 22",
+          "generation": "11 速 · 机械",
+          "class": "旧款",
+          "model": "RD-RIV-B1",
+          "values": {
+            "drive": "钢索拉动（Exact Actuation）",
+            "range": "28T / 32T（短腿 / 中腿）",
+            "build": "铝导轮架"
+          },
+          "diff": "旧款 11 速机械，图鉴的 Rival 选项就是它。",
+          "source": "https://www.sram.com/en/sram/models/rd-riv-b1"
+        }
+      ]
+    },
+    {
+      "brand": "Campagnolo",
+      "character": "Campagnolo 13 速的 Super Record 与 Record 为无线电子，后拨电池可拆、USB-C 充电，可装在 UDH、传统尾钩或直装座上；12 速 Chorus 仍是机械拉线。",
+      "rows": [
+        {
+          "series": "campagnolo-super-record",
+          "tier": "Super Record 13",
+          "generation": "13 速",
+          "model": "Super Record 13（CRDSUPERRECORD13）",
+          "values": {
+            "drive": "无线 · 可拆电池",
+            "range": "36T",
+            "build": "碳纤维壳体 · 上导轮陶瓷轴承",
+            "weight": "286 g（含电池）"
+          },
+          "diff": "比 Record 13 多陶瓷导轮轴承和更多碳纤维件。",
+          "source": "https://www.campagnolo.com/us-en/super-record-13-rear-derailleur/CRDSUPERRECORD13.html"
+        },
+        {
+          "series": "campagnolo-super-record",
+          "build": "record",
+          "tier": "Super Record Wireless",
+          "generation": "12 速",
+          "model": "Super Record Wireless 12s",
+          "values": {
+            "drive": "无线 · 可拆电池"
+          },
+          "diff": "上一代 12 速无线旗舰，图鉴的 Super Record 选项就是它。"
+        },
+        {
+          "series": "campagnolo-record",
+          "model": "Record 13（CRDRECORD13）",
+          "values": {
+            "drive": "无线 · 可拆电池",
+            "range": "36T",
+            "build": "碳纤维外导板 · 普通轴承",
+            "weight": "297 g（不含电池）"
+          },
+          "diff": "与 Super Record 13 同为 13 速无线，用普通轴承。",
+          "source": "https://www.campagnolo.com/us-en/record-13-rear-derailleur/CRDRECORD13.html"
+        },
+        {
+          "series": "campagnolo-chorus",
+          "model": "Chorus 12s（CRDCHORUS12S）",
+          "values": {
+            "drive": "钢索拉动",
+            "build": "铝外板与导轮架 · 12T 导轮",
+            "weight": "220 g"
+          },
+          "diff": "机械 12 速，不用充电。",
+          "source": "https://www.campagnolo.com/us-en/chorus--rear-derailleur/CRDCHORUS12S.html"
+        }
+      ]
+    }
+  ],
+  "cross": "大致对位（非官方）：DURA-ACE ≈ RED ≈ Super Record，ULTEGRA ≈ Force ≈ Record，105 ≈ Rival。",
+  "note": "三家的后拨、手柄和飞轮互不兼容；同一品牌也要按同代、同速别搭配。"
+}

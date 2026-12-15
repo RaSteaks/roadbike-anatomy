@@ -1,0 +1,160 @@
+{
+  "part": "cassette",
+  "takeaway": "飞轮各档的齿片排列逻辑相同，往上主要换来更轻的材料和加工。齿数范围按用途挑选，入门档反而常有更大的齿比。",
+  "aspects": [
+    {
+      "id": "range",
+      "name": "齿数范围",
+      "why": "最大齿越大，爬坡越轻松；范围越窄，相邻挡位越密，踏频变化越小。"
+    },
+    {
+      "id": "driver",
+      "name": "塔基",
+      "why": "飞轮装在花鼓塔基上。Shimano 用 HG，SRAM AXS 用 XDR（能装 10T），Campagnolo 有自己的塔基，换飞轮时要和轮组匹配。"
+    },
+    {
+      "id": "build",
+      "name": "结构与材料",
+      "why": "一体切削或铆接、钢或钛齿片，影响重量、刚性和价格。"
+    },
+    {
+      "id": "weight",
+      "name": "官方重量",
+      "why": "厂商标称值，各家的称重条件不同（是否含电池、哪种尺寸），只宜在同一品牌内比较；没有标称值的留空。"
+    }
+  ],
+  "brands": [
+    {
+      "brand": "Shimano",
+      "character": "Shimano 公路 12 速飞轮装在 HG 公路塔基上，最小 11T；105 能选到 11-36T。",
+      "rows": [
+        {
+          "series": "shimano-dura-ace",
+          "model": "CS-R9200-12",
+          "values": {
+            "range": "11-30T、11-34T",
+            "driver": "HG"
+          },
+          "source": "https://productinfo.shimano.com/en/product/CS-R9200-12"
+        },
+        {
+          "series": "shimano-ultegra",
+          "model": "CS-R8101-12",
+          "values": {
+            "range": "11-30T、11-34T",
+            "driver": "HG"
+          },
+          "source": "https://productinfo.shimano.com/en/product/CS-R8101-12"
+        },
+        {
+          "series": "shimano-105",
+          "model": "CS-R7101-12",
+          "values": {
+            "range": "11-34T、11-36T",
+            "driver": "HG"
+          },
+          "diff": "有 11-36T，爬坡挡位最轻。",
+          "source": "https://productinfo.shimano.com/en/product/CS-R7101-12"
+        },
+        {
+          "series": "shimano-tiagra",
+          "model": "CS-RS400-11 / CS-HG500-10",
+          "values": {
+            "range": "11 速 / 10 速"
+          },
+          "source": "https://productinfo.shimano.com/en/lineup/tiagra-r4000-2x11"
+        },
+        {
+          "series": "shimano-sora",
+          "model": "CS-HG400-9 / CS-HG50-9",
+          "values": {
+            "range": "9 速"
+          },
+          "source": "https://productinfo.shimano.com/en/lineup/sora-2x9"
+        },
+        {
+          "series": "shimano-claris",
+          "model": "CS-HG50-8",
+          "values": {
+            "range": "8 速"
+          },
+          "source": "https://productinfo.shimano.com/en/lineup/claris-2x8"
+        }
+      ]
+    },
+    {
+      "brand": "SRAM",
+      "character": "SRAM AXS 飞轮装在 XDR 塔基上，从 10T 起步，最大 36T。",
+      "rows": [
+        {
+          "series": "sram-red",
+          "model": "XG-1290 E1",
+          "values": {
+            "range": "10-28T、10-30T、10-33T、10-36T",
+            "driver": "XDR",
+            "build": "一体钢切削",
+            "weight": "180 g（10-28T）"
+          },
+          "source": "https://www.sram.com/en/sram/models/cs-xg-1290-e1"
+        },
+        {
+          "series": "sram-force",
+          "model": "XG-1270",
+          "values": {
+            "range": "10-28T、10-30T、10-33T、10-36T",
+            "driver": "XDR",
+            "build": "Full Pin 销钉连接"
+          },
+          "diff": "齿比范围与 RED 相同，结构从一体切削改为销钉连接。",
+          "source": "https://www.sram.com/en/sram/models/CS-XG-1270-E1"
+        },
+        {
+          "series": "sram-rival",
+          "build": "rival",
+          "tier": "Rival 22",
+          "generation": "11 速 · 机械",
+          "class": "旧款",
+          "model": "PG-1130",
+          "values": {
+            "range": "11 速",
+            "driver": "HG"
+          },
+          "diff": "机械 11 速装在 HG 塔基上，不需要 XDR。"
+        }
+      ]
+    },
+    {
+      "brand": "Campagnolo",
+      "character": "Campagnolo 13 速与 12 速飞轮各有专用规格，不与其他品牌混用。",
+      "rows": [
+        {
+          "series": "campagnolo-super-record",
+          "tier": "Super Record 13",
+          "generation": "13 速",
+          "model": "CCSSUPERRECORD13",
+          "values": {
+            "range": "13 速"
+          },
+          "source": "https://www.campagnolo.com/us-en/super-record-13-sprockets/CCSSUPERRECORD13.html"
+        },
+        {
+          "series": "campagnolo-record",
+          "model": "CCSRECORD13",
+          "values": {
+            "range": "13 速"
+          },
+          "source": "https://www.campagnolo.com/us-en/record-13-cassette/CCSRECORD13.html"
+        },
+        {
+          "series": "campagnolo-chorus",
+          "model": "CCSCHORUS12S",
+          "values": {
+            "range": "12 速"
+          },
+          "source": "https://www.campagnolo.com/us-en/chorus-12-speed-sprockets/CCSCHORUS12S.html"
+        }
+      ]
+    }
+  ],
+  "cross": "大致对位（非官方）：DURA-ACE ≈ RED ≈ Super Record，ULTEGRA ≈ Force ≈ Record，105 ≈ Rival。"
+}

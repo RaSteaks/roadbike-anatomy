@@ -1,0 +1,193 @@
+{
+  "part": "crankset",
+  "takeaway": "牙盘各档的差别集中在曲柄材料与结构、可选的盘片组合、主轴标准和是否有原厂功率计版本。曲柄长度和齿比比档次更影响骑感。",
+  "aspects": [
+    {
+      "id": "rings",
+      "name": "盘片组合",
+      "why": "大小盘齿数决定最重和最轻的挡位。SRAM 配 10T 小飞轮，所以用更小的盘片达到同样的最高挡。"
+    },
+    {
+      "id": "axle",
+      "name": "主轴",
+      "why": "主轴直径和固定方式决定要配哪种中轴，换牙盘前要核对车架五通。"
+    },
+    {
+      "id": "material",
+      "name": "曲柄材料",
+      "why": "中空锻铝或碳纤维曲柄更轻、更硬，价格也更高。"
+    },
+    {
+      "id": "power",
+      "name": "原厂功率计",
+      "why": "部分高档牙盘有原厂功率计版本，可以直接测量踩踏功率。"
+    },
+    {
+      "id": "weight",
+      "name": "官方重量",
+      "why": "厂商标称值，各家的称重条件不同（是否含电池、哪种尺寸），只宜在同一品牌内比较；没有标称值的留空。"
+    }
+  ],
+  "brands": [
+    {
+      "brand": "Shimano",
+      "character": "Shimano 用 HOLLOWTECH II 结构：24 mm 主轴固定在右曲柄上，四爪盘爪与曲柄一体，盘片用螺丝固定、可单独更换。",
+      "rows": [
+        {
+          "series": "shimano-dura-ace",
+          "model": "FC-R9200",
+          "values": {
+            "rings": "50-34、52-36、54-40",
+            "axle": "HOLLOWTECH II · 24 mm",
+            "power": "有（FC-R9200-P）"
+          },
+          "diff": "盘片组合最多，有 54-40 大盘。",
+          "source": "https://productinfo.shimano.com/en/product/FC-R9200"
+        },
+        {
+          "series": "shimano-ultegra",
+          "model": "FC-R8100",
+          "values": {
+            "rings": "50-34、52-36",
+            "axle": "HOLLOWTECH II · 24 mm",
+            "power": "有（FC-R8100-P）"
+          },
+          "source": "https://productinfo.shimano.com/en/product/FC-R8100"
+        },
+        {
+          "series": "shimano-105",
+          "model": "FC-R7100",
+          "values": {
+            "rings": "50-34、52-36",
+            "axle": "HOLLOWTECH II · 24 mm",
+            "power": "无原厂版本"
+          },
+          "diff": "机械版和 Di2 版共用这款牙盘。",
+          "source": "https://productinfo.shimano.com/en/product/FC-R7100"
+        },
+        {
+          "series": "shimano-tiagra",
+          "model": "FC-R4000 / FC-4700",
+          "values": {},
+          "source": "https://productinfo.shimano.com/en/lineup/tiagra-r4000-2x11"
+        },
+        {
+          "series": "shimano-sora",
+          "model": "FC-R3000",
+          "values": {},
+          "source": "https://productinfo.shimano.com/en/lineup/sora-2x9"
+        },
+        {
+          "series": "shimano-claris",
+          "model": "FC-R2000",
+          "values": {},
+          "source": "https://productinfo.shimano.com/en/lineup/claris-2x8"
+        }
+      ]
+    },
+    {
+      "brand": "SRAM",
+      "character": "SRAM AXS 牙盘用 DUB 中轴（28.99 mm 主轴），盘片直接装在曲柄上，不用盘爪；配 10T 起步的飞轮，所以盘片更小。",
+      "rows": [
+        {
+          "series": "sram-red",
+          "model": "FC-RED-E1",
+          "values": {
+            "rings": "46/33、48/35、50/37",
+            "axle": "DUB",
+            "material": "碳纤维曲柄 · 铝盘片",
+            "power": "可升级",
+            "weight": "545 g（172.5 mm · 48/35）"
+          },
+          "source": "https://www.sram.com/en/sram/models/fc-red-e1"
+        },
+        {
+          "series": "sram-force",
+          "model": "Force AXS D2 牙盘",
+          "values": {
+            "axle": "DUB"
+          },
+          "diff": "图鉴装的是 46/33 齿。官网列出的齿比组合见 SRAM 支持页。",
+          "source": "https://support.sram.com/hc/en-us/articles/13124296849691-What-gearing-options-are-available-for-new-Force-AXS"
+        },
+        {
+          "series": "sram-rival",
+          "model": "FC-RIV-E1",
+          "values": {
+            "rings": "46/33、48/35",
+            "axle": "DUB",
+            "material": "铝盘片",
+            "power": "另有功率计版（FC-RIV-P-E1）"
+          },
+          "source": "https://www.sram.com/en/sram/models/fc-riv-e1"
+        },
+        {
+          "series": "sram-rival",
+          "build": "rival",
+          "tier": "Rival 22",
+          "generation": "11 速 · 机械",
+          "class": "旧款",
+          "model": "FC-RIV-2X11-A1",
+          "values": {
+            "rings": "50/34、52/36",
+            "axle": "GXP 或 30 mm",
+            "material": "铝曲柄 · 110 mm 孔距盘爪"
+          },
+          "source": "https://www.sram.com/en/sram/models/fc-riv-2x11-a1"
+        }
+      ]
+    },
+    {
+      "brand": "Campagnolo",
+      "character": "Campagnolo 用 Ultra-Torque：左右曲柄各带半根轴，在中间用端面齿咬合，再用中央螺丝锁紧。",
+      "rows": [
+        {
+          "series": "campagnolo-super-record",
+          "tier": "Super Record 13",
+          "generation": "13 速",
+          "model": "CFCSUPERRECORD13",
+          "values": {
+            "power": "有（PM 版）"
+          },
+          "source": "https://www.campagnolo.com/us-en/super-record-13-crankset/CFCSUPERRECORD13.html"
+        },
+        {
+          "series": "campagnolo-super-record",
+          "build": "record",
+          "tier": "Super Record Wireless",
+          "generation": "12 速",
+          "model": "CFCSUPERRECORDWRLDB12S",
+          "values": {
+            "rings": "45x29、48x32、50x34",
+            "axle": "Ultra-Torque · 钛主轴 · 陶瓷轴承",
+            "material": "碳纤维曲柄 · 铝盘片",
+            "weight": "585 g（172.5 mm · 45x29）"
+          },
+          "source": "https://www.campagnolo.com/us-en/super-record-wireless-crankset/CFCSUPERRECORDWRLDB12S.html"
+        },
+        {
+          "series": "campagnolo-record",
+          "model": "CFCRECORD13",
+          "values": {
+            "power": "有（PM 版）"
+          },
+          "source": "https://www.campagnolo.com/us-en/record-13-crankset/CFCRECORD13.html"
+        },
+        {
+          "series": "campagnolo-chorus",
+          "model": "CFCCHORUS12S",
+          "values": {
+            "rings": "48/32、50/34、52/36",
+            "axle": "Ultra-Torque · 钢主轴",
+            "material": "碳纤维曲柄 · 铝盘片",
+            "weight": "728 g（172.5 mm · 48/32）"
+          },
+          "diff": "用钢主轴和普通轴承，比 Super Record Wireless 重（两者的官方称重齿比不同）。",
+          "source": "https://www.campagnolo.com/us-en/chorus-crankset-12x2-speed/CFCCHORUS12S.html"
+        }
+      ]
+    }
+  ],
+  "cross": "大致对位（非官方）：DURA-ACE ≈ RED ≈ Super Record，ULTEGRA ≈ Force ≈ Record，105 ≈ Rival。",
+  "note": "曲柄长度常见 165–175 mm，按身高、腿长和柔韧度选择；长度改变后要复核坐垫高度。"
+}

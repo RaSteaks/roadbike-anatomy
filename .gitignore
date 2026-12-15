@@ -32,6 +32,8 @@
 !/src/**/*.css
 !/content/
 !/content/*.json
+!/content/ladders/
+!/content/ladders/*.json
 !/content/SOURCES.md
 
 # npm 脚本、Blender Python 模块和 README 引用的资料

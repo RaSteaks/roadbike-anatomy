@@ -1,0 +1,131 @@
+{
+  "part": "caliper",
+  "takeaway": "公路液压碟刹卡钳各档结构接近，多为平装（Flat Mount）双活塞。差别在用料、重量和配套的来令片、碟片。制动手感更多取决于碟片尺寸、来令片和调校。",
+  "aspects": [
+    {
+      "id": "mount",
+      "name": "安装",
+      "why": "公路车普遍用平装，卡钳直接锁在前叉和后下叉上；尺寸由碟片决定。"
+    },
+    {
+      "id": "pistons",
+      "name": "活塞",
+      "why": "活塞直径和数量决定夹紧力。公路卡钳多为两只对置活塞。"
+    },
+    {
+      "id": "weight",
+      "name": "官方重量",
+      "why": "厂商标称值，各家的称重条件不同（是否含电池、哪种尺寸），只宜在同一品牌内比较；没有标称值的留空。"
+    }
+  ],
+  "brands": [
+    {
+      "brand": "Shimano",
+      "character": "Shimano 公路卡钳用矿物油，与同品牌液压手柄成对使用。",
+      "rows": [
+        {
+          "series": "shimano-dura-ace",
+          "model": "BR-R9270",
+          "values": {
+            "mount": "平装",
+            "pistons": "双活塞"
+          },
+          "source": "https://productinfo.shimano.com/en/product/BR-R9270"
+        },
+        {
+          "series": "shimano-ultegra",
+          "model": "BR-R8170",
+          "values": {
+            "mount": "平装",
+            "pistons": "双活塞"
+          },
+          "source": "https://productinfo.shimano.com/en/product/BR-R8170"
+        },
+        {
+          "series": "shimano-105",
+          "model": "BR-R7170",
+          "values": {
+            "mount": "平装",
+            "pistons": "双活塞"
+          },
+          "source": "https://productinfo.shimano.com/en/product/BR-R7170"
+        },
+        {
+          "series": "shimano-tiagra",
+          "model": "BR-RS405",
+          "values": {
+            "mount": "平装"
+          },
+          "source": "https://productinfo.shimano.com/en/lineup/tiagra-r4000-2x11"
+        }
+      ]
+    },
+    {
+      "brand": "SRAM",
+      "character": "SRAM 公路液压手柄与卡钳成套出售（HRD），用 DOT 刹车油；官网重量多按整套计算。",
+      "rows": [
+        {
+          "series": "sram-red",
+          "model": "RED AXS E1 HRD 卡钳",
+          "values": {
+            "mount": "平装",
+            "weight": "1378 g（左右手柄连卡钳整套）"
+          },
+          "source": "https://www.sram.com/en/sram/models/ed-red-e1"
+        },
+        {
+          "series": "sram-force",
+          "model": "Force AXS D2 HRD 卡钳",
+          "values": {
+            "mount": "平装"
+          },
+          "source": "https://www.sram.com/en/sram/models/ed-frc-d2"
+        },
+        {
+          "series": "sram-rival",
+          "model": "Rival AXS HRD 卡钳",
+          "values": {
+            "mount": "平装"
+          },
+          "source": "https://www.sram.com/en/sram/models/ed-riv-e1"
+        }
+      ]
+    },
+    {
+      "brand": "Campagnolo",
+      "character": "Campagnolo 12 速各档共用同一款平装卡钳；13 速另有新卡钳。",
+      "rows": [
+        {
+          "series": "campagnolo-super-record",
+          "tier": "Super Record 13",
+          "generation": "13 速",
+          "model": "CCPSUPERRECORD13",
+          "values": {
+            "mount": "平装"
+          },
+          "source": "https://www.campagnolo.com/us-en/super-record-13-caliper/CCPSUPERRECORD13.html"
+        },
+        {
+          "series": "campagnolo-record",
+          "model": "CCPRECORD13",
+          "values": {
+            "mount": "平装"
+          },
+          "source": "https://www.campagnolo.com/us-en/record-13-caliper/CCPRECORD13.html"
+        },
+        {
+          "series": "campagnolo-chorus",
+          "model": "CCPSUPERRECORDDB12S（12 速通用）",
+          "values": {
+            "mount": "平装",
+            "pistons": "22 mm 活塞",
+            "weight": "118 g（单个，140 mm，含来令片）"
+          },
+          "diff": "12 速的 Super Record Wireless 与 Chorus 共用这款卡钳。140 mm 碟片限体重 82 kg 以内。",
+          "source": "https://www.campagnolo.com/us-en/caliper-campagnolo/CCPSUPERRECORDDB12S.html"
+        }
+      ]
+    }
+  ],
+  "note": "Shimano 用矿物油，SRAM 用 DOT 油，两者不能混加；换油、排气按各自手册进行。"
+}

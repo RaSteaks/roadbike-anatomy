@@ -1,0 +1,139 @@
+{
+  "part": "frame",
+  "takeaway": "同一款车架常按碳纤维等级分档：外形和几何基本一致，旗舰用更高强度、更高模量的碳布，用更少的材料达到同样的刚性，所以更轻、更贵。",
+  "aspects": [
+    {
+      "id": "carbon",
+      "name": "碳纤维",
+      "why": "T800、T1100、M40X 等是碳纤维的型号，代表强度和模量。各品牌的等级命名不同，只能在同一品牌内比较。"
+    },
+    {
+      "id": "weight",
+      "name": "车架重量",
+      "why": "厂商标称的裸架重量，尺码和涂装不同会有出入。"
+    },
+    {
+      "id": "other",
+      "name": "其他差别",
+      "why": "低一档常改用分体把立、普通走线或不同的座管，以降低成本。"
+    }
+  ],
+  "brands": [
+    {
+      "brand": "Specialized",
+      "character": "Specialized 同一款车架按碳纤维等级分档：S-Works 用 FACT 12r，Pro、Expert 等用 FACT 10r，外形和空气动力设计相同。以 Tarmac SL8 为例；图鉴里切换 SPECIALIZED / S-WORKS 字标，「这辆车」标记会跟着变。",
+      "rows": [
+        {
+          "tier": "S-Works Tarmac SL8",
+          "class": "旗舰",
+          "model": "S-Works Tarmac SL8 Frameset",
+          "fits": [
+            "sl8"
+          ],
+          "wordmark": "sworks",
+          "values": {
+            "carbon": "FACT 12r",
+            "weight": "685 g（56 cm，官方标称）"
+          },
+          "diff": "与 Pro / Expert 外形相同，更高等级的碳布让车架轻约 95 g。",
+          "source": "https://www.specialized.com/s-works-tarmac-sl8-frameset/p/4221540"
+        },
+        {
+          "tier": "Tarmac SL8 Pro / Expert",
+          "class": "次一档",
+          "model": "Tarmac SL8 Frameset · FACT 10r",
+          "fits": [
+            "sl8"
+          ],
+          "wordmark": "brand",
+          "values": {
+            "carbon": "FACT 10r",
+            "weight": "780 g（56 cm，官方标称）",
+            "other": "外形与空气动力设计同 S-Works"
+          },
+          "diff": "外形相同，用较低等级的碳布降低成本。",
+          "source": "https://www.specialized.com/us/en/tarmac-sl8-frameset-fact-10r-carbon/p/4221541"
+        }
+      ]
+    },
+    {
+      "brand": "Trek",
+      "character": "Trek 用 OCLV 系列号区分碳纤维等级，数字越大越高级。Madone Gen 8 分 SLR 与 SL。",
+      "rows": [
+        {
+          "tier": "Madone SLR",
+          "class": "旗舰",
+          "model": "Madone SLR Gen 8",
+          "values": {
+            "carbon": "OCLV 900 系列"
+          },
+          "source": "https://www.trekbikes.com/br/pt_BR/madone/"
+        },
+        {
+          "tier": "Madone SL",
+          "class": "次一档",
+          "model": "Madone SL Gen 8",
+          "values": {
+            "carbon": "OCLV 500 系列",
+            "other": "同样的 IsoFlow 和 Full System Foil 管型，改用分体把立"
+          },
+          "diff": "外形与 SLR 一致，用较低等级的碳布和分体把立降低成本。",
+          "source": "https://www.trekbikes.com/br/pt_BR/madone/"
+        }
+      ]
+    },
+    {
+      "brand": "Canyon",
+      "character": "Canyon 用 CFR、CF SLX、CF SL 区分碳纤维铺层；Aeroad 目前有 CFR 和 CF SLX 两档。",
+      "rows": [
+        {
+          "tier": "Aeroad CFR",
+          "class": "旗舰",
+          "model": "Aeroad CFR",
+          "values": {
+            "carbon": "Toray T1100 与 T800，加高性能 M40X",
+            "weight": "960 g"
+          },
+          "source": "https://www.canyon.com/en-us/road-bikes/aero-bikes/aeroad/"
+        },
+        {
+          "tier": "Aeroad CF SLX",
+          "class": "次一档",
+          "model": "Aeroad CF SLX",
+          "values": {
+            "carbon": "SLX 铺层",
+            "weight": "1050 g"
+          },
+          "diff": "外形相同，车架比 CFR 重 90 g；两档的最大胎宽都是 32 mm。",
+          "source": "https://www.canyon.com/en-us/road-bikes/aero-bikes/aeroad/"
+        }
+      ]
+    },
+    {
+      "brand": "Pinarello",
+      "character": "Pinarello 的 DOGMA 系列按定位分：DOGMA F 为竞赛，DOGMA X 为耐力，两者用不同的碳纤维。",
+      "rows": [
+        {
+          "tier": "DOGMA F",
+          "class": "竞赛旗舰",
+          "model": "DOGMA F",
+          "values": {
+            "carbon": "Toray M40X"
+          },
+          "source": "https://pinarello.com/global/en/bikes/road/competition/new-dogma-f"
+        },
+        {
+          "tier": "DOGMA X",
+          "class": "耐力旗舰",
+          "model": "DOGMA X",
+          "values": {
+            "carbon": "Toray T1100 1K（Nanoalloy）"
+          },
+          "diff": "耐力定位，几何更舒适，不是 DOGMA F 的低配版。",
+          "source": "https://pinarello.com/global/en/bikes/road/endurance/dogma-x"
+        }
+      ]
+    }
+  ],
+  "note": "同名车款的不同档次通常共享几何，但整车配置和价格差距大；对比时先看车架等级，再看套件和轮组。"
+}

@@ -1,0 +1,126 @@
+{
+  "part": "rotor",
+  "takeaway": "碟片分档主要看结构：一体钢片最便宜，两件式铆接更轻，夹心与鳍片散热最好。安装方式（Center Lock 或六钉）必须和花鼓一致。",
+  "aspects": [
+    {
+      "id": "build",
+      "name": "结构",
+      "why": "摩擦环是钢；铝盘爪、夹心铝层和散热鳍片帮助减重、散热。"
+    },
+    {
+      "id": "mount",
+      "name": "安装",
+      "why": "Center Lock 用锁环固定，六钉用六颗螺丝。和花鼓接口不同时需要转接座。"
+    },
+    {
+      "id": "weight",
+      "name": "官方重量",
+      "why": "厂商标称值，各家的称重条件不同（是否含电池、哪种尺寸），只宜在同一品牌内比较；没有标称值的留空。"
+    }
+  ],
+  "brands": [
+    {
+      "brand": "Shimano",
+      "character": "Shimano 公路碟片多为 Center Lock。高档用钢-铝-钢三层夹心的 ICE TECHNOLOGIES，FREEZA 版铝层延伸成散热鳍片。",
+      "rows": [
+        {
+          "series": "shimano-dura-ace",
+          "model": "RT-CL900",
+          "values": {
+            "mount": "Center Lock"
+          },
+          "source": "https://productinfo.shimano.com/en/product/RT-CL900"
+        },
+        {
+          "series": "shimano-ultegra",
+          "model": "RT-CL800",
+          "values": {
+            "mount": "Center Lock"
+          },
+          "source": "https://productinfo.shimano.com/en/product/RT-CL800"
+        },
+        {
+          "series": "shimano-105",
+          "model": "RT-CL700",
+          "values": {
+            "mount": "Center Lock"
+          },
+          "source": "https://productinfo.shimano.com/en/product/RT-CL700"
+        },
+        {
+          "tier": "FREEZA",
+          "class": "图鉴默认",
+          "model": "RT-MT900",
+          "values": {
+            "build": "钢铝钢夹心 · 散热鳍片",
+            "mount": "Center Lock"
+          },
+          "diff": "图鉴整车默认装的就是这种结构，拆开可以看到夹层和鳍片。",
+          "source": "https://bike.shimano.com/en-NA/technologies/details/ice-technologies-freeza.html"
+        }
+      ]
+    },
+    {
+      "brand": "SRAM",
+      "character": "SRAM 公路碟片分 Paceline X、Paceline 与 CenterLine；RED 推荐 Paceline X，Force 与 Rival 推荐 Paceline。",
+      "rows": [
+        {
+          "series": "sram-red",
+          "model": "Paceline X（RT-PLN-X-A1）",
+          "values": {
+            "build": "两件式 · 铝盘爪",
+            "mount": "仅 Center Lock",
+            "weight": "280 g（两片 160 mm 连锁环）"
+          },
+          "source": "https://www.sram.com/en/sram/models/rt-pln-x-a1"
+        },
+        {
+          "series": "sram-force",
+          "model": "Paceline（RT-PLN-A1）",
+          "values": {
+            "build": "两件式",
+            "mount": "六钉（钢螺丝）"
+          },
+          "source": "https://www.sram.com/en/sram/models/rt-pln-a1"
+        },
+        {
+          "tier": "CenterLine",
+          "class": "一体式",
+          "model": "CenterLine",
+          "values": {
+            "build": "一体不锈钢",
+            "mount": "六钉或 Center Lock"
+          },
+          "source": "https://www.sram.com/en/service/articles/SRAM-Brake-Rotor-Overview"
+        }
+      ]
+    },
+    {
+      "brand": "Campagnolo",
+      "character": "Campagnolo 的 03 碟片为两件式：钢摩擦环用钢辐连接铝芯。12 速与 13 速各有对应型号。",
+      "rows": [
+        {
+          "series": "campagnolo-super-record",
+          "model": "Rotor 03（CROSUPERRECORDDB12S）",
+          "values": {
+            "build": "两件式"
+          },
+          "source": "https://www.campagnolo.com/us-en/campagnolo-rotor-03/CROSUPERRECORDDB12S.html"
+        },
+        {
+          "series": "campagnolo-record",
+          "model": "CRORECORD13",
+          "values": {},
+          "source": "https://www.campagnolo.com/us-en/campagnolo-rotor/CRORECORD13.html"
+        },
+        {
+          "series": "campagnolo-chorus",
+          "model": "CROCHORUSDB12S",
+          "values": {},
+          "source": "https://www.campagnolo.com/us-en/campagnolo-rotor/CROCHORUSDB12S.html"
+        }
+      ]
+    }
+  ],
+  "note": "前轮常用 160 mm，后轮 140 或 160 mm，以车架和前叉允许的尺寸为准。"
+}

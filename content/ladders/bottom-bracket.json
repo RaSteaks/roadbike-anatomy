@@ -1,0 +1,90 @@
+{
+  "part": "bottom-bracket",
+  "takeaway": "中轴先看标准，再看档次：车架五通决定是螺纹旋入还是压入，牙盘主轴决定轴承内径。同一标准下，高档中轴用更好的轴承和密封。",
+  "aspects": [
+    {
+      "id": "shell",
+      "name": "五通接口",
+      "why": "螺纹式（BSA、T47 等）拆装方便、少异响；压入式（BB86、PF30 等）车架更轻，但对加工精度要求高。"
+    },
+    {
+      "id": "spindle",
+      "name": "配合主轴",
+      "why": "24 mm（Shimano）、DUB 28.99 mm（SRAM）、Ultra-Torque（Campagnolo），各配各的中轴。"
+    },
+    {
+      "id": "bearing",
+      "name": "轴承",
+      "why": "钢珠轴承耐用、便宜；陶瓷轴承摩擦略低，但更贵、更怕脏。"
+    }
+  ],
+  "brands": [
+    {
+      "brand": "Shimano",
+      "character": "Shimano HOLLOWTECH II 中轴配 24 mm 主轴，螺纹与压入式都有。",
+      "rows": [
+        {
+          "series": "shimano-dura-ace",
+          "model": "BB-R9100",
+          "values": {
+            "shell": "螺纹（BSA）",
+            "spindle": "24 mm"
+          },
+          "source": "https://productinfo.shimano.com/en/product/BB-R9100"
+        },
+        {
+          "series": "shimano-ultegra",
+          "model": "SM-BBR60",
+          "values": {
+            "shell": "螺纹（BSA）",
+            "spindle": "24 mm"
+          },
+          "diff": "图鉴里 DURA-ACE 以外的 Shimano 套件都配这款。",
+          "source": "https://productinfo.shimano.com/en/product/SM-BBR60"
+        }
+      ]
+    },
+    {
+      "brand": "SRAM",
+      "character": "SRAM AXS 牙盘统一用 DUB 主轴（28.99 mm），按车架五通选 DUB 螺纹或 DUB 压入式中轴。",
+      "rows": [
+        {
+          "tier": "DUB",
+          "model": "DUB BSA / DUB PF 等",
+          "values": {
+            "shell": "螺纹或压入",
+            "spindle": "DUB 28.99 mm"
+          }
+        },
+        {
+          "series": "sram-rival",
+          "build": "rival",
+          "tier": "Rival 22",
+          "generation": "11 速 · 机械",
+          "class": "旧款",
+          "model": "GXP 或 30 mm",
+          "values": {
+            "spindle": "GXP 或 30 mm"
+          },
+          "source": "https://www.sram.com/en/sram/models/fc-riv-2x11-a1"
+        }
+      ]
+    },
+    {
+      "brand": "Campagnolo",
+      "character": "Campagnolo Ultra-Torque 牙盘的轴承压在曲柄半轴上，车架里只装碗组。",
+      "rows": [
+        {
+          "tier": "Ultra-Torque",
+          "model": "Ultra-Torque 碗组（CCURECORD12S 等）",
+          "values": {
+            "spindle": "Ultra-Torque 两段半轴",
+            "bearing": "Super Record Wireless 牙盘配陶瓷轴承"
+          },
+          "source": "https://www.campagnolo.com/us-en/super-record-wireless-crankset/CFCSUPERRECORDWRLDB12S.html"
+        }
+      ]
+    }
+  ],
+  "note": "换牙盘或换车架时，先确认五通标准和主轴直径，再选中轴或转接件。"
+}

@@ -1,0 +1,190 @@
+{
+  "part": "shifter",
+  "takeaway": "刹变手柄同时管变速和制动。档次之间主要差在变速方式（拉线或电子、有线或无线）、刹把材料和附加按键；握持手感因品牌而异，最好亲手试握。",
+  "aspects": [
+    {
+      "id": "shift",
+      "name": "变速方式",
+      "why": "机械手柄拉动钢索；电子手柄只发出信号，按键行程短、用力小。"
+    },
+    {
+      "id": "brake",
+      "name": "制动",
+      "why": "液压手柄内有主缸，推油驱动卡钳；拉线手柄拉动刹车线。"
+    },
+    {
+      "id": "feature",
+      "name": "特点",
+      "why": "刹把材料、可调握距、附加按键等，影响手感与个性化，不改变基本功能。"
+    },
+    {
+      "id": "weight",
+      "name": "官方重量",
+      "why": "厂商标称值，各家的称重条件不同（是否含电池、哪种尺寸），只宜在同一品牌内比较；没有标称值的留空。"
+    }
+  ],
+  "brands": [
+    {
+      "brand": "Shimano",
+      "character": "Shimano 叫 STI：刹把向内摆动或按内侧拨片换挡。12 速 Di2 手柄用纽扣电池，与后拨无线通信。",
+      "rows": [
+        {
+          "series": "shimano-dura-ace",
+          "model": "ST-R9270",
+          "values": {
+            "shift": "Di2 · 无线连接后拨",
+            "brake": "液压碟刹"
+          },
+          "diff": "与 ULTEGRA 功能相同，用料更轻。",
+          "source": "https://productinfo.shimano.com/en/product/ST-R9270-R"
+        },
+        {
+          "series": "shimano-ultegra",
+          "model": "ST-R8171",
+          "values": {
+            "shift": "Di2 · 无线连接后拨",
+            "brake": "液压碟刹"
+          },
+          "source": "https://productinfo.shimano.com/en/product/ST-R8171-R"
+        },
+        {
+          "series": "shimano-105",
+          "model": "ST-R7170（Di2）/ ST-R7120（机械）",
+          "values": {
+            "shift": "Di2，或钢索拉动",
+            "brake": "液压碟刹"
+          },
+          "diff": "两款都用液压制动，只有变速方式不同。",
+          "source": "https://productinfo.shimano.com/en/product/ST-R7170-R"
+        },
+        {
+          "series": "shimano-tiagra",
+          "model": "ST-R4020 / ST-4700",
+          "values": {
+            "shift": "钢索拉动",
+            "brake": "R4020 配液压碟刹，4700 配圈刹"
+          },
+          "source": "https://productinfo.shimano.com/en/lineup/tiagra-r4000-2x11"
+        },
+        {
+          "series": "shimano-sora",
+          "model": "ST-R3000",
+          "values": {
+            "shift": "钢索拉动 · 9 速",
+            "brake": "拉线"
+          },
+          "source": "https://productinfo.shimano.com/en/lineup/sora-2x9"
+        },
+        {
+          "series": "shimano-claris",
+          "model": "ST-R2000",
+          "values": {
+            "shift": "钢索拉动 · 8 速",
+            "brake": "拉线"
+          },
+          "source": "https://productinfo.shimano.com/en/lineup/claris-2x8"
+        }
+      ]
+    },
+    {
+      "brand": "SRAM",
+      "character": "AXS 手柄：右侧按键换到更重的挡，左侧换到更轻的挡，两侧同时按切换牙盘。机械 Rival 22 用 DoubleTap 单拨片。公路液压手柄与卡钳成套出售（HRD）。",
+      "rows": [
+        {
+          "series": "sram-red",
+          "model": "ED-RED-E1",
+          "values": {
+            "shift": "AXS 无线",
+            "brake": "液压碟刹",
+            "feature": "碳纤维刹把 · 附加按键（Bonus Button）",
+            "weight": "1378 g（左右手柄连卡钳、油与安装件）"
+          },
+          "source": "https://www.sram.com/en/sram/models/ed-red-e1"
+        },
+        {
+          "series": "sram-force",
+          "model": "ED-FRC-D2",
+          "values": {
+            "shift": "AXS 无线",
+            "brake": "液压碟刹",
+            "feature": "碳纤维刹把"
+          },
+          "source": "https://www.sram.com/en/sram/models/ed-frc-d2"
+        },
+        {
+          "series": "sram-rival",
+          "model": "ED-RIV-E1",
+          "values": {
+            "shift": "AXS 无线",
+            "brake": "液压碟刹",
+            "feature": "碳纤维刹把"
+          },
+          "source": "https://www.sram.com/en/sram/models/ed-riv-e1"
+        },
+        {
+          "series": "sram-rival",
+          "build": "rival",
+          "tier": "Rival 22",
+          "generation": "11 速 · 机械",
+          "class": "旧款",
+          "model": "SB-RIV-HRD-A1",
+          "values": {
+            "shift": "DoubleTap 钢索",
+            "brake": "液压碟刹"
+          },
+          "source": "https://www.sram.com/en/sram/models/sb-riv-hrd-a1"
+        }
+      ]
+    },
+    {
+      "brand": "Campagnolo",
+      "character": "Campagnolo 叫 Ergopower：拇指拨键加刹把后的拨片。机械版 Ultra-Shift 一次最多升 3 片、降 5 片。",
+      "rows": [
+        {
+          "series": "campagnolo-super-record",
+          "tier": "Super Record 13",
+          "generation": "13 速",
+          "model": "CCLSUPERRECORD13",
+          "values": {
+            "shift": "无线电子",
+            "brake": "液压碟刹"
+          },
+          "source": "https://www.campagnolo.com/us-en/super-record-13-ergopower-controls/CCLSUPERRECORD13.html"
+        },
+        {
+          "series": "campagnolo-super-record",
+          "build": "record",
+          "tier": "Super Record Wireless",
+          "generation": "12 速",
+          "model": "Ergopower Wireless DB",
+          "values": {
+            "shift": "无线电子",
+            "brake": "液压碟刹"
+          }
+        },
+        {
+          "series": "campagnolo-record",
+          "model": "CCLRECORD13",
+          "values": {
+            "shift": "无线电子",
+            "brake": "液压碟刹"
+          },
+          "source": "https://www.campagnolo.com/us-en/record-13-ergopower-controls/CCLRECORD13.html"
+        },
+        {
+          "series": "campagnolo-chorus",
+          "model": "CCLCHORUSDB12S",
+          "values": {
+            "shift": "钢索拉动 · Ultra-Shift",
+            "brake": "液压碟刹（另有圈刹版）",
+            "feature": "铝刹把 · 可调握距",
+            "weight": "488 g"
+          },
+          "source": "https://www.campagnolo.com/us-en/chorus-ergopower-disc-brake-controls/CCLCHORUSDB12S.html"
+        }
+      ]
+    }
+  ],
+  "cross": "大致对位（非官方）：DURA-ACE ≈ RED ≈ Super Record，ULTEGRA ≈ Force ≈ Record，105 ≈ Rival。",
+  "note": "手柄只能驱动同品牌、同系统的拨链器；液压手柄的油型（矿物油或 DOT）也由品牌决定。"
+}
