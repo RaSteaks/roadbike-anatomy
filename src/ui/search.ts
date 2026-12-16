@@ -1,4 +1,4 @@
-import { catalog, categories, color, paths, roles } from '../content/load'
+import { catalog, categories, color, paths, props, roles } from '../content/load'
 import type { Part } from '../content/load'
 import { onBike } from '../state/build'
 import { partName } from '../state/store'
@@ -83,7 +83,7 @@ function mentions(part: Part, query: string) {
   return text ? { order: 1, text: snippet(text, query) } : undefined
 }
 
-const searchable = () => [...catalog.values()].filter((p) => !hubOwner(p.id) || p.id === 'hub')
+const searchable = () => [...catalog.values()].filter((p) => !(p.id in props) && (!hubOwner(p.id) || p.id === 'hub'))
 
 export function results(term: string) {
   const query = term.trim().toLowerCase()

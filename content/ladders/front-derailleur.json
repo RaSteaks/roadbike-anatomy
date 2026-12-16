@@ -26,7 +26,7 @@
   "brands": [
     {
       "brand": "Shimano",
-      "character": "12 速 Di2 前拨由车上的电池供电；105 另有机械版。入门各档同时提供直装座（-F）和抱箍（-B）版本。",
+      "character": "12 速 Di2 前拨由车上的电池供电；105 另有机械版。105 机械版和入门各档同时提供直装座（-F）和抱箍（-B）版本。",
       "rows": [
         {
           "series": "shimano-dura-ace",
@@ -50,10 +50,10 @@
         },
         {
           "series": "shimano-105",
-          "model": "FD-R7150（Di2）/ FD-R7100-F（机械）",
+          "model": "FD-R7150（Di2）/ FD-R7100-F、-B（机械）",
           "values": {
             "drive": "Di2 电机，或钢索拉动",
-            "mount": "直装座"
+            "mount": "直装座；机械版另有抱箍"
           },
           "diff": "两种驱动方式都有。Di2 版另有专用手册。",
           "source": "https://productinfo.shimano.com/en/product/FD-R7150"

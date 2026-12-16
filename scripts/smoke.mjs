@@ -617,6 +617,26 @@ try {
   assert.match(await normal.textContent('.compare-scale span'), /\d+ mm/)
   await normal.click('[data-return]')
   await check(normal, 'paired comparison and overlay')
+  // The glossary reads as one column with its own index; a related term
+  // jumps within the page and the back button returns to where it came from.
+  await normal.click('#directory [data-glossary]')
+  assert(await normal.locator('#tree .glossary-index [data-term-jump="speeds"]').count())
+  await normal.click('#term-speeds .term-see [data-term-jump="cross-chain"]')
+  await normal.locator('.term-back:not([hidden])').waitFor()
+  assert.match(await normal.textContent('.term-back'), /2×12 速/)
+  await normal.click('.term-back')
+  await normal.locator('.term-back[hidden]').waitFor({ state: 'attached' })
+  await normal.click('#tree [data-term-jump="brands"]')
+  assert.equal(await normal.locator('#term-brands .term-option').count(), 3)
+  await normal.click('[data-return]')
+  // Glossary words in a part's profile are marked and open the glossary.
+  await normal.fill('#search', 'rear-derailleur')
+  await normal.click('#results [data-id="rear-derailleur"]')
+  assert((await normal.locator('#panel .term-ref').count()) >= 3)
+  await normal.locator('#panel .term-ref').first().click()
+  await normal.locator('.glossary-page').waitFor()
+  await normal.click('[data-return]')
+  await check(normal, 'glossary index, back trail and terms in profiles')
   await normal.close()
 
   // Reject cookies in a separate profile so both reads and writes to local

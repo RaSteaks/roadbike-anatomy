@@ -3,7 +3,7 @@ import type { Object3D } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshBVH, acceleratedRaycast } from 'three-mesh-bvh'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
-import { color, paths } from '../content/load'
+import { color, paths, props } from '../content/load'
 import { state } from '../state/store'
 import { assembly, build } from '../state/build'
 import { downloadModel, modelUrl } from './download'
@@ -188,6 +188,7 @@ export async function loadModel(name: string, progress: (percent: number) => voi
       if (d.teeth) obj.visible = d.teeth === state.teeth
       if (d.freehub) obj.visible = d.freehub === state.freehub
       if (d.cutaway) obj.visible = !mechanism
+      if (d.id in props) obj.visible = state.clip === props[d.id]
     })
     const matches = (surface: Surface, id: string, cog?: number) => {
       if (cog !== undefined && surface.cog !== cog) return false

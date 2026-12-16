@@ -255,11 +255,11 @@ export function roadDocuments(part: string, parent: string) {
       ${link('https://trpcycling.com/products/spyre', 'Spyre 双边线拉碟刹 · Flat Mount')}</div>`
   const brand = build.groupset.brand
   const documents = sources[brand](assembly(part).actuation === 'cable')
-  // The sprockets and rotor shown in the derailleur and caliper scenes
+  // The rotor shown in the caliper scenes
   // have their own specifications, independent of the parent assembly.
   const doc =
     documents[part] ??
-    documents[{ 'rd-sprockets': 'cassette', 'caliper-disc': 'rotor' }[part] ?? parent]
+    documents[{ 'caliper-disc': 'rotor' }[part] ?? parent]
   if (!doc) return ''
   const guide = doc.guide
   const label = guide?.format === 'PDF' ? guide.type + ' PDF' : '中文手册'

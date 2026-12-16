@@ -313,7 +313,6 @@ export async function checkBuild(browser, url, check, shot, errors, mobile = fal
       await checkDocs('front-derailleur', 'RAFD012', 'FD-R7100-F')
       await shot(page, 'anatomy/shimano-front')
       await checkDocs('rd-pulleys', 'RARD011', 'RD-R7100')
-      await checkDocs('rd-sprockets', 'RACS010', 'CS-R7101-12')
       await page.click('.brand')
       await pick('groupset', 'dura-ace')
       await pick('frameBrand', 'Giant')

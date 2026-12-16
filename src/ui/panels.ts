@@ -10,6 +10,7 @@ import {
 } from './configurator'
 import { catalog, categories, color, paths, roles } from '../content/load'
 import { terms } from '../content/glossary'
+import { linkTerms } from './glossary'
 import { ladderSection } from './ladder'
 import type { Part } from '../content/load'
 import { partName, state, visibleChildren } from '../state/store'
@@ -402,14 +403,17 @@ export function infoPanel() {
     (p.id === 'rotor' ? rotorComparison() : '') +
     (p.id === 'chain' ? chainComparison() : '')
   const terms = glossaryFor(p.id)
+  // Glossary words in the running text, each marked once per profile.
+  const used = new Set<string>()
+  const link = (text: string) => linkTerms(text, used)
   const blocks: [string, string, string][] = [
     ['overview', '概览', `<h3>关键参数</h3>${specs(currentSpecs(p))}
       ${links ? `<h3>${p.id === 'tube-valve' ? '气嘴分类' : '组成部件'}</h3>${links}` : ''}`],
-    ['principle', '原理', `<h3>工作原理</h3><p>${p.description.replaceAll('\n\n', '</p><p>')}</p>
-      <h4>拆开后看这些地方</h4><ul>${p.anatomy.map((item) => '<li>' + item + '</li>').join('')}</ul>`],
+    ['principle', '原理', `<h3>工作原理</h3><p>${link(p.description).replaceAll('\n\n', '</p><p>')}</p>
+      <h4>拆开后看这些地方</h4><ul>${p.anatomy.map((item) => '<li>' + link(item) + '</li>').join('')}</ul>`],
     ['ladder', '品牌与档次', `<h3>品牌与档次</h3>${ladder}${comparisons}
       <h4>${frameCatalog ? '可选品牌' : '常见品牌'}</h4><p class="brands">${brands.join('、')}</p>`],
-    ['care', '选购保养', care(p)],
+    ['care', '选购保养', care(p, link)],
     ['sources', '资料', resources || terms ? `<h3>资料</h3>${resources ? `<div class="resources">${resources}</div>` : ''}${terms}` : ''],
   ]
   const shown = blocks.filter(([, , body]) => body.trim())
@@ -444,19 +448,19 @@ function trail(p: Part) {
 
 // What to check before buying, what goes wrong and why, and routine care.
 // Parts without the structured fields keep their short tips.
-function care(p: Part) {
+function care(p: Part, link: (text: string) => string) {
   const list = (title: string, items?: string[]) =>
-    items?.length ? `<h4>${title}</h4><ul>${items.map((item) => `<li>${item}</li>`).join('')}</ul>` : ''
+    items?.length ? `<h4>${title}</h4><ul>${items.map((item) => `<li>${link(item)}</li>`).join('')}</ul>` : ''
   // Stacked rather than tabled: the panel is too narrow for three columns.
   const problems = p.problems?.length
     ? `<h4>常见问题</h4><ul class="problems">${p.problems
         .map(
-          (x) => `<li><b>${x.symptom}</b><span><em>常见原因</em>${x.cause}</span><span><em>先查</em>${x.check}</span></li>`,
+          (x) => `<li><b>${x.symptom}</b><span><em>常见原因</em>${link(x.cause)}</span><span><em>先查</em>${link(x.check)}</span></li>`,
         )
         .join('')}</ul>`
     : ''
   const structured = list('选购时看', p.buy) + problems + list('日常保养', p.care)
-  return `<h3>选购与保养</h3>${structured}${structured ? `<h4>小提示</h4>` : ''}<p>${p.tips.join(' ')}</p>`
+  return `<h3>选购与保养</h3>${structured}${structured ? `<h4>小提示</h4>` : ''}<p>${link(p.tips.join(' '))}</p>`
 }
 
 // Glossary terms that explain this part, as shortcuts to the glossary page.

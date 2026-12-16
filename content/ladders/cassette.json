@@ -26,7 +26,7 @@
   "brands": [
     {
       "brand": "Shimano",
-      "character": "Shimano 公路 12 速飞轮装在 HG 公路塔基上，最小 11T；105 能选到 11-36T。",
+      "character": "Shimano 公路 12 速飞轮装在 HG 公路塔基上，最小 11T；105 档另有 CS-HG710-12，能选到 11-36T。",
       "rows": [
         {
           "series": "shimano-dura-ace",
@@ -48,13 +48,13 @@
         },
         {
           "series": "shimano-105",
-          "model": "CS-R7101-12",
+          "model": "CS-R7101-12 / CS-HG710-12",
           "values": {
-            "range": "11-34T、11-36T",
+            "range": "11-34T / 11-36T",
             "driver": "HG"
           },
-          "diff": "有 11-36T，爬坡挡位最轻。",
-          "source": "https://productinfo.shimano.com/en/product/CS-R7101-12"
+          "diff": "CS-R7101-12 只有 11-34T；要 11-36T 得换 CS-HG710-12，爬坡挡位最轻。",
+          "source": "https://productinfo.shimano.com/en/lineup/105-r7100-2x12"
         },
         {
           "series": "shimano-tiagra",

@@ -1,4 +1,4 @@
-import { catalog, paths } from '../content/load'
+import { catalog, paths, props } from '../content/load'
 import type { Part } from '../content/load'
 import { hubOwner, hubPreview, hubSystem } from './hubs'
 import type { HubSystem } from './hubs'
@@ -113,7 +113,7 @@ export function visibleChildren(part: Part) {
     const hub = state.hubDetail ? state.hub.system : installedHub()
     return catalog.get(hub.owner)?.children
   }
-  return part.children
+  return part.children?.filter((child) => !(child.id in props))
 }
 
 export function partName(part: Part) {

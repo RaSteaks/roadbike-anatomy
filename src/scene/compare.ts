@@ -23,6 +23,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { LoaderUtils } from 'three'
 import { downloadModel, modelUrl } from './download'
+import { props } from '../content/load'
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 
@@ -38,7 +39,6 @@ const views: Record<string, [number, number, number]> = {
   cleat: [0.35, 1, 0.5],
 }
 
-const props = ['rd-sprockets']
 const accent = new Color(0x3d8bff)
 
 interface Side {
@@ -64,7 +64,7 @@ async function load(name: string, progress: (pct: number) => void): Promise<Side
     // Some detail scenes carry teaching props that are not part of the
     // component, e.g. the rear derailleur's reference sprockets. Optional
     // extras (a shoe sole, a power-meter pedal body) stay out as well.
-    if (props.includes(obj.userData.id)) obj.visible = false
+    if (obj.userData.id in props) obj.visible = false
     if (obj.userData.optional || obj.userData.meter === 'pedal') obj.visible = false
     if (!(obj instanceof Mesh)) return
     // Own materials, so lighting up a part on one side leaves the other alone.

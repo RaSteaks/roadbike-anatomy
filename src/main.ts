@@ -12,7 +12,7 @@ import { results } from './ui/search'
 import { ladderClick, prepareRow } from './ui/ladder'
 import { icon } from './ui/icons'
 import { showLibrary } from './ui/library'
-import { showGlossary } from './ui/glossary'
+import { glossaryIndex, jumpToTerm, setupPeek, showGlossary } from './ui/glossary'
 import { closeCompare, showCompare } from './ui/compare'
 import { activateHubClip, handleHubButton, setHubPhase, updateHubPanel } from './ui/hub'
 import { dragSheet, setSheet, sheetOpen, syncSheet } from './ui/sheet'
@@ -76,6 +76,7 @@ const dark = matchMedia('(prefers-color-scheme: dark)')
 let tween: gsap.core.Tween | undefined
 const guideDialog = el<HTMLDialogElement>('#guide')
 const guide = setupGuide(el('#help'), guideDialog, mobile)
+setupPeek()
 
 function theme(mode: string) {
   document.documentElement.dataset.theme = mode
@@ -313,7 +314,8 @@ function navigation() {
   el('#path').innerHTML = library.hidden
     ? breadcrumb()
     : `<button data-id="">整车</button>${icon('right', 12)}<span>${pages[page]}</span>`
-  treeNav.innerHTML = tree(expanded, !library.hidden)
+  // On the glossary page the left column becomes its index of terms.
+  treeNav.innerHTML = !library.hidden && page === 'glossary' ? glossaryIndex() : tree(expanded, !library.hidden)
   for (const entry of document.querySelectorAll<HTMLElement>('.library-entry')) {
     const current = !library.hidden && entry.dataset[page] !== undefined
     if (current) entry.setAttribute('aria-current', 'page')
@@ -345,12 +347,19 @@ document.addEventListener('click', (event) => {
   const button = target.closest('button')
   if (!button) return
   const data = button.dataset
+  // A term in the glossary index or a related-term link: stay on the page.
+  if (data.termJump) {
+    drawer(false)
+    jumpToTerm(data.termJump, data.from ?? '')
+    return
+  }
   if (data.library !== undefined || data.glossary !== undefined || data.compare !== undefined) {
     drawer(false)
     search.value = ''
     list.hidden = true
     closeCompare()
     library.hidden = false
+    library.style.removeProperty('scroll-padding-top')
     page = data.compare !== undefined ? 'compare' : data.glossary !== undefined ? 'glossary' : 'library'
     navigation()
     if (data.compare !== undefined) showCompare(library, data.compare)

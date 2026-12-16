@@ -37,53 +37,79 @@
     color: white;
   }
 }
+/* One reading column: headword on the left, its explanation on the right,
+   rows divided by rules rather than boxed in cards of uneven height. */
+.glossary-page {
+  width: min(100%, 940px);
+}
+.glossary-controls {
+  border-bottom: 1px solid var(--border);
+  /* Above the section titles, which slide under it as their section ends. */
+  z-index: 3 !important;
+}
 .glossary-list h2 {
-  margin: 26px 0 12px;
-  font-size: 17px;
+  position: sticky;
+  top: var(--controls, 0px);
+  z-index: 1;
+  margin: 22px 0 0;
+  padding: 10px 0 8px;
+  font-size: 15px;
   font-weight: 660;
+  color: var(--accent);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
 }
 .glossary-list section:first-child h2 {
-  margin-top: 8px;
+  margin-top: 4px;
 }
 .terms {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
-  gap: 12px;
 }
 .term {
-  padding: 16px 18px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface);
-  scroll-margin: 16px;
+  display: grid;
+  grid-template-columns: minmax(150px, 210px) minmax(0, 1fr);
+  gap: 6px 28px;
+  padding: 18px 10px;
+  border-bottom: 1px solid var(--border);
+  border-radius: 10px;
+  scroll-margin-top: calc(var(--controls, 0px) + 52px);
 }
 .term:focus {
   outline: none;
 }
 .term:focus-visible,
 .term.flash {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--faint);
+  animation: term-flash 1.6s ease-out;
+}
+@keyframes term-flash {
+  from {
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+  }
+  to {
+    background: transparent;
+  }
 }
 .term h3 {
   display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  margin: 0 0 6px;
+  flex-direction: column;
+  gap: 3px;
+  margin: 0;
   font-size: 16px;
   font-weight: 660;
+  line-height: 1.4;
 }
 .term h3 small {
   color: var(--muted);
   font-size: 12px;
   font-weight: 450;
 }
+.term-body {
+  min-width: 0;
+}
 .term p {
   color: var(--text);
-  font-size: 14px;
-  line-height: 1.75;
+  font-size: 14.5px;
+  line-height: 1.8;
 }
 .term-example {
   margin-top: 8px;
@@ -97,113 +123,179 @@
   color: var(--accent);
   font-weight: 620;
 }
-.term-links {
+/* Actions open 3D views and look like buttons; related terms are links. */
+.term-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   margin-top: 12px;
 }
-.term-links button {
-  padding: 4px 10px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
+.term-actions button {
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 8px;
   font-size: 12px;
   color: var(--accent);
-}
-.term-links .term-part {
-  gap: 5px;
-  border-color: transparent;
   background: var(--faint);
+}
+.term-see {
+  margin-top: 10px;
+  font-size: 13px !important;
+  line-height: 1.9 !important;
+}
+.term-see span {
+  margin-right: 8px;
+  color: var(--muted);
+}
+.term-see i {
+  margin: 0 6px;
+  font-style: normal;
+  color: var(--muted);
+}
+/* A glossary word in running text: dotted underline, a preview on hover. */
+.term-ref {
+  display: inline;
+  padding: 0;
+  border-radius: 0;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline dotted color-mix(in srgb, var(--accent) 70%, transparent);
+  text-underline-offset: 3px;
+  cursor: help;
+}
+.term-see .term-ref {
+  color: var(--accent);
+  text-decoration-style: solid;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .term-ref:hover {
+    color: var(--accent);
+    background: none;
+  }
+}
+.term-peek {
+  position: fixed;
+  z-index: 40;
+  display: grid;
+  gap: 4px;
+  max-width: 300px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 10px 30px var(--shade);
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--text);
+  pointer-events: none;
+}
+.term-peek[hidden] {
+  display: none;
+}
+.term-peek b {
+  color: var(--ink);
+  font-size: 13px;
+}
+/* After following a related term, one tap leads back. */
+.term-back {
+  position: sticky;
+  bottom: 18px;
+  margin: 18px auto 0;
+  display: flex;
+  gap: 4px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  color: white;
+  background: #195ccd;
+  box-shadow: 0 8px 24px var(--shade);
+  font-size: 13px;
+}
+.term-back[hidden] {
+  display: none;
+}
+/* The left column's index while the glossary is open. */
+.glossary-index section {
+  margin-bottom: 14px;
+}
+.glossary-index h3 {
+  margin: 10px 10px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.glossary-index button {
+  display: block;
+  width: 100%;
+  padding: 5px 10px;
+  border-radius: 6px;
+  text-align: left;
+  font-size: 13px;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.glossary-index button.current {
+  color: var(--accent);
+  background: var(--faint);
+  font-weight: 600;
 }
 .glossary-empty {
   padding: 30px 0;
   color: var(--text);
 }
-@media (max-width: 760px) {
-  .terms {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .term {
-    padding: 14px;
-  }
-}
-/* Comparison entries span the full row: options side by side, then advice. */
-.term.wide {
-  grid-column: 1 / -1;
-}
+/* Choices: one card per option, advice below. */
 .term-options {
-  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 8px;
   margin-top: 12px;
-  border-collapse: collapse;
-  font-size: 13px;
-  line-height: 1.65;
 }
-.term-options th,
-.term-options td {
-  padding: 9px 10px;
-  border-bottom: 1px solid var(--border);
-  text-align: left;
-  vertical-align: top;
+.term-option {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
 }
-.term-options thead th {
-  color: var(--muted);
+.term-option h4 {
+  margin: 0 0 6px;
+  font-size: 13.5px;
+}
+.term-option p {
+  font-size: 13px !important;
+  line-height: 1.7 !important;
+}
+.term-option p + p {
+  margin-top: 4px;
+}
+.term-option b {
+  margin-right: 6px;
   font-size: 12px;
-  font-weight: 600;
-}
-.term-options tbody th {
-  width: 24%;
-  color: var(--ink);
-  font-weight: 620;
-}
-.term-options td {
-  color: var(--text);
-}
-.term-options td:nth-child(2)::before,
-.term-options td:nth-child(3)::before {
-  display: none;
+  color: var(--muted);
 }
 .term-choose {
-  margin-top: 12px;
+  margin-top: 10px;
   padding: 10px 12px;
   border-left: 3px solid var(--accent);
+  background: var(--stage);
   border-radius: 0 8px 8px 0;
-  background: var(--faint);
-  color: var(--ink) !important;
 }
 .term-choose b {
   display: block;
   margin-bottom: 2px;
   color: var(--accent);
-  font-weight: 640;
+  font-weight: 620;
 }
-/* On a phone each option becomes a small block: name, then 优势 / 劣势. */
-@media (max-width: 690px) {
-  .term-options thead {
-    display: none;
+@media (max-width: 760px) {
+  .term {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 14px 4px;
   }
-  .term-options tr {
-    display: grid;
-    padding: 8px 0;
-    border-bottom: 1px solid var(--border);
-  }
-  .term-options th,
-  .term-options td {
-    width: auto;
-    padding: 2px 0;
-    border: 0;
-  }
-  .term-options td:nth-child(2)::before,
-  .term-options td:nth-child(3)::before {
-    display: inline;
-    margin-right: 6px;
-    font-weight: 620;
-  }
-  .term-options td:nth-child(2)::before {
-    content: '优势';
-    color: #2f8f5b;
-  }
-  .term-options td:nth-child(3)::before {
-    content: '劣势';
-    color: #c0533a;
+  .term h3 {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 10px;
   }
 }

@@ -59,10 +59,10 @@
         },
         {
           "series": "shimano-tiagra",
-          "model": "ST-R4020 / ST-4700",
+          "model": "ST-R4020 / ST-4700 / ST-4720",
           "values": {
             "shift": "钢索拉动",
-            "brake": "R4020 配液压碟刹，4700 配圈刹"
+            "brake": "R4020 与 4720 配液压碟刹，4700 配圈刹"
           },
           "source": "https://productinfo.shimano.com/en/lineup/tiagra-r4000-2x11"
         },

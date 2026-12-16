@@ -37,7 +37,7 @@
           "series": "shimano-dura-ace",
           "model": "FC-R9200",
           "values": {
-            "rings": "50-34、52-36、54-40",
+            "rings": "46-36、50-34、52-36、54-40",
             "axle": "HOLLOWTECH II · 24 mm",
             "power": "有（FC-R9200-P）"
           },
@@ -48,7 +48,7 @@
           "series": "shimano-ultegra",
           "model": "FC-R8100",
           "values": {
-            "rings": "50-34、52-36",
+            "rings": "46-36、50-34、52-36",
             "axle": "HOLLOWTECH II · 24 mm",
             "power": "有（FC-R8100-P）"
           },

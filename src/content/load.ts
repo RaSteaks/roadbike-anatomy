@@ -33,6 +33,11 @@ export interface Part {
 
 export const roles: Record<string, string> = { shift: '变速', drive: '传动', brake: '制动' }
 
+// Teaching props baked into a detail scene that are not part of the component,
+// shown only while the mechanism clip that needs them plays: the rear
+// derailleur's reference sprockets mark where the guide pulley shifts to.
+export const props: Record<string, string> = { 'rd-sprockets': 'mech_shift' }
+
 export const categories: Part[] = [frameset, wheelset, groupset, cockpit, saddle, pedals]
 export const colors = ['#df592d', '#2982b2', '#c58a26', '#8d66bc', '#299369', '#d04661']
 export const catalog = new Map<string, Part>()
