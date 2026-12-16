@@ -185,7 +185,7 @@ def head_mark(shell,option):
 
 
 def project(shell, path, body, family, length, height, center, slant, ink, name, *,
-            front=False, drive_only=False, top=False, lift=.32, resolution=7,
+            front=False, drive_only=False, non_drive_only=False, top=False, lift=.32, resolution=7,
             spacing=1.08, offset=(0,0)):
     text = bpy.data.curves.new('Down tube type', 'FONT')
     text.body = body
@@ -237,7 +237,8 @@ def project(shell, path, body, family, length, height, center, slant, ink, name,
     origin = Vector(shell.parent['origin_mm'])
     g = Shape(shell.parent)
     g.keys = [ink]
-    for s in ([-1] if front or drive_only or top else [-1,1]):
+    sides = [-1] if front or drive_only or top else [-1,1]
+    for s in ([1] if non_drive_only else sides):
         base = len(g.verts)
         for v in bm.verts:
             d = center*distances[-1]-s*(v.co.x-length*.5)

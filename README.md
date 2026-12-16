@@ -182,7 +182,7 @@ npm run validate
 ```
 
 - 默认使用 `/Applications/Blender.app/Contents/MacOS/Blender`，可用环境变量 `BLENDER_BIN` 指定其他位置。
-- 模型**不设三角面上限**，压缩时保留建模网格、不做简化；`npm run validate` 只报告各模型的面数和大小，并逐面检查零面积三角形。
+- 模型**不设三角面上限**，压缩时保留建模网格。`npm run validate` 检查零面积三角形，并要求搭配器的车架、套件、把组、轮组和碟片替换文件小于 2,000,000 字节。独立细节模型不受此大小限制，详见[模型清单](docs/MODELS.md)。
 - `npm run models:optimize` 也会从整车 PNG 生成首屏 WebP。
 - Vite 会把 `public/models/` 下 GLB 的原始大小编入查看器，用于在 gzip 传输下计算下载进度。替换模型后请重新构建或重启服务。
 
@@ -238,6 +238,21 @@ bash scripts/blender.sh --gpu-backend opengl -b --factory-startup --python-exit-
 | `blender/roadbike-rim-brakes.blend` | 三款圈刹车架，第 1、49、97、145、193、241、289 帧依次看整车、裸架、前夹器、后刹车桥、后勾爪、斜前视角和参考照片 |
 | `blender/factor.blend` | 四辆 Factor 整车（0–60 帧拆解）及轮组、把组对照；可用 [factor_study.py](blender/factor_study.py) 重新生成 |
 | `blender/roadbike-optimization-v3.blend` | 一体把与舵管夹座的优化过程、13 段前后对照、参考图板、边缘特写与 92 项边缘检查清单 |
+
+在本地 `bike.blend` 搜索「零件 · 套件」。九套配置的三维模型与静态对照图共用时间轴。离车后拨展示弹簧回位姿态，装车时按链条长度定位。
+
+| 帧 | 查看内容 |
+|---|---|
+| 1 / 13 / 193 / 289 | 后拨外侧、后拨内侧、前拨、牙盘与曲柄 |
+| 24 / 216 / 312 | 后拨、前拨、牙盘开始拆解 |
+| 600 / 605 / 610 / 615 / 620 | 相机背景中的实物与模型同角度对照，依次为后拨、前拨、牙盘、右曲柄和左曲柄 |
+| 625 起每 24 帧 | [原始参考图](docs/REFERENCES.md#前后拨牙盘与曲柄原图)，也可在图像编辑器中搜索 `HD` |
+
+对照页位于 `qa/fit-study/proof/index.html`，提供修改前后两版、滑动叠图和补充角度。两版使用同一组拟合相机参数。照片只提供相对深度，不能据此获取实物毫米尺寸。工作文件、实物图和对照页只保存在本地。可用下列命令复查拆解行程与内嵌图片。
+
+```sh
+bash scripts/blender.sh --gpu-backend opengl -b --factory-startup blender/bike.blend --python-exit-code 1 -P blender/drivetrain_study.py -- verify
+```
 
 参考图板与图号见[建模依据](docs/REFERENCES.md#九套传动的建模图板)，圈刹车架见[多角度参考](docs/REFERENCES.md#圈刹公路车架)，Factor 搭配见 [Factor Road](docs/REFERENCES.md#factor-road-的参考搭配)。
 

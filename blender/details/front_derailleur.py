@@ -1,7 +1,7 @@
 from config import BUILDS
 from lib.geom import Vector
 from lib.hierarchy import empty, part
-from parts.front_derailleur import mounting, links, drive, front_battery, outer_plate, inner_plate
+from parts.front_derailleur import mounting, links, drive, front_battery, outer_plate, inner_plate, plate_mark, drive_mark
 
 
 def build(option=BUILDS['groupset'][0]):
@@ -21,5 +21,9 @@ def build(option=BUILDS['groupset'][0]):
         # On the complete bike these packs belong to the electrical system.
         if key=='fd-drive' and option['shift']=='electronic' and option['brand']!='Shimano':
             front_battery(g,p,option)
-        g.finish()
+        mesh = g.finish()
+        if key=='fd-outer':
+            plate_mark(mesh,p,option)
+        if key=='fd-drive':
+            drive_mark(mesh,p,option,detail=True)
     return root

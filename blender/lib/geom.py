@@ -48,6 +48,9 @@ class Shape:
         self.name = 'MESH_' + (name or parent.name.split('_', 1)[-1])
         self.verts, self.faces, self.indices, self.keys = [], [], [], []
         self.flat = set()
+        # Only the web bike's L2 mechanisms request coarser curve samples.
+        # Blender studies and isolated parts keep all authored stations.
+        self.overview = False
 
     def loft(self, rows, mat, loop=False, caps=True, closed=True):
         if mat not in self.keys:
@@ -68,6 +71,8 @@ class Shape:
         self.indices.extend([self.keys.index(mat)]*(len(self.faces)-before))
 
     def tube(self, pts, radius, mat, n=12, ref=None, aero=0):
+        if self.overview and n>=12:
+            n = max(8,round(n*.27))
         pts = list(map(Vector, pts))
         rows = []
         # Parallel-transport a cross-section to avoid twisting through drop bends.
@@ -93,6 +98,8 @@ class Shape:
 
     def lathe(self, p, axis, profile, mat, n=48, span=tau, angle=0):
         p = Vector(p)
+        if self.overview and n>=24:
+            n = max(12,round(n*.25))
         full = span == tau
         self.loft([[p+axis*d+radial(angle+span*i/n, axis)*r for d, r in profile]
                    for i in range(n if full else n+1)], mat, loop=full)
@@ -188,6 +195,8 @@ class Shape:
         curve.fill_mode = 'BOTH'
         curve.extrude = half-b
         curve.bevel_depth = b
+        if self.overview:
+            res = 1
         curve.bevel_resolution = res if b else 0
         # Keep the cut outline where it was drawn. The bevel would otherwise
         # grow the outer edge and shrink every hole by its radius.

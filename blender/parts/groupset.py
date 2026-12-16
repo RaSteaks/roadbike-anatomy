@@ -4,8 +4,8 @@ from lib.geom import X, Y, Z, Vector, radial, curve, Shape
 from lib.hierarchy import part
 from parts.crankset import arm_mark, finish_crank, crank, spider, chainring, spindle_radius, pitch_radius
 from parts.rear_derailleur import (rear_layout, knuckle, rear_connector, cable_axis, link_offsets,
-                                   link, link_mark, pulley, cage, rear_battery)
-from parts.front_derailleur import front_position, front_mech, front_battery, front_connector
+                                   link, link_mark, hanger_mark, pulley, cage, rear_battery)
+from parts.front_derailleur import front_position, front_mech, front_battery, front_connector, plate_mark, drive_mark
 from details.shifter import controls, grips, lever
 
 RING_OFFSETS = (50, 42)
@@ -108,14 +108,21 @@ def chain_plate(g, a, b, flat, outside):
            'alloy' if outside else 'dark')
 
 
-def build(cat, option=BUILDS['groupset'][0]):
+def group_chain(option):
     offsets, selected = cassette_layout(option)
-    upper, lower, guide, tension, pulleys = rear_layout(option, offsets[selected])
-    outer, inner = [BB-Y*offset for offset in RING_OFFSETS]
+    _, _, guide, tension, pulleys = rear_layout(option, offsets[selected])
+    outer = BB-Y*RING_OFFSETS[0]
     sprocket = REAR-Y*offsets[selected]
     wheels = [(outer,option['rings'][0],-1),(tension,pulleys[1],-1),
               (guide,pulleys[0],1),(sprocket,option['cogs'][selected],-1)]
-    points, phases = chain_path(wheels)
+    return chain_path(wheels)
+
+
+def build(cat, option=BUILDS['groupset'][0], *, study=False):
+    offsets, selected = cassette_layout(option)
+    upper, lower, guide, tension, pulleys = rear_layout(option, offsets[selected])
+    outer, inner = [BB-Y*offset for offset in RING_OFFSETS]
+    points, phases = group_chain(option)
 
     g = part(cat, 'crankset', (0, -362, -38), BB)
     axle = spindle_radius(option)
@@ -179,18 +186,24 @@ def build(cat, option=BUILDS['groupset'][0]):
 
     g = part(cat, 'front-derailleur', (123,-160,130), BB+Vector((-30,-48,123)),
              direction=(.36,-1,.22))
+    g.overview = not study
     front = front_position(outer,option)
     front_mech(g,front,option)
-    g.finish()
+    guide_plates = g.finish()
+    plate_mark(guide_plates,front,option)
+    drive_mark(guide_plates,front,option)
 
     g = part(cat, 'rear-derailleur', (-118,-215,-103), GUIDE, direction=(-.16,-1,.09))
+    g.overview = not study
     knuckle(g,REAR,upper,option)
     for side,offset in zip((-1,1),link_offsets(option)):
         link(g,upper+offset,lower+offset,option,side)
     cage(g,guide,tension,lower,option)
     pulley(g,guide,pulleys[0],option,phases[2])
     pulley(g,tension,pulleys[1],option,phases[1])
-    link_mark(g.finish(),upper,lower,option)
+    rear = g.finish()
+    hanger_mark(rear,REAR,option)
+    link_mark(rear,upper,lower,option)
 
     g = part(cat, 'shifter', (224,-45,64), SHIFTER_PIVOT-Y*BAR/2-X*21)
     positions = [(SHIFTER_PIVOT+Y*side*BAR/2,side) for side in (-1,1)]
@@ -202,6 +215,7 @@ def build(cat, option=BUILDS['groupset'][0]):
 
     g = part(cat, 'di2-axs', (-155,44,135), TOP-SEAT*142)
     g.parent['shift'] = 'electronic'
+    g.overview = not study
     battery_pack(g,option,front,upper)
     g.finish()
 
