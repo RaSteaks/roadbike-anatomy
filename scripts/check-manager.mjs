@@ -130,6 +130,34 @@ test('managed site with a local main branch', async (t) => {
     saveSession(await post('login', replacement))
   })
 
+  await t.test('keeps a browser that signed in before usable while guesses elsewhere are throttled', async () => {
+    const attempt = (fields, cookie) => fetch(base + '/manager/login', {
+      method: 'POST',
+      headers: { 'X-Roadbike-Manager': '1', ...(cookie && { Cookie: cookie }) },
+      body: new URLSearchParams(fields),
+    })
+    const login = await attempt(replacement)
+    saveSession(login)
+    const issued = login.headers.getSetCookie().find((item) => item.startsWith('roadbike_device='))
+    assert.match(issued, /HttpOnly; Secure; SameSite=Strict; Max-Age=15552000$/)
+    const trusted = issued.split(';')[0]
+    assert(!(await readFile(join(state, 'account.json'), 'utf8')).includes(trusted.split('=')[1]))
+    const wrong = { ...replacement, password: randomBytes(20).toString('hex') }
+    // A stranger's wrong guess holds back other unknown browsers, including
+    // a made-up device cookie, but not this one.
+    assert.equal((await attempt(wrong)).status, 401)
+    assert.equal((await attempt(replacement)).status, 429)
+    assert.equal((await attempt(replacement, 'roadbike_device=forged')).status, 429)
+    const again = await attempt(replacement, trusted)
+    saveSession(again)
+    assert.equal(again.headers.getSetCookie()[1].split(';')[0], trusted)
+    // Its own wrong guess still pauses it.
+    assert.equal((await attempt(wrong, trusted)).status, 401)
+    assert.equal((await attempt(replacement, trusted)).status, 429)
+    await setTimeout(1550)
+    saveSession(await attempt(replacement, trusted))
+  })
+
   await t.test('builds main, rejects concurrent updates and keeps account and version on restart', async () => {
     const responses = await Promise.all([post('update'), post('update')])
     assert.deepEqual(responses.map((r) => r.status).sort(), [202, 409])

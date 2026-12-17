@@ -1,17 +1,15 @@
 import {
   Mesh,
-  AmbientLight,
   AnimationMixer,
   Box3,
   Color,
-  DirectionalLight,
   LoopOnce,
   MeshBasicMaterial,
   PerspectiveCamera,
-  PMREMGenerator,
   Raycaster,
   Scene,
   Sphere,
+  Texture,
   Vector2,
   Vector3,
   WebGLRenderer,
@@ -20,9 +18,9 @@ import type { AnimationAction, Material, Object3D } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { LoaderUtils } from 'three'
 import { downloadModel, modelUrl } from './download'
+import { light } from './lighting'
 import { props } from '../content/load'
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
@@ -85,6 +83,20 @@ async function load(name: string, progress: (pct: number) => void): Promise<Side
   return { root, action, mixer, parts }
 }
 
+// The renderer keeps every uploaded buffer until it is told otherwise, and
+// a crankset alone has a million triangles. Each side owns its materials.
+function release(side: Side) {
+  side.mixer.stopAllAction()
+  side.root.traverse((obj) => {
+    if (!(obj instanceof Mesh)) return
+    obj.geometry.dispose()
+    for (const material of [obj.material].flat() as Material[]) {
+      for (const value of Object.values(material)) if (value instanceof Texture) value.dispose()
+      material.dispose()
+    }
+  })
+}
+
 // Bounds of what is drawn; hidden teaching props do not count.
 function visibleBox(objects: Object3D[]) {
   const box = new Box3()
@@ -129,17 +141,7 @@ export function startCompare(host: HTMLElement, status: HTMLElement, initial: nu
   const camera = new PerspectiveCamera(32, 1, 0.001, 50)
   const controls = new OrbitControls(camera, canvas)
   controls.zoomSpeed = 0.74
-  const room = new RoomEnvironment()
-  const pmrem = new PMREMGenerator(renderer)
-  scene.environment = pmrem.fromScene(room, 0.03).texture
-  pmrem.dispose()
-  room.dispose()
-  scene.environmentIntensity = 0.84
-  const key = new DirectionalLight(0xfff8ed, 1.57)
-  key.position.set(4, 6, 3)
-  const rim = new DirectionalLight(0xd8ebff, 1.96)
-  rim.position.set(-3, 2, -4)
-  scene.add(key, rim, new AmbientLight(0xf4f7ff, 0.45))
+  light(renderer, scene)
   const ghost = new MeshBasicMaterial({ color: 0x3d8bff, transparent: true, opacity: 0.3, depthWrite: false })
   let sides: Side[] = []
   let amount = initial
@@ -148,6 +150,9 @@ export function startCompare(host: HTMLElement, status: HTMLElement, initial: nu
   let token = 0
   let frame = 0
   let detailShown = ''
+  let loading = false
+  let lost = false
+  let closed = false
 
   // The viewports in CSS pixels: two halves, stacked on a tall stage, or one.
   function viewports() {
@@ -164,6 +169,7 @@ export function startCompare(host: HTMLElement, status: HTMLElement, initial: nu
 
   function draw() {
     frame = 0
+    if (lost) return
     const h = canvas.clientHeight
     const ports = viewports()
     camera.aspect = ports[0].w / ports[0].h
@@ -234,6 +240,19 @@ export function startCompare(host: HTMLElement, status: HTMLElement, initial: nu
     if (!frame) frame = requestAnimationFrame(draw)
   }
   controls.addEventListener('change', invalidate)
+  // Leaving the page gives the context up on purpose; only an unexpected
+  // loss is worth a word. The table below keeps working meanwhile.
+  canvas.addEventListener('webglcontextlost', () => {
+    if (closed) return
+    lost = true
+    status.textContent = '3D 视图暂时中断，规格对比仍可查看。如未自动恢复，请刷新页面。'
+    status.hidden = false
+  })
+  canvas.addEventListener('webglcontextrestored', () => {
+    lost = false
+    if (!loading) status.hidden = true
+    invalidate()
+  })
 
   function resize() {
     const w = host.clientWidth
@@ -286,6 +305,7 @@ export function startCompare(host: HTMLElement, status: HTMLElement, initial: nu
   // Resolves whether either one has an exploded pose to scrub through.
   async function show(detail: string, a: string, b: string): Promise<boolean> {
     const mine = ++token
+    loading = true
     status.hidden = false
     status.textContent = '载入模型…'
     const progress = [0, 0]
@@ -295,8 +315,13 @@ export function startCompare(host: HTMLElement, status: HTMLElement, initial: nu
     }
     try {
       const loaded = await Promise.all([load(a, report(0)), load(b, report(1))])
+      // A superseded pair was never drawn, so nothing of it reached the GPU.
       if (mine !== token) return false
-      for (const side of sides) scene.remove(side.root)
+      loading = false
+      for (const side of sides) {
+        scene.remove(side.root)
+        release(side)
+      }
       sides = loaded
       for (const side of sides) scene.add(side.root)
       detailShown = detail
@@ -305,11 +330,14 @@ export function startCompare(host: HTMLElement, status: HTMLElement, initial: nu
       fit()
       for (const side of sides) pose(side, amount)
       highlight(focus)
-      status.hidden = true
+      if (!lost) status.hidden = true
       invalidate()
       return sides.some((side) => side.action)
     } catch {
-      if (mine === token) status.textContent = '模型载入失败，可以重新选择以重试。'
+      if (mine === token) {
+        loading = false
+        status.textContent = '模型载入失败，可以重新选择以重试。'
+      }
       return false
     }
   }
@@ -385,6 +413,7 @@ export function startCompare(host: HTMLElement, status: HTMLElement, initial: nu
 
   function dispose() {
     token++
+    closed = true
     observer.disconnect()
     cancelAnimationFrame(frame)
     controls.dispose()

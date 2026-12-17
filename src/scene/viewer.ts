@@ -1,11 +1,8 @@
 import {
-  AmbientLight,
   Box3,
-  DirectionalLight,
   Mesh,
   MeshStandardMaterial,
   PerspectiveCamera,
-  PMREMGenerator,
   Raycaster,
   Scene,
   Spherical,
@@ -13,7 +10,6 @@ import {
   Vector3,
   WebGLRenderer,
 } from 'three'
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js'
 import { gsap } from 'gsap'
@@ -33,10 +29,11 @@ import { icon } from '../ui/icons'
 import { setSheet, sheetOpen } from '../ui/sheet'
 import { categories, color, catalog, previewUrl } from '../content/load'
 import { loadModel } from './model-registry'
-import { blackIncHub, build, calipers, defaults, installedHub, onBike, saveBuild } from '../state/build'
+import { blackIncHub, build, calipers, defaults, installedHub, onBike, saveBuild, setBuild } from '../state/build'
 import type { Part } from '../content/load'
 import type { Model } from './model-registry'
 import { sampleHub } from './hub'
+import { light } from './lighting'
 import { selectionOutline } from './outline'
 
 // A name with one sentence on what the part does, for labels and the hover tip.
@@ -85,23 +82,15 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
   controls.minDistance = 0.018
   controls.maxDistance = 12
   controls.zoomSpeed = 0.74
-  const room = new RoomEnvironment()
-  const pmrem = new PMREMGenerator(renderer)
-  scene.environment = pmrem.fromScene(room, 0.03).texture
-  pmrem.dispose()
-  room.dispose()
-  scene.environmentIntensity = 0.84
-  const key = new DirectionalLight(0xfff8ed, 1.57)
-  key.position.set(4, 6, 3)
-  const rim = new DirectionalLight(0xd8ebff, 1.96)
-  rim.position.set(-3, 2, -4)
-  scene.add(key, rim, new AmbientLight(0xf4f7ff, 0.45))
+  light(renderer, scene)
   const raycaster = new Raycaster()
   const models = new Map<string, Promise<Model>>()
   const anchors: CSS2DObject[] = []
   let model: Model | undefined
   let current = ''
   let opening = true
+  // The WebGL context is gone until the browser gives it back.
+  let lost = false
   let hover = ''
   let hoveredCog: number | undefined
   let requested = 0
@@ -113,7 +102,7 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
   }
   function draw(now: number) {
     requested = 0
-    if (!model) return
+    if (!model || lost) return
     if (state.clip) {
       const elapsed = Math.min(0.08, (now - last) / 1000)
       if (state.hubDetail) {
@@ -188,6 +177,24 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
   }
   controls.addEventListener('change', invalidate)
   controls.addEventListener('start', () => flight?.kill())
+  // A lost context draws nothing, often on a phone short of memory. three.js
+  // asks for it back; until then the still stands in for the drawing.
+  canvas.addEventListener('webglcontextlost', () => {
+    lost = true
+    canvas.style.visibility = labels.domElement.style.visibility = 'hidden'
+    tip.hidden = true
+    poster.src = previewUrl(state.detailPreview)
+    poster.hidden = false
+    status.textContent = '3D 视图暂时中断，先显示渲染预览。如未自动恢复，请刷新页面。'
+    status.hidden = false
+  })
+  canvas.addEventListener('webglcontextrestored', () => {
+    lost = false
+    canvas.style.visibility = labels.domElement.style.visibility = ''
+    // A scene still downloading keeps its own still and progress.
+    if (model) poster.hidden = status.hidden = true
+    invalidate()
+  })
   // Trackpad two-finger swipes orbit the model; pinch (ctrlKey) and mouse
   // wheels still zoom through OrbitControls. The host listens in capture so
   // the canvas never sees a swipe it would otherwise treat as zoom.
@@ -787,16 +794,19 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
       const loaded = await pending
       if (token !== revision) return
       if (downloading) status.textContent = '正在装配…'
+      let notice = ''
       try {
         await loaded.configure()
       } catch (error) {
         if (token !== revision) return
         if (name !== 'bike' || build === installed) throw error
-        // A stored option may no longer be downloadable. Keep the bike
-        // usable without discarding a working fit on a base-file failure.
-        saveBuild(installed)
+        // An option failed to download, perhaps only for now. Show the last
+        // fitted bike (the default one on a first visit) but leave the saved
+        // choice alone, so the next visit tries it again.
+        setBuild(installed)
         notify('restore')
         await loaded.configure()
+        notice = `选件未能载入，暂时显示${installed === defaults ? '默认' : '上一套'}搭配，保存的选择不变。刷新页面可重试。`
       }
       if (token !== revision) return
       if (name === 'bike') installed = build
@@ -836,7 +846,11 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
         })
       }
       opening = false
-      poster.hidden = status.hidden = true
+      if (!lost) poster.hidden = status.hidden = true
+      if (notice) {
+        status.textContent = notice
+        status.hidden = false
+      }
       gsap.killTweensOf(canvas)
       if (reduced.matches) canvas.style.opacity = ''
       else gsap.fromTo(canvas, { opacity: 0 }, { opacity: 1, duration: 0.28 })
@@ -882,7 +896,9 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
     renderer.setSize(w, h)
     labels.setSize(w, h)
     chipSize = undefined
-    if (!flight?.isActive()) frame(false)
+    // Refit to the new size from the angle the visitor turned to: folding the
+    // side panels or opening the phone's build sheet must not undo an orbit.
+    if (!flight?.isActive()) frame(false, true)
   }).observe(host)
 
   type Wheel = 'front' | 'rear' | undefined

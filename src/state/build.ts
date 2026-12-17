@@ -192,8 +192,14 @@ export function blackIncHub() {
   return 'Black Inc ' + build.wheelset.shell
 }
 
-export function saveBuild(next: Build) {
+// Only what is shown. A fallback after a failed download uses this alone,
+// leaving the saved choice to be tried again on the next visit.
+export function setBuild(next: Build) {
   build = next
+}
+
+export function saveBuild(next: Build) {
+  setBuild(next)
   const data = new URLSearchParams()
   for (const [key, value] of Object.entries(next))
     data.set(key, typeof value === 'object' ? value.id : String(value))
@@ -219,8 +225,9 @@ export function choose(field: string, value: string): Build {
     next.groupset = options.groupset.find((x) => x.id === value) ?? build.groupset
   if (field === 'frameBrand') {
     const models = frameBrands.find((item) => item.brand === value)?.models
-    // Preserve brake compatibility when a brand has both disc and rim frames.
-    next.frameset = models?.find((frame) => frame.axle === build.frameset.axle) ?? models?.[0] ?? build.frameset
+    // Keep the rider's brake when the brand offers both disc and rim frames.
+    const mount = build.brake === 'rim' ? 'rim' : 'disc'
+    next.frameset = models?.find((frame) => frame.brakes.includes(mount)) ?? models?.[0] ?? build.frameset
   }
   if (field === 'frameset')
     next.frameset = options.frameset.find((x) => x.id === value) ?? build.frameset

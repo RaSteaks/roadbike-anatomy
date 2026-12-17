@@ -1,4 +1,4 @@
-import { catalog, categories, color, paths, props, roles } from '../content/load'
+import { catalog, categories, color, props } from '../content/load'
 import type { Part } from '../content/load'
 import { onBike } from '../state/build'
 import { partName } from '../state/store'
@@ -9,6 +9,7 @@ import { roadResults } from './road'
 import { rotorResults } from './rotor'
 import { chainResults } from './chain'
 import { ladderResults } from './ladder'
+import { trail } from './panels'
 
 // The header search. Results come in labelled groups so a part, a model
 // number, a term and a passing mention never look alike; Enter opens the
@@ -19,14 +20,6 @@ const escape = (text: string) =>
 
 function group(title: string, html: string) {
   return html ? `<section class="result-group"><h4>${title}</h4>${html}</section>` : ''
-}
-
-// Where a part sits in the directory, e.g. 套件 › 变速, for telling apart
-// parts with similar names such as the derailleurs' cage plates.
-function trail(part: Part) {
-  const path = (paths.get(part.id) ?? []).slice(0, -1).map(partName)
-  if (part.role) path.push(roles[part.role])
-  return path.join(' › ')
 }
 
 function partButton(part: Part, note = '') {

@@ -71,9 +71,13 @@ export function setupGuide(button: HTMLElement, dialog: HTMLDialogElement, mobil
     dialog.classList.remove('brief')
     dialog.querySelector<HTMLElement>('.guide-more h3')?.scrollIntoView({ block: 'nearest' })
   }
-  // A click on the backdrop lands on the dialog element itself.
+  // A click on the backdrop lands on the dialog element itself, but so does
+  // one in the gaps between its sections. Only a point outside its box closes.
   dialog.addEventListener('click', (event) => {
-    if (event.target === dialog) dialog.close()
+    if (event.target !== dialog) return
+    const box = dialog.getBoundingClientRect()
+    const { clientX: x, clientY: y } = event
+    if (x < box.left || x > box.right || y < box.top || y > box.bottom) dialog.close()
   })
   dialog.addEventListener('close', () => savePreference(seenKey, '1'))
   return {

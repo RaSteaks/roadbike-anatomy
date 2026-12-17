@@ -157,8 +157,6 @@ def build(name, make):
         for obj, matrix in rest:
             obj.matrix_basis = matrix
         render('bike', (.38,-1,.20))
-        render('side', (0,-1,0))
-        render('reverse', (-.65,1,.28))
         for key in ('frameset','groupset','wheelset'):
             thumbnail(scene, BUILDS[key][0], key)
         for item in BUILDS['cockpit']:

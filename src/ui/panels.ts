@@ -439,8 +439,9 @@ export function infoPanel() {
     ${note}</div>`
 }
 
-// Where a part sits in the directory, e.g. 套件 › 变速.
-function trail(p: Part) {
+// Where a part sits in the directory, e.g. 套件 › 变速, also telling apart
+// search results with similar names such as the derailleurs' cage plates.
+export function trail(p: Part) {
   const path = (paths.get(p.id) ?? []).slice(0, -1).map(partName)
   if (p.role) path.push(roles[p.role])
   return path.join(' › ')
