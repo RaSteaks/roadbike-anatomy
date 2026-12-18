@@ -181,10 +181,6 @@ npm run models:optimize -- detail/hub-dt-ratchet      # 只压缩指定模型，
 npm run validate
 ```
 
-- 默认使用 `/Applications/Blender.app/Contents/MacOS/Blender`，可用环境变量 `BLENDER_BIN` 指定其他位置。
-- 模型**不设三角面上限**，压缩时保留建模网格。`npm run validate` 检查零面积三角形，并要求搭配器的车架、套件、把组、轮组和碟片替换文件小于 2,000,000 字节。独立细节模型不受此大小限制，详见[模型清单](docs/MODELS.md)。
-- `npm run models:optimize` 也会从整车 PNG 生成首屏 WebP。
-- Vite 会把 `public/models/` 下 GLB 的原始大小编入查看器，用于在 gzip 传输下计算下载进度。替换模型后请重新构建或重启服务。
 
 <details>
 <summary><b>新增一款碟刹车架</b></summary>
@@ -204,24 +200,6 @@ npm run validate
 
 </details>
 
-## 测试与校验
-
-| 命令 | 检查内容 |
-|---|---|
-| `npm run validate` | 资料与 GLB 节点对应、真实动画采样、零面积三角形 |
-| `npm run test:server` | HTTP 服务、缓存、管理鉴权与本地 Git 更新（需要 Git） |
-| `npm test` | 以上服务检查，加隔离的无头 Firefox 冒烟测试 |
-| `check_assembly.py` | 车架开孔、把组接合、传动与碟片避让、前轮辐条、手变与坐垫 |
-
-```sh
-npx playwright install firefox   # 首次运行 npm test 前执行
-npm test
-
-bash scripts/blender.sh --gpu-backend opengl -b --factory-startup --python-exit-code 1 \
-  -P blender/check_assembly.py
-```
-
-截图、日志和报告保存在本地 `qa/` 目录，不提交到 Git。
 
 <details>
 <summary><b>本地 Blender 工作文件</b></summary>
@@ -258,13 +236,6 @@ bash scripts/blender.sh --gpu-backend opengl -b --factory-startup blender/bike.b
 
 </details>
 
-## 数据与交付边界
-
-- 六份内容文件使用嵌套子节点，细节场景由入口的 `detail` 字段指向。坐垫与锁踏的细节场景沿用整车中相同的部件 ID。
-- 建模脚本和网页直接加载的 `public/models/`、`public/previews/` 随仓库分发；构建输出 `dist/` 不提交。
-- 各选件按系列公开资料绘制，字标用系统字体排版，照片不作为网页贴图。
-- 车架共享轮轴、五通和车头定位。跨品牌混搭和自定义轮径用于结构对照，不代表实车兼容。
-- Shimano R9270 的齿面运动是原理示意，ENVE 波簧取自公开专利示例，单独选用的 DT 塔基只改变花鼓细节。
 
 ## 相关文档
 
