@@ -750,16 +750,25 @@ async function checkWheelFit(page) {
     saveBuild(defaults)
     bike.highlight()
 
-    // Resizing before the viewer finishes indexing would only exercise the
-    // ordinary raycaster. Build the trees on the original 700C tires first.
+    // The large, interleaved frame uses a worker, unlike smaller tire
+    // meshes. A ray through the down tube must hit the same triangle as
+    // Three's standard picker, even with normalized Meshopt coordinates.
+    const frame = bike.root.getObjectByName('MESH_frame_monocoque')
+    const raycaster = new Raycaster()
+    raycaster.ray.origin.set(0.2, 0.49, 1)
+    const original = raycaster.intersectObject(frame)[0]
+    if (!original) throw new Error('missing down tube before indexing')
+    // Build the trees on the original 700C tires before testing a resize.
     const tires = bike.nodes.get('tire').getObjectsByProperty('isMesh', true)
     bike.accelerate()
     const deadline = performance.now() + 10000
-    while (tires.some((mesh) => !mesh.geometry.boundsTree)) {
-      if (performance.now() > deadline) throw new Error('tire picking trees were not built')
+    while (!frame.geometry.boundsTree || tires.some((mesh) => !mesh.geometry.boundsTree)) {
+      if (performance.now() > deadline) throw new Error('frame or tire picking trees were not built')
       await new Promise(requestAnimationFrame)
     }
-    const raycaster = new Raycaster()
+    const indexed = raycaster.intersectObject(frame)[0]
+    if (indexed?.faceIndex !== original.faceIndex || indexed.point.distanceTo(original.point) > 1e-6)
+      throw new Error('indexed picking changed the down tube hit')
     for (const selection of [
       defaults,
       {

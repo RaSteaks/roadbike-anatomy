@@ -4,6 +4,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { constants, gunzipSync, gzipSync } from 'node:zlib'
 import { checkBuild } from './smoke-build.mjs'
 import { checkRimFrames } from './check-rim-frames.mjs'
+import { checkViewer } from './check-viewer.mjs'
 import { firefox } from 'playwright'
 import { createServer } from 'vite'
 
@@ -113,8 +114,16 @@ async function run(width, height, scheme) {
     await check(page, name + ' assembled')
     assert.deepEqual(files, ['bike.glb'])
     assert.equal(await page.getAttribute('html', 'data-theme'), scheme)
+    assert.equal(await page.locator('.labels .label:visible').count(), 6, 'all six systems are named')
     await shot(page, name)
     if (name === '1440-light') {
+      await page.setViewportSize({ width: 1024, height: 768 })
+      await check(page, 'compact desktop labels')
+      assert.equal(await page.locator('.labels .label:visible').count(), 6)
+      await page.hover('.label[data-id=wheelset]')
+      assert.match(await page.innerText('.label[data-id=wheelset]'), /轮圈、辐条/)
+      await page.setViewportSize({ width, height })
+      await check(page, 'desktop labels restored')
       const box = await page.locator('#drawing canvas').boundingBox()
       // Look for the top of the front tyre in a narrow band, allowing for GPU rounding.
       for (let y = 0.36; y < 0.49; y += 0.004) {
@@ -413,6 +422,20 @@ async function run(width, height, scheme) {
         await page.waitForFunction(
           () => document.querySelector('[data-hub-phase]').valueAsNumber < 0.5,
         )
+        if (!mobile) {
+          await page.click('#directory [data-library]')
+          const frozen = await page.inputValue('[data-hub-phase]')
+          await page.evaluate(async () => {
+            for (let i = 0; i < 5; i++) await new Promise(requestAnimationFrame)
+          })
+          assert.equal(await page.inputValue('[data-hub-phase]'), frozen, 'hidden hub stays still')
+          await page.click('#library [data-return]')
+          await page.waitForFunction(
+            (previous) => document.querySelector('[data-hub-phase]').value !== previous,
+            frozen,
+          )
+          await check(page, 'returning from documents resumes the hub')
+        }
         await page.click('[data-hub-step="3"]')
         assert.equal(await page.innerText('[data-hub-angle]'), '已转 6.67°')
         assert.equal(await page.getAttribute('[data-hub-action=loop]', 'aria-pressed'), 'false')
@@ -501,6 +524,7 @@ try {
     const partial = gunzipSync(compressed.subarray(0, split), { finishFlush: constants.Z_SYNC_FLUSH })
     const expected = Math.floor(100 * partial.length / bike.length)
     await loading.getByText('载入模型 ' + expected + '%', { exact: true }).waitFor({ timeout: 10000 })
+    assert.equal(await loading.getByRole('progressbar').evaluate((bar) => bar.value), expected)
     await shot(loading, 'loading-poster')
     resumeBike.resolve()
     await check(loading, 'gzip progress and WebP poster')
@@ -516,6 +540,7 @@ try {
     resumeBike.resolve()
     await loading.close()
   }
+  await checkViewer(browser, url, check, shot, errors)
   await checkRimFrames(browser, url, check, shot, errors)
   await checkBuild(browser, url, check, shot, errors)
   await checkBuild(browser, url, check, shot, errors, true)
@@ -538,7 +563,11 @@ try {
   await normal.locator('#guide').waitFor({ state: 'hidden' })
   assert.equal(await normal.textContent('h1'), heading, 'Escape closes only the guide')
   await normal.click('#demo')
+  // Moving a named part should not drop keyboard focus as the drawing updates.
+  const frameLabel = normal.locator('.label[data-id=frameset]')
+  await frameLabel.focus()
   await normal.waitForFunction(() => document.querySelector('output').value === '100%')
+  assert(await frameLabel.evaluate((label) => label === document.activeElement))
   await normal.locator('#slider').press('Home')
   await normal.waitForFunction(() => document.querySelector('output').value === '0%')
   await normal.locator('#tree [data-id=wheelset]').focus()
@@ -615,6 +644,32 @@ try {
   await normal.click('[data-compare-mode=overlay]')
   assert(await normal.locator('.compare-stage.overlay').count())
   assert.match(await normal.textContent('.compare-scale span'), /\d+ mm/)
+  const bar = normal.locator('.compare-scale i')
+  await normal.locator('.compare-view canvas').hover()
+  const initialWidth = await bar.evaluate((el) => el.style.width)
+  await normal.mouse.wheel(0, -180)
+  await normal.waitForFunction(
+    (width) => document.querySelector('.compare-scale i').style.width !== width,
+    initialWidth,
+  )
+  const zoomedWidth = await bar.evaluate((el) => el.style.width)
+  await normal.click('[data-compare-labels]')
+  assert(await normal.locator('.compare-labels').isHidden())
+  await normal.click('[data-compare-labels]')
+  await normal.locator('.compare-part:visible').first().waitFor()
+  assert.equal(await bar.evaluate((el) => el.style.width), zoomedWidth, 'labels preserve zoom')
+  await normal.setViewportSize({ width: 390, height: 844 })
+  await normal.locator('.compare-view.stacked').waitFor()
+  assert(await normal.locator('#library').evaluate((el) => el.scrollWidth <= el.clientWidth))
+  const captions = await normal.locator('.compare-captions b').evaluateAll((names) =>
+    names.map((name) => name.getBoundingClientRect()),
+  )
+  assert(captions[0].bottom < captions[1].top, 'both overlay names fit above the phone drawing')
+  const scale = await normal.locator('.compare-scale').boundingBox()
+  const dock = await normal.locator('.compare-dock').boundingBox()
+  assert(scale.y + scale.height <= dock.y, 'the phone slider leaves the scale readable')
+  await shot(normal, 'compare-overlay-phone')
+  await normal.setViewportSize({ width: 1280, height: 800 })
   await normal.click('[data-return]')
   await check(normal, 'paired comparison and overlay')
   // The glossary reads as one column with its own index; a related term
@@ -699,6 +754,13 @@ try {
     }
     await shot(page, 'hub/shimano-static')
     log.push('WebGL disabled, directory and static detail')
+    await page.click('#directory [data-compare]')
+    assert(await page.locator('.compare-tools').isHidden())
+    assert(await page.locator('.compare-dock').isHidden())
+    assert(await page.locator('.compare-table').isVisible())
+    assert.deepEqual(models, [])
+    await shot(page, 'compare-static')
+    log.push('WebGL disabled, specifications without 3D controls')
   } finally {
     await legacy.close()
   }

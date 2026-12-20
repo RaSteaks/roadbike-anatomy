@@ -1,7 +1,6 @@
 import { AnimationMixer, Box3, LoaderUtils, LoopOnce, Matrix3, Mesh, MeshStandardMaterial, Vector3 } from 'three'
 import type { Object3D } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { MeshBVH, acceleratedRaycast } from 'three-mesh-bvh'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { color, paths, props } from '../content/load'
 import { state } from '../state/store'
@@ -10,6 +9,7 @@ import { downloadModel, modelUrl } from './download'
 import { equipment } from './equipment'
 import { hubCoastParts, hubHousings, hubSection } from './hub'
 import { selectionLayer } from './outline'
+import { pickingIndex } from './viewport'
 
 interface Surface {
   mesh: Mesh
@@ -78,18 +78,24 @@ export async function loadModel(name: string, progress: (percent: number) => voi
   function pose() {
     appliedTo?.position.sub(applied)
     appliedTo = undefined
-    mixer.stopAllAction()
     if (state.clip) {
+      mixer.stopAllAction()
       const action = actions.get(state.clip)
       if (action) action.reset().play()
     } else {
       const action = actions.get(state.layer)
       if (action) {
-        action.setLoop(LoopOnce, 1)
-        action.clampWhenFinished = true
-        action.play().paused = true
+        // Scrubbing samples the same paused clip. Only rebind its tracks
+        // when switching layers or coming back from a mechanism.
+        if (!action.isScheduled()) {
+          mixer.stopAllAction()
+          action.setLoop(LoopOnce, 1)
+          action.clampWhenFinished = true
+          action.play().paused = true
+        }
         action.time = state.amount * action.getClip().duration
       } else {
+        mixer.stopAllAction()
         // Custom GLB without a clip can still use the authoring displacement.
         for (const obj of nodes.values()) {
           const d = obj.userData
@@ -229,7 +235,7 @@ export async function loadModel(name: string, progress: (percent: number) => voi
           (focus === 'hose' && s.part === 'caliper')
         alpha = cableEnd ? 0.55 : 0
       } else if (hubOverview && !mounted && !active) alpha = 0
-      else if (otherGroup) alpha = state.amount > 0.08 ? 0 : 0.075
+      else if (otherGroup) alpha = state.exploded ? 0 : 0.075
       else if (coast && !hubCoastParts.has(s.part)) alpha = 0
       else if (isolate && !active) alpha = hovered ? 0.45 : 0.2
       else if (!isolate && preview && !hovered && !mechanism && !mounted) alpha = 0.45
@@ -254,36 +260,8 @@ export async function loadModel(name: string, progress: (percent: number) => voi
     }
   }
 
-  // Hover picking otherwise tests every triangle under the pointer. Bounding
-  // volume trees are built in idle time, one mesh at a time; a mesh without one
-  // still raycasts the ordinary way.
-  let accelerating = false
-  function accelerate() {
-    if (accelerating) return
-    accelerating = true
-    const queue: Mesh[] = []
-    root.traverse((obj) => {
-      if (obj instanceof Mesh && obj.raycast !== acceleratedRaycast) queue.push(obj)
-    })
-    const idle = (step: (deadline: IdleDeadline) => void) =>
-      'requestIdleCallback' in window
-        ? requestIdleCallback(step, { timeout: 500 })
-        : setTimeout(() => step({ didTimeout: true, timeRemaining: () => 8 }), 16)
-    const step = (deadline: IdleDeadline) => {
-      do {
-        const mesh = queue.pop()
-        if (!mesh) break
-        const geometry = mesh.geometry
-        // Indirect trees leave the shared index buffer and its groups untouched.
-        geometry.boundsTree ??= new MeshBVH(geometry, { indirect: true })
-        mesh.raycast = acceleratedRaycast
-      } while (deadline.timeRemaining() > 2)
-      if (queue.length) idle(step)
-      else accelerating = false
-    }
-    idle(step)
-  }
-
+  const { accelerate } = pickingIndex(root)
+  const worldBox = new Box3()
   function bounds(id?: string) {
     const box = new Box3()
     const node = id ? nodes.get(id) : root
@@ -296,7 +274,7 @@ export async function loadModel(name: string, progress: (percent: number) => voi
     node?.traverseVisible((obj) => {
       if (!(obj instanceof Mesh)) return
       if (!obj.geometry.boundingBox) obj.geometry.computeBoundingBox()
-      box.union(obj.geometry.boundingBox.clone().applyMatrix4(obj.matrixWorld))
+      box.union(worldBox.copy(obj.geometry.boundingBox!).applyMatrix4(obj.matrixWorld))
     })
     return box
   }

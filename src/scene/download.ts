@@ -15,6 +15,26 @@ export function preloadBike() {
   })
 }
 
+// A new status message (parsing, assembly, fallback) replaces both the
+// percentage and its meter. Keep the same nodes throughout the transfer.
+export function modelProgress(status: HTMLElement) {
+  const text = document.createElement('span')
+  text.setAttribute('aria-hidden', 'true')
+  const meter = document.createElement('progress')
+  meter.setAttribute('aria-label', '载入模型')
+  meter.max = 100
+  return (percent: number) => {
+    if (percent === 100) {
+      status.textContent = '正在解析模型…'
+      return
+    }
+    if (!meter.parentNode) status.replaceChildren(text, meter)
+    if (meter.value === percent && text.textContent) return
+    text.textContent = '载入模型 ' + percent + '%'
+    meter.value = percent
+  }
+}
+
 export async function downloadModel(name: string, progress: (percent: number) => void) {
   const request = name === 'bike' ? bikeRequest : undefined
   if (request) bikeRequest = undefined

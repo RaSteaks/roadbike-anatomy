@@ -11,9 +11,6 @@ export function setAnimator(animate: (value: number) => void) {
   animator = animate
 }
 
-// Matches the threshold at which other groups disappear in model-registry.
-const exploded = () => state.amount > 0.08
-
 // A click on the bike lifts out the part when it has a detail scene of its
 // own, otherwise the group it belongs to.
 function popUnit(id: string) {
@@ -30,7 +27,7 @@ export function target(id: string) {
   const selected = state.selected
   if (selected && group && state.category === group) {
     // Inside an assembled group, any of its parts opens the whole group.
-    if (selected === group) return exploded() ? id : group.id
+    if (selected === group) return state.exploded ? id : group.id
     return id
   }
   return popUnit(id)
@@ -40,7 +37,7 @@ export function target(id: string) {
 export function explodable() {
   const part = state.selected
   if (!part || state.detail || state.clip) return false
-  return Boolean(part.detail) || (part === state.category && !exploded())
+  return Boolean(part.detail) || (part === state.category && !state.exploded)
 }
 
 export function explode() {
@@ -76,12 +73,12 @@ export function back() {
   const part = state.selected
   const detail = state.detail
   if (detail) {
-    if (part === detail && exploded()) animator(0)
+    if (part === detail && state.exploded) animator(0)
     else select(detail.id, part !== detail)
   } else if (!part) {
     if (!state.amount) return false
     animator(0)
-  } else if (exploded()) {
+  } else if (state.exploded) {
     if (part === state.category) animator(0)
     else select(state.category!.id)
   } else select('')
@@ -91,9 +88,9 @@ export function back() {
 // What the view shows, in a word beside its title: a part lifted out of the
 // bike, an opened group or part, or a close-up model put back together.
 export function stage() {
-  if (state.detail) return exploded() ? '已拆开' : '细节模型'
+  if (state.detail) return state.exploded ? '已拆开' : '细节模型'
   if (!state.selected) return state.amount > 0.01 ? '已拆开' : ''
-  if (exploded()) return '已拆开'
+  if (state.exploded) return '已拆开'
   if (state.hubOverview || state.brakeView || state.brakePreview) return '已选中'
   return '已跳出'
 }
@@ -105,11 +102,11 @@ export function backLabel() {
   if (detail) {
     const name = partName(detail)
     if (part !== detail) return '返回' + name
-    return exploded() ? '合拢' + name : '放回车上'
+    return state.exploded ? '合拢' + name : '放回车上'
   }
   if (!part) return state.amount ? '组装整车' : ''
   const group = partName(state.category!)
-  if (exploded()) return part === state.category ? '合拢' + group : '返回' + group
+  if (state.exploded) return part === state.category ? '合拢' + group : '返回' + group
   return '回到整车'
 }
 

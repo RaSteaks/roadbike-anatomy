@@ -11,7 +11,6 @@ import {
   WebGLRenderer,
 } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js'
 import { gsap } from 'gsap'
 import {
   state,
@@ -29,12 +28,14 @@ import { icon } from '../ui/icons'
 import { setSheet, sheetOpen } from '../ui/sheet'
 import { categories, color, catalog, previewUrl } from '../content/load'
 import { loadModel } from './model-registry'
+import { modelProgress } from './download'
 import { blackIncHub, build, calipers, defaults, installedHub, onBike, saveBuild, setBuild } from '../state/build'
 import type { Part } from '../content/load'
 import type { Model } from './model-registry'
 import { sampleHub } from './hub'
 import { light } from './lighting'
 import { selectionOutline } from './outline'
+import { resizeRenderer } from './viewport'
 
 // A name with one sentence on what the part does, for labels and the hover tip.
 function describe(element: HTMLElement, name: string, summary = '') {
@@ -48,36 +49,93 @@ function describe(element: HTMLElement, name: string, summary = '') {
   element.append(line)
 }
 
+interface LabelHint {
+  element: HTMLElement
+  label: DOMRect
+  below: boolean
+  width: number
+  height: number
+}
+
+function fits(rect: DOMRect, area: DOMRect, obstacles: DOMRect[]) {
+  return (
+    rect.top >= area.top + 4 && rect.bottom <= area.bottom - 4 &&
+    rect.left >= area.left + 4 && rect.right <= area.right - 4 &&
+    !obstacles.some(
+      (r) =>
+        rect.left < r.right + 5 && rect.right > r.left - 5 &&
+        rect.top < r.bottom + 4 && rect.bottom > r.top - 4,
+    )
+  )
+}
+
+// Beside a toolbar, none of the four centred positions may be free. Slide
+// along the edges of the blocking controls to find the nearest open space.
+function positionHint(hint: LabelHint, area: DOMRect, controls: DOMRect[], occupied: DOMRect[]) {
+  const { label, width, height } = hint
+  const gap = 6
+  const x = label.left + (label.width - width) / 2
+  const y = hint.below ? label.bottom + gap : label.top - height - gap
+  const fixed = [label, ...controls]
+  const right = area.right - width - gap
+  const bottom = area.bottom - height - gap
+  const xs = [x, area.left + gap, right]
+  const ys = [label.top + (label.height - height) / 2, area.top + gap, bottom]
+  for (const r of fixed) {
+    xs.push(r.left - width - gap, r.right + gap)
+    ys.push(r.top - height - gap, r.bottom + gap)
+  }
+  const box = new DOMRect(0, 0, width, height)
+  let hintX = Math.max(area.left + gap, Math.min(x, right))
+  let hintY = Math.max(area.top + gap, Math.min(y, bottom))
+  let best = Infinity
+  for (const top of ys) {
+    for (const left of xs) {
+      box.x = left
+      box.y = top
+      if (!fits(box, area, fixed)) continue
+      // Prefer clear names, but don't send a description across the stage
+      // just to avoid temporarily covering another label.
+      const cost = Math.hypot(left - x, top - y) + (fits(box, area, occupied) ? 0 : height)
+      if (cost >= best) continue
+      best = cost
+      hintX = left
+      hintY = top
+    }
+  }
+  // Absolute offsets start just inside the label's 1px border.
+  hint.element.style.left = hintX - label.left - 1 + 'px'
+  hint.element.style.top = hintY - label.top - 1 + 'px'
+}
+
 export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status: HTMLElement) {
   const scene = new Scene()
   const camera = new PerspectiveCamera(32, 1, 0.0001, 60)
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true })
   const outline = selectionOutline(renderer, scene, camera)
   renderer.localClippingEnabled = true
-  renderer.setPixelRatio(
-    Math.min(devicePixelRatio, matchMedia('(max-width:900px)').matches ? 1.5 : 2),
-  )
-  const labels = new CSS2DRenderer()
-  labels.domElement.className = 'labels'
+  const labels = document.createElement('div')
+  labels.className = 'labels'
+  const contacts = host.querySelectorAll<HTMLElement>('.contact')
+  const contact = new Vector3()
   const tip = document.createElement('div')
   tip.className = 'hover'
   tip.hidden = true
-  host.append(canvas, labels.domElement, tip)
+  host.append(canvas, labels, tip)
   const controls = new OrbitControls(camera, canvas)
   // Names the lifted part and offers the next level beside it.
   // It is placed in screen space each frame so it never orbits out of view.
   const chip = document.createElement('div')
   chip.className = 'pop'
   chip.hidden = true
-  labels.domElement.append(chip)
+  labels.append(chip)
   let chipBox: Box3 | undefined
   let chipSize: { w: number; h: number } | undefined
   let chipSide: 'above' | 'below' | 'inside' = 'above'
   const corner = new Vector3()
+  const stage = host.parentElement!
   const overlays = [
-    ...(host.parentElement?.querySelectorAll<HTMLElement>(
-      '.view-title, .tools, .zoom, .dock, #mechanism',
-    ) ?? []),
+    ...stage.querySelectorAll<HTMLElement>('.view-title, .tools, .zoom, .dock, #mechanism'),
   ]
   controls.minDistance = 0.018
   controls.maxDistance = 12
@@ -85,7 +143,7 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
   light(renderer, scene)
   const raycaster = new Raycaster()
   const models = new Map<string, Promise<Model>>()
-  const anchors: CSS2DObject[] = []
+  let anchors = new Map<string, { element: HTMLButtonElement; position: Vector3; below: boolean }>()
   let model: Model | undefined
   let current = ''
   let opening = true
@@ -97,14 +155,25 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
   let last = 0
   let flight: gsap.core.Tween | undefined
   const poster = host.querySelector('img')!
+  const progress = modelProgress(status)
+  const library = document.getElementById('library')!
   function invalidate() {
-    if (!requested) requested = requestAnimationFrame(draw)
+    if (!requested && library.hidden && !document.hidden && !lost)
+      requested = requestAnimationFrame(draw)
   }
+  // The reference pages hide the drawing without resizing it. Restart a
+  // playing mechanism from its last sample when the drawing is visible again.
+  function resume() {
+    last = 0
+    invalidate()
+  }
+  new MutationObserver(resume).observe(library, { attributeFilter: ['hidden'] })
+  document.addEventListener('visibilitychange', resume)
   function draw(now: number) {
     requested = 0
-    if (!model || lost) return
+    if (!model || lost || !library.hidden || document.hidden) return
     if (state.clip) {
-      const elapsed = Math.min(0.08, (now - last) / 1000)
+      const elapsed = last ? Math.min(0.08, (now - last) / 1000) : 0
       if (state.hubDetail) {
         if (sampleHub(model.mixer, elapsed)) {
           if (state.clip === 'mech_coast') notify('hub-phase')
@@ -121,59 +190,69 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
     if (!state.selected && !state.amount) {
       camera.updateMatrixWorld()
       const level = (622 - build.diameter) / 2000 + (28 - build.tireWidth) / 1000
-      const a = new Vector3(-0.404, level, 0).project(camera)
-      const b = new Vector3(0.589, level, 0).project(camera)
-      const marks = host.querySelectorAll<HTMLElement>('.contact')
-      for (const [i, point] of [a, b].entries()) {
-        marks[i].style.left = (point.x + 1) * 50 + '%'
-        marks[i].style.top = (1 - point.y) * 50 + '%'
-      }
+      contacts.forEach((mark, i) => {
+        contact.set(i ? 0.589 : -0.404, level, 0).project(camera)
+        mark.style.left = (contact.x + 1) * 50 + '%'
+        mark.style.top = (1 - contact.y) * 50 + '%'
+      })
     }
     renderer.render(scene, camera)
     if (model.outline.color) outline(model.outline.color, model.outline.width)
-    labels.render(scene, camera)
-    const rects = chipBox ? [positionChip()] : []
-    const area = labels.domElement.getBoundingClientRect()
-    const clashes = (rect: DOMRect) =>
-      rects.some(
-        (r) =>
-          rect.left < r.right + 5 &&
-          rect.right > r.left - 5 &&
-          rect.top < r.bottom + 4 &&
-          rect.bottom > r.top - 4,
-      )
-    // Keep the nearest uncluttered title for parts that project onto each other.
-    // A label in the way first gives up its purpose line, then hangs below its
-    // point instead of above, and hides only when neither side is free.
-    for (const anchor of anchors) {
-      const el = anchor.element
-      if (el.classList.contains('squeezed')) el.classList.remove('squeezed', 'terse')
-      el.classList.remove('flipped')
-      let rect = keepInside(el, area)
-      if (clashes(rect) && !el.classList.contains('terse')) {
-        el.classList.add('squeezed', 'terse')
-        rect = keepInside(el, area)
-      }
-      if (clashes(rect) && !el.classList.contains('below')) {
-        el.classList.add('flipped')
-        rect = keepInside(el, area)
-      }
-      const clash = clashes(rect)
-      el.style.visibility = clash ? 'hidden' : ''
-      if (!clash) rects.push(rect)
-    }
+    layoutLabels()
   }
-  // Slide a label back within the drawing; its leader keeps pointing at the part.
-  function keepInside(el: HTMLElement, area: DOMRect) {
-    const rect = el.getBoundingClientRect()
-    const old = Number(el.dataset.shift ?? 0)
-    const left = rect.left - old
-    const right = rect.right - old
-    const shift = Math.round(Math.max(area.left + 6 - left, Math.min(0, area.right - 6 - right)))
-    if (shift === old) return rect
-    el.dataset.shift = String(shift)
-    el.style.setProperty('--shift', shift + 'px')
-    return el.getBoundingClientRect()
+
+  // Opening a description while the camera is still needs only a DOM layout.
+  labels.addEventListener('focusin', layoutLabels)
+  function layoutLabels() {
+    if (!chipBox && !anchors.size) return
+    const area = host.getBoundingClientRect()
+    const obstacles = overlays.map((el) => el.getBoundingClientRect()).filter((r) => r.width && r.height)
+    if (chipBox) obstacles.push(positionChip(area, obstacles))
+    if (!anchors.size) return
+
+    // Anchors are already in world space. Project only these points instead
+    // of traversing the GLB a second time, and finish all layout reads first.
+    const measured = Array.from(anchors.values(), (anchor) => {
+      const tag = anchor.element
+      const hint = tag.matches('.pointed, :focus-visible') ? tag.querySelector('small') : null
+      return {
+        anchor,
+        width: tag.offsetWidth,
+        height: tag.offsetHeight,
+        hint: hint && { element: hint, width: hint.offsetWidth, height: hint.offsetHeight },
+      }
+    })
+    const occupied = [...obstacles]
+    const hints: LabelHint[] = []
+    for (const { anchor, width, height, hint } of measured) {
+      const tag = anchor.element
+      const point = corner.copy(anchor.position).project(camera)
+      const x = Math.round((point.x + 1) * area.width / 2)
+      const y = Math.round((1 - point.y) * area.height / 2)
+      if (Math.abs(point.z) > 1 || x < 0 || x > area.width || y < 0 || y > area.height) {
+        tag.style.visibility = 'hidden'
+        continue
+      }
+      // Shift just the title near an edge. The leader stays on its part.
+      const left = Math.max(6, Math.min(x - width / 2, area.width - 6 - width))
+      let below = anchor.below
+      const rect = new DOMRect(area.left + left, area.top + y + (below ? 24 : -24 - height), width, height)
+      if (!fits(rect, area, occupied)) {
+        below = !below
+        rect.y = area.top + y + (below ? 24 : -24 - height)
+        if (!fits(rect, area, occupied)) {
+          tag.style.visibility = 'hidden'
+          continue
+        }
+      }
+      occupied.push(rect)
+      tag.style.visibility = ''
+      tag.classList.toggle('below', below)
+      tag.style.transform = `translate(${left}px, ${rect.top - area.top}px)`
+      tag.style.setProperty('--pin', x - left + 'px')
+      if (hint) hints.push({ ...hint, label: rect, below })
+    }
+    for (const hint of hints) positionHint(hint, area, obstacles, occupied)
   }
   controls.addEventListener('change', invalidate)
   controls.addEventListener('start', () => flight?.kill())
@@ -181,7 +260,7 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
   // asks for it back; until then the still stands in for the drawing.
   canvas.addEventListener('webglcontextlost', () => {
     lost = true
-    canvas.style.visibility = labels.domElement.style.visibility = 'hidden'
+    canvas.style.visibility = labels.style.visibility = 'hidden'
     tip.hidden = true
     poster.src = previewUrl(state.detailPreview)
     poster.hidden = false
@@ -190,7 +269,7 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
   })
   canvas.addEventListener('webglcontextrestored', () => {
     lost = false
-    canvas.style.visibility = labels.domElement.style.visibility = ''
+    canvas.style.visibility = labels.style.visibility = ''
     // A scene still downloading keeps its own still and progress.
     if (model) poster.hidden = status.hidden = true
     invalidate()
@@ -386,6 +465,7 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
   }
   // One of a pair, so a leader meets the part instead of the gap between two.
   const single: Record<string, string> = {
+    wheelset: 'MESH_tire-front',
     hub: 'MESH_hub-front',
     pedals: 'MESH_pedal-body',
     caliper: 'MESH_caliper-front',
@@ -396,52 +476,72 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
   let labelLift = 0
   let liftedLabels = false
 
+  function labelItems(assembled: boolean) {
+    if (!state.labels || state.clip) return []
+    // A lifted group names its parts, but a single part stays bare until opened.
+    if (state.detail?.id === 'tube-valve' && state.selected !== state.detail) return []
+    if (assembled && state.selected && (state.detail || state.selected !== state.category))
+      return []
+    if (state.detail) return state.detail.children ?? []
+    if (state.category) return visibleChildren(state.category) ?? []
+    return state.partLabels ? coreParts() : categories
+  }
+
   function annotate() {
-    anchors.splice(0).forEach((label) => label.removeFromParent())
-    liftedLabels = false
-    if (!model || !state.labels || state.clip) return
-    // The assembled bike names its six systems (or its main parts), so
-    // newcomers can tell them apart before opening anything. A lifted group
-    // names the parts in it; a lifted part or closed detail stays bare.
-    const valves = state.detail?.id === 'tube-valve'
-    if (valves && state.selected !== state.detail) return
+    if (!model) {
+      for (const anchor of anchors.values()) anchor.element.remove()
+      anchors.clear()
+      return
+    }
     const assembled = state.amount < 0.14
-    const group = !state.detail && Boolean(state.selected) && state.selected === state.category
-    if (assembled && (state.selected || state.detail) && !group) return
-    const partsLayer = state.partLabels && !state.selected && !state.detail
-    const items =
-      state.detail?.children ??
-      (state.category ? visibleChildren(state.category) : partsLayer ? coreParts() : categories) ??
-      []
-    liftedLabels = group && assembled
+    const items = labelItems(assembled)
+    const partsLayer = state.partLabels && !state.selected
+    liftedLabels = assembled && Boolean(state.selected) && state.selected === state.category
     labelLift = lift.t
+    // Reuse buttons (and keyboard focus), but give collision priority to
+    // the current catalogue order, independent of which group was open.
+    const previous = anchors
+    anchors = new Map()
     for (const [index, item] of items.entries()) {
       // On the bike, a kind of part kept only for comparison is not named.
       if (!state.detail && item !== state.selected && item.level > 1 && !onBike(item.id)) continue
       // The chip above the lifted part already names it.
       if (item === state.selected && explodable()) continue
       const pedalMeter = item.id === 'power-meter' && build.meter === 'pedal'
-      // Assembled, the pedals sit on the cranks; name the groupset at the derailleur.
-      const box = model.bounds(assembled && item.id === 'groupset' ? 'rear-derailleur' : item.id)
-      if (pedalMeter) box.setFromObject(model.root.getObjectByName('MESH_meter-pedal-right')!)
-      const one = !state.detail && single[item.id] && model.root.getObjectByName(single[item.id])
-      if (one && one.visible) box.setFromObject(one)
+      // Track the derailleur throughout the explosion so the groupset label
+      // never jumps across the cranks or obscures the pedal.
+      const meshName = pedalMeter ? 'MESH_meter-pedal-right' : single[item.id]
+      const one = !state.detail && meshName && model.root.getObjectByName(meshName)
+      const box = one && one.visible
+        ? new Box3().setFromObject(one)
+        : model.bounds(item.id === 'groupset' ? 'rear-derailleur' : item.id)
       if (box.isEmpty()) continue
-      const tag = document.createElement('button')
-      describe(tag, partName(item), item.summary)
-      tag.className = 'label'
-      // Only the six systems, spread around the whole bike, keep their purpose
-      // line. Inside a group or detail scene the labels stand among the parts,
-      // so they show names and reveal the purpose when pointed at.
-      if (items !== categories) tag.classList.add('terse')
-      tag.dataset.id = item.id
-      tag.style.setProperty('--part', color(item.id))
-      const anchor = new CSS2DObject(tag)
-      // The label sits on its leader line by a fixed gap (see .label), whatever its height.
-      anchor.center.set(0.5, 1)
+      let anchor = previous.get(item.id)
+      if (!anchor) {
+        const tag = document.createElement('button')
+        tag.className = 'label'
+        tag.dataset.id = item.id
+        tag.style.setProperty('--part', color(item.id))
+        // Firefox may dispatch pointerover before :hover affects layout.
+        // Reveal first so even a stationary camera measures the real bubble.
+        tag.onpointerenter = (event) => {
+          if (event.pointerType === 'touch') return
+          tag.classList.add('pointed')
+          layoutLabels()
+        }
+        tag.onpointerleave = () => tag.classList.remove('pointed')
+        anchor = { element: tag, position: new Vector3(), below: false }
+      }
+      previous.delete(item.id)
+      anchors.set(item.id, anchor)
+      const name = partName(item)
+      if (anchor.element.firstElementChild?.textContent !== name)
+        describe(anchor.element, name, item.summary)
+      anchor.below = (state.hubDetail && index % 2 === 1) ||
+        (items === categories && (item.id === 'pedals' || item.id === 'groupset'))
       box.getCenter(anchor.position)
       // Keep the threads and the sealing interfaces visible below the labels.
-      if (valves) anchor.position.y = box.max.y
+      if (state.detail?.id === 'tube-valve') anchor.position.y = box.max.y
       // The labels for paired bearings otherwise land in empty space inside the shell.
       if (item.id === 'shimano-balls') {
         model.root.getObjectByName('Retainer_13')!.getWorldPosition(anchor.position)
@@ -457,15 +557,21 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
         if (item.id === 'tire') anchor.position.x -= (build.diameter + build.tireWidth) / 2000
         if (item.id === 'spokes') anchor.position.x += 0.146
       }
-      if (item.id === 'wheelset') anchor.position.x = box.max.x - 0.017
-      if (item.id === 'frameset') anchor.position.y = box.max.y - 0.16
-      if (item.id === 'groupset' && !assembled) anchor.position.y = box.min.y + 0.12
-      if (state.hubDetail && index % 2) {
-        tag.classList.add('below')
-        anchor.center.set(0.5, 0)
+      // Point at the upper outer arc of the moving front tyre.
+      if (item.id === 'wheelset') {
+        anchor.position.x += (box.max.x - anchor.position.x) * Math.SQRT1_2
+        anchor.position.y += (box.max.y - anchor.position.y) * Math.SQRT1_2
       }
-      anchors.push(anchor)
-      scene.add(anchor)
+      if (item.id === 'frameset') anchor.position.y = box.max.y - 0.19
+      if (item.id === 'cockpit') anchor.position.y = box.max.y - 0.02
+    }
+    for (const anchor of previous.values()) anchor.element.remove()
+    // Match Tab order to placement priority. Leave already ordered buttons
+    // in place so scrubbing doesn't detach a focused label.
+    let preceding: Element = chip
+    for (const { element } of anchors.values()) {
+      if (preceding.nextElementSibling !== element) preceding.after(element)
+      preceding = element
     }
   }
 
@@ -485,9 +591,9 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
   // Sit above the part's on-screen footprint, else below it, else inside its
   // top edge; always clamped into the drawing and clear of the overlays, so
   // the chip stays reachable however far the view turns or zooms.
-  function positionChip() {
-    const w = host.clientWidth
-    const h = host.clientHeight
+  function positionChip(frame: DOMRect, obstacles: DOMRect[]) {
+    const w = frame.width
+    const h = frame.height
     const pad = 12
     const gap = 10
     chipSize ??= { w: chip.offsetWidth, h: chip.offsetHeight }
@@ -540,10 +646,7 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
       chipSide = 'inside'
     }
     // Step clear of the title, toolbars and the explode dock.
-    const frame = host.getBoundingClientRect()
-    for (const overlay of overlays) {
-      const r = overlay.getBoundingClientRect()
-      if (!r.width || !r.height) continue
+    for (const r of obstacles) {
       const oLeft = r.left - frame.left - 6
       const oRight = r.right - frame.left + 6
       const oTop = r.top - frame.top - 6
@@ -583,7 +686,7 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
     const part = state.selected
     if (!part || state.detail || state.clip || state.hubOverview || state.brakeView || state.brakePreview)
       return ''
-    return part.level === 1 || state.amount > 0.08 ? state.category!.id : part.id
+    return part.level === 1 || state.exploded ? state.category!.id : part.id
   }
   const lift = { id: '', t: 0, offset: new Vector3() }
   let rising: gsap.core.Tween | undefined
@@ -603,7 +706,7 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
     if (chipBox) placeChip()
     if (liftedLabels) {
       const step = lift.offset.clone().multiplyScalar(lift.t - labelLift)
-      for (const anchor of anchors) anchor.position.add(step)
+      for (const anchor of anchors.values()) anchor.position.add(step)
       labelLift = lift.t
     }
     invalidate()
@@ -659,16 +762,27 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
     lift.t = 0
   }
 
-  function sync(animate: boolean, preserve = false) {
+  let wasClosed = true
+  let wasExploded = false
+  function sync(mode: 'animate' | 'still' | 'preserve' | 'scrub') {
     if (!model) return
-    host.classList.toggle('assembled', !state.selected && !state.amount)
-    updateLift()
+    // Materials and the lift target only change at the start of separation
+    // (internal cables appear) and when the other groups disappear.
+    const sameAppearance =
+      mode === 'scrub' && wasClosed === !state.amount && wasExploded === state.exploded
+    wasClosed = !state.amount
+    wasExploded = state.exploded
+    if (!sameAppearance) {
+      host.classList.toggle('assembled', !state.selected && !state.amount)
+      updateLift()
+    }
     model.pose()
-    model.highlight()
+    if (!sameAppearance) {
+      model.highlight()
+      mark()
+    } else if (chipBox) placeChip()
     annotate()
-    mark()
-    frame(animate, preserve)
-    invalidate()
+    frame(mode === 'animate', mode === 'preserve' || mode === 'scrub')
     reveal()
   }
   let installed = defaults
@@ -687,8 +801,7 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
     let pending = models.get(name)
     if (!pending) {
       const request = loadModel(name, (pct) => {
-        if (current !== name) return
-        status.textContent = pct === 100 ? '正在解析模型…' : '载入模型 ' + pct + '%'
+        if (current === name && !lost) progress(pct)
       })
       pending = request
       models.set(name, request)
@@ -737,7 +850,7 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
     if (current === name && model) {
       if (!changing && installed === build) {
         status.hidden = true
-        sync(true)
+        sync('animate')
         return
       }
       status.hidden = false
@@ -746,7 +859,7 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
         await model.configure()
         if (token !== revision) return
         installed = build
-        model.accelerate()
+        void model.accelerate()
         status.hidden = true
         if (changing && !state.selected) {
           // Keep the user's exact inspection angle and zoom when changing parts.
@@ -754,7 +867,7 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
           model.highlight()
           annotate()
           invalidate()
-        } else sync(!changing, changing)
+        } else sync(changing ? 'preserve' : 'animate')
       } catch {
         if (token !== revision) return
         saveBuild(installed)
@@ -814,8 +927,8 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
       // Coming back to a cached model: forget the part it last had lifted.
       loaded.setLift(undefined, new Vector3())
       scene.add(loaded.root)
-      sync(false)
-      loaded.accelerate()
+      sync('still')
+      void loaded.accelerate()
       if (leaving && !deeper && !reduced.matches) {
         // Back on the bike, settle out from close to the part it came from.
         const end = camera.position.clone()
@@ -886,19 +999,21 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
       invalidate()
       return
     }
-    sync(change === 'mechanism', change === 'scrub')
+    if (change === 'scrub') sync('scrub')
+    else sync(change === 'mechanism' ? 'animate' : 'still')
   })
   new ResizeObserver(() => {
     const w = host.clientWidth,
       h = host.clientHeight
+    if (!w || !h) return
     camera.aspect = w / h
     camera.updateProjectionMatrix()
-    renderer.setSize(w, h)
-    labels.setSize(w, h)
+    resizeRenderer(renderer, w, h)
     chipSize = undefined
     // Refit to the new size from the angle the visitor turned to: folding the
     // side panels or opening the phone's build sheet must not undo an orbit.
     if (!flight?.isActive()) frame(false, true)
+    else invalidate()
   }).observe(host)
 
   type Wheel = 'front' | 'rear' | undefined
@@ -984,25 +1099,29 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
   // A pinch lifts two fingers; neither release is a tap.
   const pointers = new Set<number>()
   let pinch = false
-  canvas.onpointerdown = (e) => {
+  // In landscape the grid extends past the canvas beside the controls.
+  // Share tap/drag and multi-touch detection, but never pick outside the canvas.
+  stage.onpointerdown = (e) => {
+    if (e.target !== canvas && e.target !== stage) return
+    if (e.target === stage) stage.setPointerCapture(e.pointerId)
     if (!pointers.size) pinch = false
     pointers.add(e.pointerId)
     if (pointers.size > 1) pinch = true
     down.set(e.clientX, e.clientY)
     highlight('')
   }
-  canvas.onpointercancel = (e) => {
+  stage.onpointercancel = (e) => {
     pointers.delete(e.pointerId)
     pinch = true
   }
   // Click lifts a part out, the same part again opens it, empty space steps back.
-  canvas.onpointerup = (e) => {
-    pointers.delete(e.pointerId)
+  stage.onpointerup = (e) => {
+    if (!pointers.delete(e.pointerId)) return
     // Between scenes there is nothing to pick, and empty space must not step back.
     if (!model || pinch || e.button || down.distanceTo(new Vector2(e.clientX, e.clientY)) > 5)
       return
-    const hit = pick(e)
-    if (!hit.id) {
+    const hit = e.target === canvas ? pick(e) : undefined
+    if (!hit?.id) {
       // An open sheet on a phone is the nearest thing to put away.
       if (sheetOpen() && getComputedStyle(document.getElementById('handle')!).display !== 'none')
         setSheet(false)

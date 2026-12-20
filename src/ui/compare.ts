@@ -3,7 +3,7 @@ import { icon } from './icons'
 import { catalog } from '../content/load'
 import { ladderFacts } from './ladder'
 import { seriesOf } from './tiers'
-import type { CompareStage } from '../scene/compare'
+import type { CompareLabel, CompareStage } from '../scene/compare'
 import './compare.css'
 
 type Groupset = (typeof options.groupset)[number]
@@ -300,11 +300,10 @@ export function showCompare(root: HTMLElement, request = '') {
   let [a, b] = kind.pair(valid(askA) ? askA : '')
   if (valid(askA)) a = askA
   if (valid(askB)) b = askB
-  let labelsOn = true
   root.innerHTML = `<div class="library-page compare-page">
     <div class="library-heading"><h1 id="library-title" tabindex="-1">套件对比</h1>
       <button data-return>${icon('left', 14)} 返回图鉴</button></div>
-    <p class="glossary-intro">选一个部件和两种款式。左右两侧同步转动；指向任一零件，两边会同时标出它。也能对比锁踏和锁片。</p>
+    <p class="glossary-intro">选两种款式，拖动模型同步旋转。指向零件或规格行，可在两款模型上查看对应位置。</p>
     <form class="compare-controls" aria-label="对比设置">
       <label class="compare-field"><span>部件</span><select data-component>${kinds
         .map((k) => `<option value="${k.detail}" ${k === kind ? 'selected' : ''}>${k.name}</option>`)
@@ -314,35 +313,38 @@ export function showCompare(root: HTMLElement, request = '') {
       <label class="compare-field"><span>右侧</span><select data-side="b"></select></label>
     </form>
     <div class="compare-stage">
-      <div class="compare-labels" aria-hidden="true"></div>
-      <div class="compare-captions"><b data-caption="a"></b><b data-caption="b"></b></div>
-      <div class="compare-tools" role="group" aria-label="显示方式">
-        <button type="button" data-compare-mode="side" aria-pressed="true">并排</button>
-        <button type="button" data-compare-mode="overlay" aria-pressed="false">重叠</button>
-        <button type="button" data-compare-labels aria-pressed="true">零件名</button>
+      <div class="compare-view">
+        <div class="compare-labels" aria-hidden="true"></div>
+        <div class="compare-captions"><b data-caption="a"></b><b data-caption="b"></b></div>
+        <p class="compare-status" role="status"></p>
       </div>
-      <p class="compare-status" role="status"></p>
-      <div class="compare-scale" aria-hidden="true"><i></i><span></span></div>
-      <div class="compare-dock"><label for="compare-amount">拆解程度</label>
-        <input id="compare-amount" type="range" min="0" max="100" value="45"><output>45%</output></div>
+      <div class="compare-bar">
+        <div class="compare-scale" aria-hidden="true"><i></i><span></span></div>
+        <div class="compare-tools" role="group" aria-label="显示方式">
+          <button type="button" data-compare-mode="side" aria-pressed="true">并排</button>
+          <button type="button" data-compare-mode="overlay" aria-pressed="false">重叠</button>
+          <button type="button" data-compare-labels aria-pressed="true">零件名</button>
+        </div>
+        <div class="compare-dock"><label for="compare-amount">拆解程度</label>
+          <input id="compare-amount" type="range" min="0" max="100" value="45"><output for="compare-amount">45%</output></div>
+      </div>
     </div>
     <div class="compare-diffs" aria-label="差异要点"></div>
     <div class="compare-notes"></div>
     <table class="compare-table"><thead><tr><th scope="col">项目</th><th scope="col" data-head="a"></th><th scope="col" data-head="b"></th></tr></thead><tbody></tbody></table>
   </div>`
   const host = root.querySelector<HTMLElement>('.compare-stage')!
+  const view = root.querySelector<HTMLElement>('.compare-view')!
   const status = root.querySelector<HTMLElement>('.compare-status')!
   const slider = root.querySelector<HTMLInputElement>('#compare-amount')!
   const output = root.querySelector('output')!
   const dock = root.querySelector<HTMLElement>('.compare-dock')!
   const layer = root.querySelector<HTMLElement>('.compare-labels')!
-  const scale = root.querySelector<HTMLElement>('.compare-scale')!
+  const scaleBar = root.querySelector<HTMLElement>('.compare-scale i')!
+  const scaleText = root.querySelector<HTMLElement>('.compare-scale span')!
   const [captionA, captionB] = root.querySelectorAll<HTMLElement>('[data-caption]')
   const [sideA, sideB] = root.querySelectorAll<HTMLSelectElement>('[data-side]')
   const part = root.querySelector<HTMLSelectElement>('[data-component]')!
-  let mode: 'side' | 'overlay' = 'side'
-  // A tall stage stacks the two views; captions and the divider follow.
-  new ResizeObserver(() => host.classList.toggle('stacked', host.clientHeight > host.clientWidth * 1.1)).observe(host)
   const fill = () => {
     sideA.innerHTML = sideOptions(kind, a)
     sideB.innerHTML = sideOptions(kind, b)
@@ -350,8 +352,8 @@ export function showCompare(root: HTMLElement, request = '') {
   const pick = (id: string) => kind.choices().find((c) => c.id === id)!
   const show = () => {
     void stage?.show(kind.detail, pick(a).model, pick(b).model).then((moving) => {
-      // Single cleats have nothing to take apart.
-      dock.hidden = !moving
+      // Only the latest pair can decide whether the slider has a clip to play.
+      if (moving !== undefined) dock.hidden = !moving
     })
   }
 
@@ -413,26 +415,48 @@ export function showCompare(root: HTMLElement, request = '') {
     show()
   }
 
-  // Labels sit at each part's centre; on one side, a label too close to one
-  // already placed is left out rather than stacked on top of it.
-  function labels(items: { side: number; id: string; x: number; y: number }[]) {
-    if (!labelsOn) {
-      layer.innerHTML = ''
-      return
-    }
-    const placed: { side: number; x: number; y: number }[] = []
-    const kept = items.filter((item) => {
-      const clash = placed.some((p) => p.side === item.side && Math.abs(p.x - item.x) < 86 && Math.abs(p.y - item.y) < 24)
-      if (!clash) placed.push(item)
-      return !clash
+  // A pair reports parts in model order. Reuse those slots while orbiting
+  // or scrubbing, and measure the actual names before testing for overlap.
+  const tags: HTMLSpanElement[] = []
+  function labels(items: CompareLabel[]) {
+    while (tags.length > items.length) tags.pop()!.remove()
+    items.forEach((item, i) => {
+      let tag = tags[i]
+      if (!tag) {
+        tag = document.createElement('span')
+        tag.className = 'compare-part'
+        layer.append(tag)
+        tags.push(tag)
+      }
+      const name = partLabel(kind, item.id, item.side ? b : a)
+      if (tag.textContent !== name) tag.textContent = name
+      if (tag.dataset.part !== item.id) tag.dataset.part = item.id
+      tag.classList.toggle('active', item.id === focus)
     })
-    layer.innerHTML = kept
-      .filter((item) => mode === 'side' || item.side === 0)
-      .map(
-        (item) =>
-          `<span class="compare-part${item.id === focus ? ' active' : ''}" data-part="${item.id}" style="left:${item.x}px;top:${item.y}px">${partLabel(kind, item.id, item.side ? b : a)}</span>`,
+    const rects = tags.map((tag, i) => {
+      const { x, y, viewport } = items[i]
+      const width = tag.offsetWidth
+      const height = tag.offsetHeight
+      const top = Math.max(viewport.y + 2, y - height / 2)
+      const left = Math.max(viewport.x + 4, Math.min(x - width / 2, viewport.x + viewport.w - width - 4))
+      return new DOMRect(Math.round(left), Math.round(top), width, height)
+    })
+    const placed: DOMRect[] = []
+    rects.forEach((rect, i) => {
+      const { x, y, viewport } = items[i]
+      const outside =
+        x < viewport.x || x > viewport.x + viewport.w ||
+        y < viewport.y - rect.height || rect.bottom > viewport.y + viewport.h
+      const clash = placed.some(
+        (r) => rect.left < r.right + 5 && rect.right > r.left - 5 &&
+          rect.top < r.bottom + 4 && rect.bottom > r.top - 4,
       )
-      .join('')
+      const tag = tags[i]
+      tag.style.visibility = outside || clash ? 'hidden' : ''
+      if (outside || clash) return
+      tag.style.transform = `translate(${rect.x}px, ${rect.y}px)`
+      placed.push(rect)
+    })
   }
 
   root.querySelector('form')!.onchange = (event) => {
@@ -453,40 +477,52 @@ export function showCompare(root: HTMLElement, request = '') {
   }
   for (const button of root.querySelectorAll<HTMLButtonElement>('[data-compare-mode]'))
     button.onclick = () => {
-      mode = button.dataset.compareMode === 'overlay' ? 'overlay' : 'side'
+      const mode = button.dataset.compareMode === 'overlay' ? 'overlay' : 'side'
       for (const other of root.querySelectorAll<HTMLElement>('[data-compare-mode]'))
         other.setAttribute('aria-pressed', String(other === button))
       host.classList.toggle('overlay', mode === 'overlay')
       stage?.setMode(mode)
     }
   root.querySelector<HTMLButtonElement>('[data-compare-labels]')!.onclick = (event) => {
-    labelsOn = !labelsOn
-    ;(event.currentTarget as HTMLElement).setAttribute('aria-pressed', String(labelsOn))
-    stage?.refit()
+    layer.hidden = !layer.hidden
+    ;(event.currentTarget as HTMLElement).setAttribute('aria-pressed', String(!layer.hidden))
+    if (!layer.hidden) stage?.invalidate()
   }
   fill()
   render()
+  root.querySelector<HTMLElement>('h1')!.focus({ preventScroll: true })
   if (document.body.classList.contains('static')) {
     host.classList.add('unsupported')
     status.textContent = '此设备未启用 WebGL 2，仅显示规格对比。'
-  } else {
-    status.textContent = '载入模型…'
-    void import('../scene/compare').then(({ startCompare }) => {
-      if (!host.isConnected) return
-      stage = startCompare(host, status, slider.valueAsNumber / 100, {
-        hover: (id) => focusPart(id),
-        labels,
-        scale: (mm, px) => {
-          scale.querySelector('i')!.style.width = px + 'px'
-          scale.querySelector('span')!.textContent = mm + ' mm'
-        },
-      })
-      slider.oninput = () => {
-        output.textContent = slider.value + '%'
-        stage?.setAmount(slider.valueAsNumber / 100)
-      }
-      show()
-    })
+    return
   }
-  root.querySelector<HTMLElement>('h1')!.focus({ preventScroll: true })
+  status.textContent = '载入模型…'
+  slider.oninput = () => {
+    output.textContent = slider.value + '%'
+    stage?.setAmount(slider.valueAsNumber / 100)
+  }
+  void openStage()
+
+  async function openStage() {
+    const { startCompare } = await import('../scene/compare')
+    // The user can leave or choose a display mode while the module loads.
+    if (root.hidden || !host.isConnected) return
+    stage = startCompare(view, status, slider.valueAsNumber / 100, {
+      loadFailed() {
+        status.innerHTML = '模型载入失败<button type="button" class="library-link">重试</button>'
+        status.querySelector('button')!.onclick = show
+      },
+      get labelsVisible() {
+        return !layer.hidden
+      },
+      hover: focusPart,
+      labels,
+      scale: (mm, px) => {
+        scaleBar.style.width = px + 'px'
+        if (scaleText.textContent !== mm + ' mm') scaleText.textContent = mm + ' mm'
+      },
+    })
+    if (host.classList.contains('overlay')) stage.setMode('overlay')
+    show()
+  }
 }

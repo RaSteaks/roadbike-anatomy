@@ -62,6 +62,9 @@ el('#app').innerHTML = `
 ${guideMarkup}`
 
 const slider = el<HTMLInputElement>('#slider')
+const amountOutput = el('output')
+const level = el('#level')
+const poster = el<HTMLImageElement>('#poster')
 const demo = el('#demo')
 const search = el<HTMLInputElement>('#search')
 const list = el('#results')
@@ -113,11 +116,21 @@ directory.onpointerup = (e) => {
 }
 directory.onpointercancel = () => (swipe = undefined)
 
+// A drag replaces the short slider tween repeatedly. Only swap the SVG
+// when the action shown on the playback button actually changes.
+function updateDemo(playing: boolean) {
+  const action = state.amount > 0.99 ? '重新组装' : '自动演示'
+  const label = playing ? '暂停演示' : action
+  if (demo.getAttribute('aria-label') === label) return
+  demo.setAttribute('aria-label', label)
+  demo.title = label === '自动演示' ? '开始拆解' : label
+  demo.innerHTML = icon(playing ? 'pause' : 'play')
+}
 function stop() {
-  tween?.kill()
+  if (!tween) return
+  tween.kill()
   tween = undefined
-  demo.innerHTML = icon('play')
-  demo.setAttribute('aria-label', state.amount > 0.99 ? '重新组装' : '自动演示')
+  updateDemo(false)
 }
 function animate(value: number, auto = false, duration = auto ? 2.1 : 0.14) {
   // A slider or play request takes precedence even before the model is ready.
@@ -133,10 +146,7 @@ function animate(value: number, auto = false, duration = auto ? 2.1 : 0.14) {
     notify('scrub')
     return
   }
-  if (auto) {
-    demo.innerHTML = icon('pause')
-    demo.setAttribute('aria-label', '暂停演示')
-  }
+  if (auto) updateDemo(true)
   tween = gsap.to(state, {
     amount: value,
     duration,
@@ -189,11 +199,13 @@ el('#labels').onclick = () => {
 }
 function labelMode() {
   const button = el('#labels')
-  const mode = !state.labels ? 'off' : state.partLabels ? 'parts' : 'systems'
+  const visibleMode = state.selected ? 'detail' : state.partLabels ? 'parts' : 'systems'
+  const mode = state.labels ? visibleMode : 'off'
   const label = {
     systems: '标注：六大系统 · 点击改为标注零件',
     parts: '标注：主要零件 · 点击关闭标注',
-    off: '标注已关闭 · 点击标注六大系统',
+    detail: '标注：部件 · 点击关闭标注',
+    off: state.selected ? '标注已关闭 · 点击标注零件' : '标注已关闭 · 点击标注六大系统',
   }[mode]
   button.dataset.mode = mode
   button.setAttribute('aria-pressed', String(state.labels))
@@ -643,11 +655,44 @@ document.addEventListener('keydown', (e) => {
   }
 })
 
+function updateAmount() {
+  const percent = Math.round(state.amount * 100)
+  if (!tween || tween.duration() > 0.3) slider.value = String(percent)
+  const value = percent + '%'
+  if (amountOutput.textContent !== value) {
+    slider.style.setProperty('--t', value)
+    amountOutput.textContent = value
+  }
+  const label = stage()
+  if (level.textContent !== label) {
+    level.textContent = label
+    level.hidden = !label
+  }
+  if (!tween) updateDemo(false)
+  updateBack()
+  // The touch hint shows only on the assembled bike, before anything is opened.
+  el('.dock').classList.toggle('home', !state.selected && !state.amount)
+  const shortcut = treeNav.querySelector<HTMLElement>('.row.current .row-open')
+  if (shortcut) {
+    const hide = !explodable()
+    if (shortcut.hidden !== hide) shortcut.hidden = hide
+  }
+  const mount = mechanism.querySelector('[data-mount]')
+  if (mount) mount.setAttribute('aria-pressed', String(state.mounted && state.amount === 0))
+  if (!poster.hidden && document.body.classList.contains('static')) {
+    const src = previewUrl(state.detailPreview ?? (percent > 45 ? 'exploded' : 'bike'))
+    if (poster.getAttribute('src') !== src) poster.src = src
+  }
+}
+
 subscribe((change) => {
   if (change === 'hub-phase') {
     updateHubPanel(mechanism)
     return
   }
+  // Slider input and automatic playback leave the profile and title intact.
+  if (change === 'scrub') return updateAmount()
+  if (change === 'labels') return labelMode()
   if (change === 'select') {
     closeCompare()
     library.hidden = true
@@ -694,20 +739,10 @@ subscribe((change) => {
     panel.scrollTop = scroll
     if (sheetOpen()) setSheet(true)
   }
-  if (change !== 'scrub' && change !== 'labels') {
-    mechanism.innerHTML = mechanismPanel()
-    if (state.hubDetail) updateHubPanel(mechanism)
-  }
-  // The current row's explode shortcut goes once there is nothing left to open.
-  const shortcut = treeNav.querySelector<HTMLElement>('.row.current .row-open')
-  if (shortcut) shortcut.hidden = !explodable()
-  const mount = mechanism.querySelector('[data-mount]')
-  if (mount) mount.setAttribute('aria-pressed', String(state.mounted && state.amount === 0))
-  demo.title = state.amount > 0.99 ? '重新组装' : '开始拆解'
+  mechanism.innerHTML = mechanismPanel()
+  if (state.hubDetail) updateHubPanel(mechanism)
   labelMode()
-  updateBack()
-  // The touch hint shows only on the assembled bike, before anything is opened.
-  el('.dock').classList.toggle('home', !state.selected && !state.amount)
+  updateAmount()
   // The title names what is in view; the chip beside it says whether it is
   // lifted out, opened, or a close-up model.
   const shown = state.selected
@@ -719,17 +754,7 @@ subscribe((change) => {
           ? '前花鼓'
           : partName(shown)
         : '整车视图'
-  const level = el('#level')
-  level.textContent = stage()
-  level.hidden = !level.textContent
-  const percent = Math.round(state.amount * 100)
-  if (!tween || tween.duration() > 0.3) slider.value = String(percent)
-  slider.style.setProperty('--t', percent + '%')
-  el('output').textContent = percent + '%'
-  const poster = el<HTMLImageElement>('#poster')
   poster.alt = (state.detail?.name_zh ?? '整车') + '渲染预览'
-  if (!poster.hidden && document.body.classList.contains('static'))
-    poster.src = previewUrl(state.detailPreview ?? (percent > 45 ? 'exploded' : 'bike'))
 })
 state.freehub = hubFreehubs.find((type) => type === build.groupset.driver) ?? 'HG'
 notify('select')

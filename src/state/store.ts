@@ -17,6 +17,10 @@ export const state = {
   selected: undefined as Part | undefined,
   detail: undefined as Part | undefined,
   amount: 0,
+  // Navigation and the viewer switch to the opened group at the same point.
+  get exploded() {
+    return this.amount > 0.08
+  },
   // Explode amount a newly opened detail scene animates to once it is shown.
   reveal: 0,
   clip: '',
