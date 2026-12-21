@@ -52,24 +52,6 @@ npm start
 
 打开 <http://127.0.0.1:9999/>。启动时 Vite 在内存中编译一次，模型和图片直接从 `public/` 读取，不使用 `dist/`。可用环境变量 `HOST`、`PORT` 修改监听地址和端口；更新代码后重启服务即可。
 
-### 本地开发
-
-```sh
-npm ci
-npm run validate   # 校验内容与模型
-npm run dev        # 开发服务器
-```
-
-`npm run build` 构建静态站点，`npm run preview` 预览 `dist/`。
-
-### 部署
-
-| 方式 | 适合 | 做法 |
-|---|---|---|
-| **GitHub Pages** | 纯静态托管 | 在 **Settings → Pages** 把 **Source** 设为 **GitHub Actions**，推送到 `main` 或手动运行 [Deploy to GitHub Pages](.github/workflows/pages.yml)。工作流会先校验内容，再按 Pages 路径构建发布。 |
-| **自有服务器** | 2 GB 共享 Linux 主机 | 运行 `bash deploy/install-service.sh` 安装 systemd 服务，详见[部署指南](deploy/README.md)。 |
-
-自有服务器部署后，用服务器上的一次性设置码在 `/manager` 创建管理员账号。管理面板可查看状态、修改账号，或从 GitHub `main` 分支拉取源码，构建成功后再切换网站版本。账号和网站版本保存在项目内的 `data/`。普通 `npm start` 和 GitHub Pages 不开放管理面板。
 
 ## 操作速查
 
