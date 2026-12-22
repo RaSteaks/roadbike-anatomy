@@ -1,5 +1,6 @@
 import options from '../../content/builds.json'
 import { hubSystem, wheelHub } from './hubs'
+import { rimBrake } from './rim'
 import type { HubSystem } from './hubs'
 import { readPreference, savePreference } from './storage'
 
@@ -13,8 +14,11 @@ export const frameBrands = [...new Set(options.frameset.map((frame) => frame.bra
     brand,
     models: options.frameset.filter((frame) => frame.brand === brand),
   }))
-export const depths = [28, 30, 32, 33, 35, 36, 40, 45, 48, 50, 51, 55, 58, 60, 62, 65, 80]
+export const depths = [21, 24, 27, 28, 30, 32, 33, 35, 36, 40, 45, 48, 50, 51, 55, 58, 60, 62, 65, 80]
 const minTireByRim = new Map([
+  [15, 23],
+  [17, 23],
+  [18, 23],
   [19, 23],
   [20, 23],
   [21, 25],
@@ -61,7 +65,7 @@ export function presetTires(wheel: (typeof options.wheelset)[number]): WheelSetu
   const nipple = wheel.internalNipples ? 'internal' : 'external'
   return {
     bed: wheel.hookless ? 'hookless' : 'hooked',
-    tire: 'tubeless',
+    tire: wheel.clincherOnly ? 'clincher' : 'tubeless',
     tireWidth: 28,
     nipple: wheel.monocoque ? 'molded' : nipple,
   }
@@ -119,10 +123,15 @@ export let build: Build = compatible({
   width: widths.find((x) => x === Number(saved.get('width'))) ?? wheels.width,
 })
 
-// The GLBs include teaching mounts even on disc-only frames. Only the
-// catalogue describes which brakes can actually be selected for a build.
+// The under-BB example is the BR-RS811-R with its in-line cable release.
+// Only the two Shimano cable lever kits are modelled with that rear unit.
+export function fitsFrame(frame: Build['frameset'], group: Build['groupset']) {
+  if (frame.brakes.includes('disc')) return true
+  return Boolean(group.rim) && (frame.rimMount !== 'under' || group.brand === 'Shimano')
+}
+
 export function canFitRimBrake(next: Build) {
-  return next.frameset.brakes.includes('rim') && Boolean(next.groupset.rim)
+  return next.frameset.brakes.includes('rim') && Boolean(next.groupset.rim) && fitsFrame(next.frameset, next.groupset)
 }
 
 // The cable option pairs a short-pull road lever with a third-party
@@ -135,6 +144,51 @@ export function brakeLever() {
   return build.brake === 'disc' ? build.groupset.disc : build.groupset.rim!
 }
 
+export function rimCaliper(side: 'front' | 'rear') {
+  const mount = build.frameset.rimMount
+  if (side === 'rear' && mount === 'under')
+    return { ...rimBrake('under'), seat: '五通下方双柱' }
+  const direct = mount === 'direct' || mount === 'under'
+  const id = mount ? (direct ? 'direct-' : 'center-') + build.groupset.id : 'center-dura-ace'
+  const reference = rimBrake(id)
+  const suffix = direct && reference.brand === 'Shimano' ? (side === 'front' ? '-F' : '-RS') : ''
+  const front = direct ? '前叉双柱' : '叉冠中心孔'
+  const rear = direct ? '后上叉双柱' : '后刹车桥中心孔'
+  return {
+    ...reference,
+    name: reference.brand === 'Shimano' ? reference.name + suffix : reference.label,
+    seat: side === 'front' ? front : rear,
+  }
+}
+
+export function wheelChoices(next: Build) {
+  // The 130 mm Shimano and OXiC examples carry HG. The two G3 sets
+  // also have a Campagnolo driver. Never put a bare disc rim under pads.
+  if (next.brake !== 'rim') return options.wheelset.filter((wheel) => !wheel.track)
+  return options.wheelset.filter((wheel) => wheel.track && (next.groupset.driver === 'HG' || wheel.g3))
+}
+
+export function wheelWidths(wheel: Build['wheelset']) {
+  if (!wheel.track || !wheel.outer) return widths.filter((width) => width >= 19)
+  const walls = wheel.outer - wheel.width
+  return widths.filter((width) => width + walls >= 20.8 && width + walls <= 28 && width <= 21)
+}
+
+export function quickReleaseFile(wheel = build.wheelset) {
+  if (!wheel.track || wheel.id === 'rs500') return 'quick-release'
+  return 'quick-release-' + wheel.id
+}
+
+function fitWheels(next: Build, wheel: Build['wheelset']) {
+  next.wheelset = wheel
+  Object.assign(next, presetTires(wheel))
+  next.hub = 'auto'
+  next.front = wheel.front
+  next.rear = wheel.rear
+  next.width = wheel.width
+  next.diameter = 622
+}
+
 // Keep the last control the rider chose. These are conservative teaching
 // combinations, not a tyre manufacturer's compatibility or pressure table.
 function compatible(next: Build, field?: string) {
@@ -142,17 +196,36 @@ function compatible(next: Build, field?: string) {
   // compatible lever, otherwise use a rim-capable series from the same brand.
   if (!next.frameset.brakes.includes('disc')) {
     next.brake = 'rim'
-    if (!next.groupset.rim) {
-      next.groupset = options.groupset.find((g) => g.brand === next.groupset.brand && g.rim)
+    if (!fitsFrame(next.frameset, next.groupset)) {
+      next.groupset = options.groupset.find((g) => g.brand === next.groupset.brand && fitsFrame(next.frameset, g))
         ?? defaults.groupset
     }
-    next.diameter = 622
-    next.tireWidth = Math.min(next.tireWidth, 30)
   } else if (
     (next.brake === 'rim' && !canFitRimBrake(next)) ||
     (next.brake === 'cable-disc' && !canFitCableDisc(next))
   ) {
     next.brake = 'disc'
+  }
+  const wheels = wheelChoices(next)
+  if (!wheels.includes(next.wheelset)) {
+    // Older saved rim builds referred to a disc wheel with an added strip.
+    // Keep the tyre size when substituting a wheel with a real braking land.
+    const tireWidth = next.tireWidth
+    fitWheels(next, wheels.find((w) => w.id === next.frameset.wheelset) ?? wheels[0])
+    next.tireWidth = tireWidth
+  }
+  const allowedWidths = wheelWidths(next.wheelset)
+  if (!allowedWidths.includes(next.width)) next.width = next.wheelset.width
+  if (next.brake === 'rim') {
+    next.diameter = 622
+    next.tireWidth = Math.min(next.tireWidth, 30)
+    next.hub = 'auto'
+    next.nipple = 'external'
+    next.bed = 'hooked'
+    if (next.tire === 'tubular' || next.wheelset.clincherOnly) next.tire = 'clincher'
+  } else {
+    if (next.front < 28) next.front = next.wheelset.front
+    if (next.rear < 28) next.rear = next.wheelset.rear
   }
   if (next.wheelset.monocoque || next.nipple === 'molded')
     next.nipple = presetTires(next.wheelset).nipple
@@ -167,7 +240,7 @@ function compatible(next: Build, field?: string) {
   if (next.tire === 'clincher' || next.bed === 'tubular') next.bed = 'hooked'
   if (field === 'tireWidth' && next.tireWidth === 23) next.bed = 'hooked'
   if (field === 'tireWidth') {
-    const compatibleWidths = widths.filter((w) => minTireByRim.get(w)! <= next.tireWidth)
+    const compatibleWidths = allowedWidths.filter((w) => minTireByRim.get(w)! <= next.tireWidth)
     next.width = Math.min(next.width, compatibleWidths.at(-1)!)
   }
   const minTire = minTireByRim.get(next.width)!
@@ -187,7 +260,8 @@ export function installedRotor(next: Build = build): Rotor {
   return rotorOption(next.rotor) ?? kitRotor(next)
 }
 
-export function blackIncHub() {
+export function comparisonHub() {
+  if (build.wheelset.hubName) return build.wheelset.hubName
   if (build.hub !== 'auto' || !build.wheelset.shell) return
   return 'Black Inc ' + build.wheelset.shell
 }
@@ -212,7 +286,7 @@ export function choose(field: string, value: string): Build {
   if (field === 'lettering') next.lettering = !build.lettering
   if (field === 'wordmark') next.wordmark = value === 'sworks' ? 'sworks' : 'brand'
   if (field === 'brand') {
-    const choices = options.groupset.filter((x) => x.brand === value)
+    const choices = options.groupset.filter((x) => x.brand === value && fitsFrame(next.frameset, x))
     next.groupset =
       choices.find((x) => x.shift === build.groupset.shift) ?? choices[0] ?? build.groupset
   }
@@ -231,24 +305,26 @@ export function choose(field: string, value: string): Build {
   }
   if (field === 'frameset')
     next.frameset = options.frameset.find((x) => x.id === value) ?? build.frameset
+  if (field === 'rimBuild') {
+    const frame = options.frameset.find((item) => item.id === value && item.rimMount)
+    if (!frame) return build
+    next.frameset = frame
+    field = 'pairing'
+  }
   if (field === 'cockpit' || field === 'barModel')
     next.cockpit = options.cockpit.find((x) => x.id === value) ?? build.cockpit
   if (field === 'hub') next.hub = hubSystem(value)?.id ?? 'auto'
   if (field === 'rotor') next.rotor = rotorOption(value)?.id ?? 'auto'
-  // Applying a reference pairing is explicit. Changing a frame alone keeps
-  // the rider's wheel dimensions, hub override and chosen handlebar.
-  if (field === 'pairing')
-    next.cockpit = options.cockpit.find((x) => x.id === build.frameset.cockpit) ?? build.cockpit
+  // A reference pairing is explicit. A frame-only change preserves compatible
+  // parts, while the rim examples can also load a complete reference kit.
+  if (field === 'pairing') {
+    next.cockpit = options.cockpit.find((x) => x.id === next.frameset.cockpit) ?? build.cockpit
+    next.groupset = options.groupset.find((x) => x.id === next.frameset.rimKit) ?? build.groupset
+  }
   if (field === 'wheelset' || field === 'pairing') {
-    const id = field === 'pairing' ? build.frameset.wheelset : value
+    const id = field === 'pairing' ? next.frameset.wheelset : value
     const preset = options.wheelset.find((x) => x.id === id) ?? build.wheelset
-    next.wheelset = preset
-    Object.assign(next, presetTires(preset))
-    next.hub = 'auto'
-    next.front = preset.front
-    next.rear = preset.rear
-    next.width = preset.width
-    next.diameter = 622
+    fitWheels(next, preset)
   }
   if (field === 'brake') next.brake = readChoice(brakes, value, build.brake)
   if (field === 'front' || field === 'rear' || field === 'diameter' || field === 'width') {

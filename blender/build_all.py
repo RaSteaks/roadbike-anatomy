@@ -9,8 +9,9 @@ from config import BUILDS, CATEGORIES, PUBLIC
 from lib.hierarchy import empty, node
 from details import (hub_dt_ratchet, hub_pawl, hub_shimano, hub_enve, hub_onyx, headset, rim_section, crankset_bb,
                      front_derailleur, rear_derailleur, chain, caliper, shifter, saddle_layers,
-                     pedal_cleat, pedal_speedplay, cleats, cassette, cable_caliper, rim_brake, rotor, valves)
-from parts import frameset, wheelset, groupset, cockpit, saddle, pedals
+                     pedal_cleat, pedal_speedplay, cleats, cassette, cable_caliper, rim_brake, rotor, valves,
+                     quick_release, brake_cable)
+from parts import frameset, wheelset, groupset, cockpit, saddle, pedals, rim_bike
 from render_previews import render
 from lib.anim import explode, pose
 from parts.rotors import TYPES as ROTORS
@@ -33,12 +34,17 @@ def export(name):
     print('Exported', path.name, path.stat().st_size, 'bytes')
 
 
-def replacement(module, option):
+def replacement(module, option, *, qr=False):
     # Keep the same local part origins as the bike. Only these mesh children
     # will be swapped in the browser, leaving the animated carriers intact.
     root = empty('Option')
     if module is cockpit:
         cockpit.road_bar(root,option)
+    elif module is groupset and qr:
+        groupset.build(root,option,qr=True)
+    elif module is wheelset and option.get('track'):
+        from parts import rim_wheels
+        rim_wheels.build(root,option)
     elif module is wheelset and 'spokes' in option:
         from parts import black_inc
         black_inc.build(root,option)
@@ -106,7 +112,8 @@ def thumbnail(scene, option, category):
                            obj.get('driver','') not in ('','HG L2' if style=='c36' else 'HG') or
                            obj.get('lacing','') not in ('','2to1' if style in ('c36','rapide') else 'equal') or
                            not parent or parent.get('id') not in keys or
-                           obj.get('brake')=='rim' or obj.get('nipple',nipple)!=nipple or obj.name.endswith(hidden_side)
+                           (obj.get('brake')=='rim' and not (option.get('track') or option.get('rimMount'))) or
+                           obj.get('nipple',nipple)!=nipple or obj.name.endswith(hidden_side)
                            or obj.get('wordmark')=='sworks')
     render('options/'+option['id'], direction, 240)
 
@@ -120,8 +127,19 @@ def build(name, make):
                    'detail/hub-onyx': hub_dt_ratchet.REV}
     scene.frame_start, scene.frame_end = 0, revolutions.get(name,120)
     scene.frame_set(0)
+    if name.startswith('rim/'):
+        if '--skip-previews' in sys.argv:
+            return
+        (PUBLIC/'previews/rim').mkdir(parents=True, exist_ok=True)
+        make()
+        render(name, (.32,-1,.17),1280)
+        scene.frame_set(60)
+        render(name+'-exploded', (.43,-1,.38),1280)
+        return
     root = make()
-    option = name.startswith(('options/', 'thumbs/'))
+    # QR drivetrains are assembly inserts too. Their carriers and L2
+    # actions already live in bike.glb, unlike standalone L3 variants.
+    option = name.startswith(('options/', 'thumbs/', 'variants/qr-'))
     if not option:
         explode(root, name != 'bike')
     scene.frame_set(0)
@@ -130,7 +148,9 @@ def build(name, make):
     rest = [(obj, obj.matrix_basis.copy()) for obj in scene.objects]
     if not name.startswith('thumbs/'):
         export(name)
-    if '--skip-previews' in sys.argv or name.startswith(('variants/', 'options/rotor-')):
+    variant_view = next((view for view in ('rim-brake','quick-release')
+                         if name.startswith('variants/'+view+'-')), None)
+    if '--skip-previews' in sys.argv or name.startswith('options/rotor-') or (name.startswith('variants/') and not variant_view):
         return
     for obj, matrix in rest:
         obj.matrix_basis = matrix
@@ -141,7 +161,7 @@ def build(name, make):
         if (obj.get('meter') not in (None,'passive','crank') or obj.get('internal') or obj.get('tube')
                 or obj.get('bed') not in (None,'hookless','beaded') or obj.get('nipple','external')!='external'
                 or obj.get('hubStyle','zipp')!='zipp' or obj.get('lacing')=='2to1' or (obj.get('optional') and name=='bike') or obj.get('cockpit')=='split' or obj.get('shift')=='mechanical'
-                or obj.get('brake')=='rim' or obj.get('actuation')=='cable'
+                or obj.get('brake')=='rim' or obj.get('track') or obj.get('actuation')=='cable'
                 or obj.get('teeth') not in (None,60 if name=='detail/hub-enve' else 36)
                 or obj.get('hubSystem') in ('classic','zr1') or obj.get('rotorType') not in (None,'freeza')
                 or obj.get('chainType') not in (None,'m9100')
@@ -170,8 +190,9 @@ def build(name, make):
                  'detail/crankset-bb': (1,-.68,.29),
                  'detail/chain': (.76,-.65,.72), 'detail/rim-section': (1,-.41,.35),
                  'detail/saddle-layers': (.67,-1,.44), 'detail/rear-derailleur': (.88,-1,.28),
-                 'detail/valves': (.22,-1,.38), 'detail/rotor': rotor.VIEW}
-        direction = views.get(name, (.46,-1,.32))
+                 'detail/valves': (.22,-1,.38), 'detail/rotor': rotor.VIEW,
+                 'detail/quick-release': (1,-.36,.5), 'detail/brake-cable': (.23,-1,.39)}
+        direction = views.get('detail/'+variant_view if variant_view else name, (.46,-1,.32))
         render(name.split('/')[-1], direction)
         # The WebGL fallback uses a still for each mechanism even when two
         # alternatives share a GLB. Do not unhide unused driver meshes.
@@ -211,13 +232,27 @@ if __name__ == '__main__' and bpy.app.background:
         jobs['variants/cleat-'+kind] = partial(cleats.build, kind)
     for module in (hub_dt_ratchet, hub_pawl, hub_shimano, hub_enve, hub_onyx, headset, rim_section, crankset_bb,
                    front_derailleur, rear_derailleur, chain, caliper, shifter, saddle_layers,
-                   pedal_cleat, cassette, cable_caliper, rim_brake, rotor, valves):
+                   pedal_cleat, cassette, cable_caliper, rim_brake, rotor, valves, quick_release, brake_cable):
         jobs['detail/'+module.__name__.split('.')[-1].replace('_','-')] = module.build
     for item in BUILDS['cockpit']:
         if item['id']!=item['type']:
             jobs['options/'+item['id']] = partial(replacement, cockpit, item)
     for item in BUILDS['rotor'][1:]:
         jobs['options/'+item['id']] = partial(rotor_option, item['type'])
+    for item in BUILDS['frameset']:
+        if item.get('rimMount'):
+            jobs['rim/'+item['id']] = partial(rim_bike.build,item)
+    for item in BUILDS['wheelset']:
+        if item.get('track') and item['id']!='rs500':
+            jobs['variants/quick-release-'+item['id']] = partial(quick_release.build,item)
+    for item in BUILDS['groupset']:
+        if item.get('rim'):
+            jobs['variants/qr-'+item['id']] = partial(replacement,groupset,item,qr=True)
+            for mount in ('center','direct'):
+                if item['id']=='dura-ace' and mount=='center':
+                    continue  # Shared with the standalone directory comparison.
+                jobs['variants/rim-brake-'+mount+'-'+item['id']] = partial(rim_brake.build,item['id'],mount=='direct')
+    jobs['variants/rim-brake-under'] = partial(rim_brake.build,'under',True)
     for key, module in [('frameset', frameset), ('groupset', groupset), ('wheelset', wheelset)]:
         for item in BUILDS[key][1:]:
             prefix = 'thumbs/' if key=='wheelset' and 'spokes' not in item else 'options/'

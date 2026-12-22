@@ -1,132 +1,132 @@
-from math import acos, atan2, cos, hypot, pi, radians, sin
+"""The same shoe slots and linkages as the QR bike, with real pivot centres."""
+from math import pi, radians
 from mathutils import Euler, Matrix
 from lib.anim import move, track
 from lib.geom import O, X, Y, Z, Shape, Vector
 from lib.hierarchy import empty, node, part
-from parts.brakes import (RIM_ANCHOR, RIM_BARREL, RIM_PIVOT, RIM_RADIUS, rim_arm,
-                          rim_barrel, rim_clamp, rim_mount_hardware, rim_return_spring, rim_shoe)
-
+from parts import rim_calipers
+from parts.brakes import RIM_RADIUS
+from parts.rim_calipers import BARREL, CLAMP
 
 CLIP = 'mech_rim_brake'
-OPEN = radians(2)
-TRACK_FACE = 14.46
-BARREL = Vector((5,29,RIM_BARREL))
-CLAMP = Vector((15,29,RIM_ANCHOR))
+TRACK_FACE = 14
 TIMING = ((0,0), (18,1), (38,1), (60,0))
 
 
-def build():
+def build(kit='dura-ace',direct=False):
     root = empty('RimBrake')
-    g = part(root, 'rim-brake-pivots', (-58,0,30), Z*47, direction=(-1,-.65,.34))
-    rim_mount_hardware(g, O, X, Z)
+    root['design'] = kit
+    root['mount'] = 'direct' if direct else 'center'
+    g = part(root, 'rim-brake-mount', (-85,0,20), Z*40-X*19, direction=(-1,-.65,.34))
+    # A section of the support makes the distinction clear even after the
+    # mounting bolts have been pulled out of the central bore or paired bosses.
+    if direct:
+        for s in (-1,1):
+            p = rim_calipers.pivot(kit,True,s)
+            g.ring(p-X*16,X,8,2.54,20,'paint',44,.72)
+            g.ring(p-X*7,X,6.8,2.51,2.3,'alloy',36)
+            g.tube([p-X*24-Z*18,p-X*21,p-X*21+Z*17],[(5,7),(7,9),(6,8)],'paint',24,Y)
+    else:
+        center=Z*48-X*14
+        g.ring(center,X,8.9,3.22,18.6,'paint',48,.67)
+        g.ring(center+X*8.6,X,7.8,3.18,2,'alloy',32)
+        for s in (-1,1):
+            g.tube([center+Y*s*5,center+Y*s*16-Z*4,center+Y*s*26-Z*15],
+                   [(6.5,7),(6,6.5),(6.2,7)],'paint',26,X)
+    g.finish()
+    g = part(root, 'rim-brake-pivots', (-40,0,42), Z*42, direction=(-1,-.65,.34))
+    rim_calipers.hardware(g,kit,direct)
     g.finish()
 
-    arms = node(root, 'rim-brake-arms', (29,0,34), Z*36, direction=(1,-.53,.24))
-    shoes = node(root, 'rim-brake-shoes', (47,0,-29), O, direction=(.6,-1,.26))
-    adjuster = node(root, 'rim-brake-adjuster', (13,61,29), BARREL+Z*5, direction=(1,.75,.25))
-    motion = []
+    arms = node(root, 'rim-brake-arms', (31,0,43), Z*36, direction=(1,-.53,.24))
+    shoes = node(root, 'rim-brake-shoes', (61,0,-23), O, direction=(.6,-1,.26))
+    inserts = node(root, 'rim-brake-inserts', (89,0,-54), O, direction=(.6,-1,.26))
+    adjuster = node(root, 'rim-brake-adjuster', (8,-66,31), BARREL, direction=(1,-.75,.25))
+    angles={}
     for side, label in ((-1,'Left'), (1,'Right')):
-        pivot = Y*side*23+Z*RIM_PIVOT
-        anchor = empty('RimArm'+label, arms, pivot)
-        g = Shape(anchor)
-        rim_arm(g, O, X, Z, side)
-        cable_lever(g, side)
-        set_open(g, pivot, side)
-        move(anchor, 'L3_explode', Y*side*21, 1)
-        motion.append((anchor, side))
-
-        anchor = empty('RimShoe'+label, shoes, pivot)
-        g = Shape(anchor)
-        rim_shoe(g, O, X, Z, side)
-        if side == 1:
-            # Solve for the first point on the pad that reaches the steel face.
-            # The actual chamfered shoe shares its mesh with the assembled bike.
-            y = TRACK_FACE-pivot.y
-            close = min(atan2(v.z-pivot.z,v.y-pivot.y)+acos(y/hypot(v.y-pivot.y,v.z-pivot.z))
-                        for v in g.verts)
-        set_open(g, pivot, side)
-        move(anchor, 'L3_explode', Y*side*35, 2)
-        motion.append((anchor, side))
-
-        anchor = empty('RimCableStop'+label, adjuster, pivot)
-        g = Shape(anchor)
-        if side == 1:
-            rim_barrel(g, BARREL, Z)
-            g.tube([BARREL+Z*10, BARREL+Z*24, BARREL+X*5+Z*33], 2.8, 'black', 18)
-        else:
-            rim_clamp(g, CLAMP, X, Z)
-            g.rod(CLAMP,CLAMP+Y*3-Z*15, .78, 'steel', 12)
-            g.rod(CLAMP+Y*2.7-Z*13.5,CLAMP+Y*3-Z*15, 1.25, 'alloy', 12)
-        set_open(g, pivot, side)
-        motion.append((anchor, side))
-
-    for obj, side in motion:
-        track(obj, CLIP, {'rotation_euler': [(frame,Euler((-side*(OPEN+close)*gain,0,0)))
-                                              for frame,gain in TIMING]})
-    exposed_wire(adjuster, close)
-
-    g = part(root, 'rim-brake-spring', (-41,-61,22), Z*45, direction=(-.8,-1,.35))
-    rim_return_spring(g, O, X, Z)
-    # Approximate the steel bow's change of span from its two contact ends.
-    # The midpoint stays on the fixed bridge as the arms pull the ends inwards.
-    g.verts[:] = [Vector((v.x,v.y*spring_span(OPEN),v.z)) for v in g.verts]
+        pivot=rim_calipers.pivot(kit,direct,side)
+        # Solve the approach separately. With an offset central pivot a
+        # symmetric rotation would push one block through the braking land.
+        anchor=empty('RimInsert'+label,inserts,pivot)
+        g=Shape(anchor)
+        rim_calipers.insert(g,kit,side)
+        lo,hi=0,radians(6)
+        for _ in range(20):
+            mid=(lo+hi)/2
+            rotation=Matrix.Rotation(-side*mid,3,'X')
+            gap=min(side*(pivot+rotation@(p-pivot)).y for p in g.verts)-TRACK_FACE
+            if gap>0:
+                lo=mid
+            else:
+                hi=mid
+        angles[side]=-side*lo
+        g.finish()
+        move(anchor,'L3_explode',Y*side*19,3)
+        motion=[anchor]
+        for parent,name,make,distance in (
+            (arms,'RimArm',rim_calipers.arm,21),
+            (shoes,'RimShoe',rim_calipers.holder,38),
+            (adjuster,'RimCableStop',rim_calipers.adjuster,0),
+        ):
+            anchor=empty(name+label,parent,pivot)
+            g=Shape(anchor)
+            if parent==arms:
+                make(g,kit,direct,side)
+            else:
+                make(g,kit,side)
+            if parent==adjuster:
+                if side<0:
+                    g.tube([BARREL+Z*10,BARREL+Z*24,BARREL+X*5+Z*33],2.48,'black',18)
+                else:
+                    tail=CLAMP+Vector((3,-3,-16))
+                    g.rod(CLAMP+X*2.2,tail,.78,'steel',12)
+                    g.rod(CLAMP.lerp(tail,.8),tail,1.27,'alloy',12)
+            mesh=g.finish()
+            if parent==arms and side>0:
+                rim_calipers.arm_mark(mesh,kit,direct)
+            if distance:
+                move(anchor,'L3_explode',Y*side*distance,1)
+            motion.append(anchor)
+        for obj in motion:
+            track(obj,CLIP,{'rotation_euler':[(frame,Euler((angles[side]*gain,0,0)))
+                                               for frame,gain in TIMING]})
+    exposed_wire(adjuster,kit,direct,angles)
+    g = part(root, 'rim-brake-spring', (-27,55,28), Z*39, direction=(-.8,-1,.35))
+    rim_calipers.spring(g,kit)
     g.finish()
-    track(g.parent, CLIP, {'scale': [(f,Vector((1,spring_span(OPEN-(OPEN+close)*gain)/spring_span(OPEN),1)))
-                                      for f,gain in TIMING]})
-
-    g = part(root, 'rim-brake-track', (0,0,-66), Z*2, direction=(.68,-1,.35))
+    # The bow flexes between its seats. Only its span changes in this cutaway.
+    track(g.parent,CLIP,{'scale':[(f,Vector((1,1-.023*gain,1))) for f,gain in TIMING]})
+    g = part(root, 'rim-brake-track', (0,0,-76), Z*2, direction=(.68,-1,.35))
     axle = -Z*RIM_RADIUS
-    span, start = .28, pi/2-.14
-    g.lathe(axle, Y, [(-14,299), (-14,309), (-12,311), (12,311), (14,309),
-                       (14,299),(10,295),(-10,295)], 'rim', 56, span, start)
+    span, start = .32, pi/2-.16
+    g.lathe(axle, Y, [(-13.67,299),(-13.67,309),(-12,311),(12,311),(13.67,309),
+                       (13.67,299),(10,291),(0,285),(-10,291)], 'rim',64,span,start)
     for s in (-1,1):
-        g.ring(axle+Y*s*(TRACK_FACE-.29),Y,310,298,.58,'alloy',56,.12,span,start)
-        for radius in (300,304,308):
-            g.ring(axle+Y*s*(TRACK_FACE-.07),Y,radius+.24,radius,.12,'steel',56,0,span,start)
+        g.ring(axle+Y*s*(TRACK_FACE-.21),Y,310,298,.42,'machined',64,.11,span,start)
+        for radius in (299,303,309):
+            g.ring(axle+Y*s*(TRACK_FACE-.035),Y,radius+.16,radius,.07,'steel',64,0,span,start)
     g.finish()
     return root
 
 
-def set_open(g, pivot, side):
-    # Bake the visible running clearance into the rest mesh. Both NLA clips
-    # then start at zero rotation while their pivots remain in the same place.
-    rotation = Matrix.Rotation(side*OPEN, 3, 'X')
-    g.verts[:] = [pivot+rotation@(v-pivot) for v in g.verts]
-    g.finish()
-
-
-def cable_lever(g, side):
-    # In this side-pull arrangement the short arm carries the housing stop.
-    # The other arm crosses to the anchor, so cable tension closes both shoes.
-    points = [(6,23,RIM_PIVOT),(5,32,51),(5,33,58),BARREL] if side == 1 else [
-        (6,-23,RIM_PIVOT),(13,-11,48),(15,11,49),CLAMP]
-    g.tube(points, [(5.5,5.8),(4.7,4.7),(4.2,4.4),(4.1,4.6)], 'ink', 20, X)
-
-
-def spring_span(theta):
-    # The spring ends sit at ±24 mm and an average of 36.5 mm above the pads.
-    return cos(theta)+(RIM_PIVOT-36.5)*sin(theta)/24
-
-
-def exposed_wire(parent, close):
-    def end(point, side, theta):
-        pivot = Y*side*23+Z*RIM_PIVOT
-        return pivot+Matrix.Rotation(side*theta,3,'X')@(point-pivot)
-
-    points = []
-    for frame, gain in TIMING:
-        theta = OPEN-(OPEN+close)*gain
-        start = end(BARREL-Z*2, 1, theta)
-        tip = end(CLAMP+X*3, -1, theta)
+def exposed_wire(parent,kit,direct,angles):
+    # Bake both moving cable endpoints, including the different lever radii.
+    def end(point,side,gain):
+        pivot=rim_calipers.pivot(kit,direct,side)
+        return pivot+Matrix.Rotation(angles[side]*gain,3,'X')@(point-pivot)
+    points=[]
+    for frame,gain in TIMING:
+        start=end(BARREL-Z*4,-1,gain)
+        tip=end(CLAMP+X*2.2,1,gain)
         points.append((frame,start,tip-start))
-    _, origin, first = points[0]
-    wire = empty('RimCablePull', parent, origin)
-    wire.rotation_mode = 'QUATERNION'
-    wire.rotation_quaternion = first.to_track_quat('Z','Y')
-    g = Shape(wire)
-    g.rod(origin, origin+Z*first.length,.78,'steel',12)
+    _,origin,first=points[0]
+    wire=empty('RimCablePull',parent,origin)
+    wire.rotation_mode='QUATERNION'
+    wire.rotation_quaternion=first.to_track_quat('Z','Y')
+    g=Shape(wire)
+    g.rod(origin,origin+Z*first.length,.78,'steel',12)
     g.finish()
-    center = Vector(parent['origin_mm'])
+    center=Vector(parent['origin_mm'])
     track(wire, CLIP, {
         'location': [(f,(start-center)*.001) for f,start,_ in points],
         'rotation_quaternion': [(f,v.to_track_quat('Z','Y')) for f,_,v in points],

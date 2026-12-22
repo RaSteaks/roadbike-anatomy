@@ -1,5 +1,6 @@
 import { readModel } from './glb.mjs'
 import { checkMotion } from './check-motion.mjs'
+import { tipGroups } from '../src/content/tips.ts'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { NodeIO } from '@gltf-transform/core'
@@ -51,11 +52,24 @@ function validate(node, level) {
   for (const child of node.children ?? []) validate(child, level + 1)
 }
 for (const category of catalog) validate(category, 1)
+// Validate the same tip data the browser reads, including on builds without
+// optional close-ups. Every article must have a stable catalogue target.
+const tipIds = new Set()
+for (const group of tipGroups) {
+  for (const tip of group.items) {
+    assert.match(tip.id, /^[a-z][a-z0-9-]+$/)
+    assert(!tipIds.has(tip.id), 'Duplicate tip: ' + tip.id)
+    tipIds.add(tip.id)
+    assert(parts.has(tip.part), `Tip ${tip.id} refers to missing part ${tip.part}`)
+    assert(tip.source[1].startsWith('https://'), tip.id + ' source')
+  }
+}
+console.log(`Tips 通过 · ${tipGroups.length} 类 · ${tipIds.size} 条技巧及关联零件`)
 // The groupset's parts are listed under its three jobs.
 for (const child of parts.get('groupset').children)
   assert(['shift', 'drive', 'brake'].includes(child.role), child.id + ' role')
 const details = [...parts.values()].filter((p) => p.detail)
-assert.equal(details.length, 20)
+assert.equal(details.length, 22)
 console.log(`内容通过 · ${catalog.length} 大类 · ${parts.size} 节点 · ${details.length} 细节场景`)
 
 // Groupset series and the brand-and-tier ladders of each part: every
@@ -186,6 +200,15 @@ for (const item of options.groupset) {
   assert(new Set(urls).size > 10, title + ' needs more than ten distinct references')
 }
 console.log('建模参考通过 ·', options.groupset.length, '套独立图板')
+const rimBoards = readFileSync('docs/RIM-REFERENCES.md', 'utf8')
+const rimLinks = [...rimBoards.matchAll(/\[(\d{3}) [^\]]+\]\(<(https:\/\/[^>]+)>\)/g)]
+assert(rimLinks.length >= 365)
+assert.equal(new Set(rimLinks.map((m) => m[2])).size, rimLinks.length)
+for (const [index, entry] of rimLinks.entries()) {
+  assert.equal(Number(entry[1]), index + 1)
+  assert.doesNotMatch(entry[0], /rotor|center.?lock|disc[ -]?brake|碟/i)
+}
+console.log('圈刹图板通过 ·', rimLinks.length, '张独立参考')
 const expected = new Map(
   bike.json.nodes.filter((n) => n.name.startsWith('SUB_')).map((n) => [n.name, n]),
 )
@@ -201,9 +224,28 @@ for (const [category, items] of Object.entries(options)) {
       const frame = index ? readModel('options/' + item.id) : bike
       if (item.axle === 'qr') {
         assert.deepEqual(item.brakes, ['rim'], item.id)
+        assert(['center', 'direct', 'under'].includes(item.rimMount))
+        assert(options.groupset.find((g) => g.id === item.rimKit)?.rim, item.id)
+        assert(options.wheelset.find((w) => w.id === item.wheelset)?.track, item.id)
+        for (const suffix of ['', '-exploded'])
+          assert(readFileSync('public/previews/rim/' + item.id + suffix + '.png').length, item.id)
         assert(!frame.json.nodes.some((n) => n.extras?.brake === 'disc'), item.id)
         for (const name of ['frame-rim-mount', 'fork-rim-mount', 'rim-brake-front', 'rim-brake-rear'])
           assert(frame.json.nodes.some((n) => n.name === 'MESH_' + name), item.id + ' ' + name)
+        for (const side of ['front', 'rear']) {
+          const mount = frame.json.nodes.find((n) => n.name === (side === 'front' ? 'MESH_fork-rim-mount' : 'MESH_frame-rim-mount'))
+          const direct = item.rimMount !== 'center'
+          assert.equal(mount.extras.posts ?? 1, direct ? 2 : 1, item.id)
+          const arms = frame.json.nodes.filter((n) => n.extras?.rimKit && n.name.endsWith('-' + side))
+          const designs = item.rimMount === 'under'
+            ? (side === 'rear' ? ['under'] : ['dura-ace', 'ultegra'])
+            : ['dura-ace', 'ultegra', 'rival', 'chorus']
+          assert.deepEqual(arms.map((n) => n.extras.rimKit).sort(), designs.sort(), item.id + ' ' + side)
+          for (const arm of arms) {
+            assert.equal(arm.extras.rimMount, direct ? 'direct' : 'center')
+            assert.equal(arm.extras.rim_radial.length, 3)
+          }
+        }
       }
       assert(
         frame.json.nodes.some((n) => n.name === 'MESH_frame-name' && n.extras.lettering),
@@ -224,6 +266,18 @@ for (const [category, items] of Object.entries(options)) {
           )
     }
     if (category === 'groupset') {
+      if (item.rim) {
+        const qr = readModel('variants/qr-' + item.id)
+        assert(qr.bytes < 2000000)
+        assert.equal(qr.json.animations?.length ?? 0, 0, item.id + ' inherits the bike carriers')
+        assert(!qr.json.nodes.some((n) => n.extras?.brake === 'disc' || n.extras?.actuation === 'hydraulic'))
+        assert(qr.json.nodes.some((n) => n.name === 'MESH_hood-cable'))
+        const regular = index ? readModel('options/' + item.id) : bike
+        const anchors = (file) => file.json.nodes.filter((n) => n.name.startsWith('SUB_'))
+        for (const { name, extras } of anchors(qr)) {
+          assert.deepEqual(extras.origin_mm, anchors(regular).find((n) => n.name === name).extras.origin_mm, name)
+        }
+      }
       const shifter = readModel(index ? 'variants/' + item.id + '-shifter' : 'detail/shifter')
       for (const [id, kind] of [['shifter-master', 'hydraulic'], ['shifter-cable', 'cable']]) {
         const part = shifter.json.nodes.find((n) => n.extras?.id === id)
@@ -244,6 +298,21 @@ for (const [category, items] of Object.entries(options)) {
     if (category === 'wheelset' && !item.spokes) continue
     const { json, bytes } = readModel('options/' + item.id)
     assert(bytes < 2000000, item.id)
+    if (category === 'wheelset' && item.track) {
+      assert(!json.nodes.some((n) => /rotor|disc/.test(n.name)), item.id)
+      const sample = item.id === 'rs500'
+      const id = sample ? 'quick-release' : 'quick-release-' + item.id
+      const cutaway = readModel((sample ? 'detail/' : 'variants/') + id)
+      assert.equal(cutaway.json.nodes.find((n) => n.name === 'QuickRelease')?.extras.wheel, item.id)
+      assert(readFileSync('public/previews/' + id + '.png').length)
+      checkNodes(cutaway.json, parts.get('thru-axle').children)
+      assert.deepEqual(cutaway.json.animations.map((clip) => clip.name).sort(), ['L3_explode', 'mech_qr'])
+      for (const side of ['front', 'rear']) {
+        const land = json.nodes.find((n) => n.name === 'MESH_brake-track-' + side)
+        assert.equal(land?.extras.track, item.track, item.id)
+        assert.equal(land?.extras.brake, 'rim', item.id)
+      }
+    }
     const ids = {
       frameset: [
         'frame', 'fork', 'seatpost',
@@ -302,6 +371,13 @@ for (const [category, items] of Object.entries(options)) {
       )
     }
   }
+}
+for (const variant of readdirSync('public/models/variants').filter((f) => f.startsWith('rim-brake-'))) {
+  const name = variant.slice(0, -4)
+  const { json } = readModel('variants/' + name)
+  checkNodes(json, parts.get('rim-brake').children)
+  assert.deepEqual(json.animations.map((clip) => clip.name).sort(), ['L3_explode', 'mech_rim_brake'])
+  assert(readFileSync('public/previews/' + name + '.png').length, name)
 }
 // Every construction in the selector has a still and its own variant in the
 // detail scene, under exactly the layers the directory lists for it.

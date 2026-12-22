@@ -67,8 +67,8 @@ export function wheelAdjustment(nodes: Map<string, Object3D>, preset = defaults.
         const depth = build[section ? state.wheel : side] / 1000
         const baseline = section ? 0.046 : preset[side] / 1000
         const offset = difference - depth + baseline
-        // The brake tracks stay on the stock wheel carriers even when a
-        // replacement rim has a different outside width. Move pads with them.
+        // A QR wheel is drawn at its own outside width. Only the pads and
+        // the legacy standalone comparison start from the common 28 mm datum.
         const wall = build.wheelset.outer
         const widthChange = wall
           ? wall - 28 + build.width - build.wheelset.width
@@ -100,13 +100,21 @@ export function wheelAdjustment(nodes: Map<string, Object3D>, preset = defaults.
               shift += Math.max(0, height) * (scale - 1)
             } else if (id === 'rim' || section) {
               // Keep the lip and brake track intact when changing fairing depth.
-              const lip = section ? 0.005 : 0.013
+              const lip = section && !build.wheelset.track ? 0.005 : 0.013
               if (!track && r < 0.311 - lip)
                 shift += (baseline - depth) * ((0.311 - lip - r) / (baseline - lip))
               if (section) {
-                point.z *= build.width / 22
+                // Map the bead and the two braking faces independently.
+                // RS500 and Bora have different wall thicknesses at the same
+                // custom inner width. Don't scale the friction land with it.
+                const y = Math.abs(point.z)
+                if (build.wheelset.track && y > 0.011 && (id === 'rim-wall' || id === 'rim-bed')) {
+                  const shell = (28 + widthChange - build.width) / 2000
+                  point.z = Math.sign(point.z) * (build.width / 2000 + shell * (y - 0.011) / 0.003)
+                } else point.z *= build.width / 22
               } else if (track) {
-                point.z += (Math.sign(point.z) * widthChange) / 2000
+                const change = preset.track ? build.width - preset.width : widthChange
+                point.z += (Math.sign(point.z) * change) / 2000
               } else {
                 // Keep the authored external width and sidewall lettering
                 // together when applying a custom internal width.

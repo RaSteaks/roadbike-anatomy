@@ -1,5 +1,5 @@
 from math import pi, tau, acos, atan2
-from config import BB, ARM, REAR, BARS, BAR, TOP, SEAT, STEM, HEAD, BUILDS
+from config import BB, ARM, REAR, BARS, BAR, TOP, SEAT, STEM, HEAD, BUILDS, QR_INSET
 from lib.geom import X, Y, Z, Vector, radial, curve, Shape
 from lib.hierarchy import part
 from parts.crankset import arm_mark, finish_crank, crank, spider, chainring, spindle_radius, pitch_radius
@@ -14,14 +14,14 @@ GUIDE = REAR + Vector((13, -46, -64))
 SHIFTER_PIVOT = BARS+X*145-Z*14
 
 
-def cassette_layout(option):
+def cassette_layout(option, inset=0):
     start, pitch = {
         'HG': (28.5, 3.55 if len(option['cogs']) == 11 else 3.45),
         'XDR': (27.2, 3.62),
         'N3W': (27.5, 3.48),
     }[option['driver']]
     selected = round((RING_OFFSETS[0]-start)/pitch)
-    return [start+j*pitch for j in range(len(option['cogs']))], selected
+    return [start-inset+j*pitch for j in range(len(option['cogs']))], selected
 
 
 def cassette(g, p, teeth, driver='HG', phase=0):
@@ -108,8 +108,8 @@ def chain_plate(g, a, b, flat, outside):
            'alloy' if outside else 'dark')
 
 
-def group_chain(option):
-    offsets, selected = cassette_layout(option)
+def group_chain(option, inset=0):
+    offsets, selected = cassette_layout(option,inset)
     _, _, guide, tension, pulleys = rear_layout(option, offsets[selected])
     outer = BB-Y*RING_OFFSETS[0]
     sprocket = REAR-Y*offsets[selected]
@@ -118,11 +118,15 @@ def group_chain(option):
     return chain_path(wheels)
 
 
-def build(cat, option=BUILDS['groupset'][0], *, study=False):
-    offsets, selected = cassette_layout(option)
+def build(cat, option=BUILDS['groupset'][0], *, study=False, qr=False):
+    inset = QR_INSET if qr else 0
+    offsets, selected = cassette_layout(option,inset)
     upper, lower, guide, tension, pulleys = rear_layout(option, offsets[selected])
+    # The lower pivot follows the guide pulley, the upper follows the hanger.
+    # Keep SUB origins identical so swapping kits doesn't move the L2 carriers.
+    upper += Y*inset
     outer, inner = [BB-Y*offset for offset in RING_OFFSETS]
-    points, phases = group_chain(option)
+    points, phases = group_chain(option,inset)
 
     g = part(cat, 'crankset', (0, -362, -38), BB)
     axle = spindle_radius(option)
@@ -195,19 +199,19 @@ def build(cat, option=BUILDS['groupset'][0], *, study=False):
 
     g = part(cat, 'rear-derailleur', (-118,-215,-103), GUIDE, direction=(-.16,-1,.09))
     g.overview = not study
-    knuckle(g,REAR,upper,option)
+    knuckle(g,REAR+Y*inset,upper,option)
     for side,offset in zip((-1,1),link_offsets(option)):
         link(g,upper+offset,lower+offset,option,side)
     cage(g,guide,tension,lower,option)
     pulley(g,guide,pulleys[0],option,phases[2])
     pulley(g,tension,pulleys[1],option,phases[1])
     rear = g.finish()
-    hanger_mark(rear,REAR,option)
+    hanger_mark(rear,REAR+Y*inset,option)
     link_mark(rear,upper,lower,option)
 
     g = part(cat, 'shifter', (224,-45,64), SHIFTER_PIVOT-Y*BAR/2-X*21)
     positions = [(SHIFTER_PIVOT+Y*side*BAR/2,side) for side in (-1,1)]
-    grips(g.parent,option,positions)
+    grips(g.parent,option,positions,cable_only=qr)
     for p,side in positions:
         lever(g,p,option,side)
         controls(g,p,option,side)
@@ -216,20 +220,20 @@ def build(cat, option=BUILDS['groupset'][0], *, study=False):
     g = part(cat, 'di2-axs', (-155,44,135), TOP-SEAT*142)
     g.parent['shift'] = 'electronic'
     g.overview = not study
-    battery_pack(g,option,front,upper)
+    battery_pack(g,option,front,upper,inset)
     g.finish()
 
     g = part(cat, 'shift-cable', (-73,92,136), (258,0,688))
     g.parent['shift'] = 'mechanical'
-    shift_cables(g,front,upper,option)
+    shift_cables(g,front,upper,option,inset)
     g.finish()
 
-    if option == BUILDS['groupset'][0]:
+    if option == BUILDS['groupset'][0] and not qr:
         from parts import brakes
         brakes.build(cat)
 
 
-def battery_pack(g, option, front, upper):
+def battery_pack(g, option, front, upper, inset):
     brand = option['brand']
     if brand == 'Shimano':
         # Clear the open seat cluster on the Madone-inspired profile.
@@ -254,9 +258,9 @@ def battery_pack(g, option, front, upper):
                 route = [p,BB+SEAT*190+X*6,BB+SEAT*168+X*7,port]
                 tail = [port,port+X*5-Y*4,end+Y*13,end]
             else:
-                port = REAR+Vector((25,-72,-7))
+                port = REAR+Vector((25,-72+inset,-7))
                 route = [p,BB+SEAT*150-X*6,BB+SEAT*130-X*5,BB+Vector((-36,-28,3)),BB+Vector((-191,-50,27)),port]
-                tail = [port,REAR+Vector((-2,-72,-17)),end-X*8+Z*20,end-X*12+Z*7,end-X*5,end]
+                tail = [port,REAR+Vector((-2,-72+inset,-17)),end-X*8+Z*20,end-X*12+Z*7,end-X*5,end]
             leads.tube(curve(route,4),1.15,'dark',8)
             g.tube(curve(tail,4),1.15,'dark',9)
             g.rod(end,end+X*(6 if side == -1 else -4),2.4,'ink',10)
@@ -278,12 +282,12 @@ def battery_pack(g, option, front, upper):
     front_battery(g,front,option)
 
 
-def shift_cables(g, front, upper, option):
+def shift_cables(g, front, upper, option, inset):
     axis = cable_axis(option)
     rear = rear_connector(upper,option)+axis*8.6
     front_end = front_connector(front,{**option,'shift':'mechanical'})-Y*2.1
     inside = Shape(g.parent,'internal-shift')
-    rear_port = REAR+Vector((32,-72,-10))
+    rear_port = REAR+Vector((32,-72+inset,-10))
     front_port = BB+SEAT*92
     for side in (-1,1):
         along = Y*side
@@ -294,6 +298,6 @@ def shift_cables(g, front, upper, option):
         inside.tube(curve(route,4),1.8,'dark',9)
     inside.finish()['internal'] = True
     g.tube(curve([front_port,front_end-X*7-Z*8,front_end],4),.85,'steel',8)
-    g.tube(curve([rear_port,REAR+Vector((-5,-74,-14)),rear-X*9+Z*20,
+    g.tube(curve([rear_port,REAR+Vector((-5,-74+inset,-14)),rear-X*9+Z*20,
                   rear+axis*13+Z*5,rear+axis*8,rear],5),2.05,'dark',12)
     g.rod(rear+axis*4,rear-axis*.5,2.72,'alloy',12)

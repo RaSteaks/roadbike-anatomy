@@ -55,6 +55,19 @@
           "source": "https://www.dtswiss.com/en/wheels/wheels-road/performance"
         },
         {
+          "tier": "PR 1400",
+          "class": "轻量铝轮",
+          "model": "PR 1400 DICUT OXiC 21 · 圈刹",
+          "values": {
+            "rim": "21 mm 铝圈 · 18 mm 内宽 · OXiC 制动边",
+            "hub": "240 · Ratchet System 36 SL · 快拆"
+          },
+          "source": "https://www.dtswiss.com/en/support/product-support?matnr=WPR1400HRQJKA10993",
+          "fits": [
+            "pr-oxic"
+          ]
+        },
+        {
           "tier": "PR 1600",
           "class": "全能",
           "model": "PR 1600 SPLINE",
@@ -114,7 +127,58 @@
           ]
         }
       ]
+    },
+    {
+      "brand": "Campagnolo",
+      "character": "这两套圈刹轮组的后轮都采用 G3 编法。观察前轮辐条数、轮圈截面和制动面，可以区分铝圈和碳圈。",
+      "rows": [
+        {
+          "tier": "Bora WTO",
+          "class": "气动碳轮",
+          "model": "Bora WTO 45 · 圈刹",
+          "values": {
+            "rim": "45 mm 碳圈 · 19 mm 内宽 · AC3 制动边",
+            "hub": "USB 杯锥 · 前 18 / 后 21 辐"
+          },
+          "source": "https://www.campagnolo.com/us-en/bora-wto-45/WWRBORAWTODL45.html",
+          "fits": [
+            "bora-wto"
+          ]
+        },
+        {
+          "tier": "Zonda",
+          "class": "全能铝轮",
+          "model": "Zonda C17 · 圈刹",
+          "values": {
+            "rim": "前 24–27 / 后 27–30 mm 铣削铝圈 · 17 mm 内宽",
+            "hub": "钢球杯锥 · 前 16 / 后 21 辐"
+          },
+          "source": "https://www.campagnolo.com/us-en/zonda/WWRZONDA.html",
+          "fits": [
+            "zonda"
+          ]
+        }
+      ]
+    },
+    {
+      "brand": "Shimano",
+      "character": "RS500 是快拆铝轮示例。型号末尾的 TL 表示支持真空胎，前轮与后轮有各自的零件图。",
+      "rows": [
+        {
+          "tier": "RS500",
+          "class": "铝合金圈刹轮组",
+          "model": "WH-RS500-TL",
+          "values": {
+            "rim": "24 mm · 15 mm 内宽 · 20.8 mm 外宽",
+            "hub": "前 16 / 后 20 辐 · 后轮 130 mm 快拆"
+          },
+          "source": "https://productinfo.shimano.com/en/product/WH-RS500-TL-R",
+          "fits": [
+            "rs500"
+          ]
+        }
+      ]
     }
   ],
-  "note": "换轮组前核对轴制式、碟片安装方式（Center Lock 或六钉）和塔基（HG、XDR、N3W）。"
+  "note": "选择轮组前核对制动面、轴制式和塔基。圈刹轮组还要核对制动边材料与刹车皮。"
 }

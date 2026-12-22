@@ -29,7 +29,7 @@ import { setSheet, sheetOpen } from '../ui/sheet'
 import { categories, color, catalog, previewUrl } from '../content/load'
 import { loadModel } from './model-registry'
 import { modelProgress } from './download'
-import { blackIncHub, build, calipers, defaults, installedHub, onBike, saveBuild, setBuild } from '../state/build'
+import { comparisonHub, build, calipers, defaults, installedHub, onBike, quickReleaseFile, rimCaliper, saveBuild, setBuild } from '../state/build'
 import type { Part } from '../content/load'
 import type { Model } from './model-registry'
 import { sampleHub } from './hub'
@@ -262,7 +262,7 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
     lost = true
     canvas.style.visibility = labels.style.visibility = 'hidden'
     tip.hidden = true
-    poster.src = previewUrl(state.detailPreview)
+    poster.src = previewUrl(state.preview)
     poster.hidden = false
     status.textContent = '3D 视图暂时中断，先显示渲染预览。如未自动恢复，请刷新页面。'
     status.hidden = false
@@ -332,6 +332,8 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
       'cable-caliper': [0.78, 0.48, -1],
       cassette: [0.88, 0.24, 0.5],
       'rim-brake': [1, 0.34, 0.58],
+      'brake-cable': [0.23, 0.39, 1],
+      'quick-release': [1, 0.5, 0.36],
       'front-derailleur': [0.52, 0.2, 1],
       'rear-derailleur': [0.73, 0.21, 1],
       'rim-section': [1, 0.41, 0.44],
@@ -358,7 +360,9 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
             if (id !== 'rim-brake' && state.wheel === 'front')
               bounds.expandByObject(model.root.getObjectByName('MESH_' + id + '-front-adapter')!)
             bounds.expandByScalar(0.018)
-            if (id === 'rim-brake') direction.set(state.wheel === 'front' ? 1 : -1, 0.25, -0.6)
+            if (id === 'rim-brake' && state.wheel === 'rear' && build.frameset.rimMount === 'under')
+              direction.set(-0.24, -1, -0.56)
+            else if (id === 'rim-brake') direction.set(state.wheel === 'front' ? 1 : -1, 0.25, -0.6)
             else direction.set(state.wheel === 'front' ? -0.36 : 0.27, 0.32, -1)
           }
           aim = bounds.getCenter(new Vector3())
@@ -673,7 +677,7 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
     if (!model || !part || !explodable() || !placeChip()) return
     const front = state.hubOverview && state.wheel === 'front'
     // Only rear hubs have a mechanism scene; the panel button says the same.
-    const action = state.hubOverview && (front || blackIncHub()) ? '对照后花鼓' : '拆开'
+    const action = state.hubOverview && (front || (comparisonHub() && !build.wheelset.track)) ? '对照后花鼓' : '拆开'
     chip.innerHTML = `<b>${front ? '前花鼓' : partName(part)}</b><button data-explode>${icon('layers', 14)}${action}</button>`
     chip.hidden = false
     chipSize = undefined
@@ -790,6 +794,10 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
   const variants = ['shifter', 'front-derailleur', 'rear-derailleur', 'crankset-bb', 'cassette']
   function modelName(detail?: string) {
     if (!detail) return 'bike'
+    if (detail === 'rim-brake' || detail === 'quick-release') {
+      const file = detail === 'rim-brake' ? rimCaliper(state.wheel).file : quickReleaseFile()
+      if (file !== detail) return 'variants/' + file
+    }
     if (detail === 'pedal-cleat' && state.pedalSystem === 'speedplay')
       return 'variants/speedplay-pedal-cleat'
     if (variants.includes(detail) && build.groupset !== defaults.groupset)
@@ -819,7 +827,9 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
   function prefetch() {
     const part = state.selected
     if (!part || state.detail || !explodable()) return
-    const detail = part.id === 'hub' ? catalog.get(installedHub().owner)?.detail : part.detail
+    let detail = part.detail
+    if (part.id === 'hub')
+      detail = build.wheelset.track ? 'quick-release' : catalog.get(installedHub().owner)?.detail
     if (detail) void fetchModel(modelName(detail))
   }
   // Moving between the bike and a detail scene: close in on the part when
@@ -900,7 +910,7 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
     if (token !== revision) return
     // A still stands in only while a download is still running.
     if (downloading && !ready.has(name)) {
-      poster.src = previewUrl(state.detailPreview)
+      poster.src = previewUrl(state.preview)
       poster.hidden = false
     }
     try {
@@ -970,7 +980,7 @@ export function startViewer(host: HTMLElement, canvas: HTMLCanvasElement, status
     } catch (error) {
       models.delete(name)
       if (token !== revision) return
-      poster.src = previewUrl(state.detailPreview)
+      poster.src = previewUrl(state.preview)
       poster.hidden = false
       status.textContent = '模型加载失败，显示渲染预览。重新选择可重试。'
       console.error(error)

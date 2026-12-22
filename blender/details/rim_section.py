@@ -23,7 +23,25 @@ def build():
     for s in [-1,1]:
         for j in range(5):
             segment(g,[(s*y,z-j*1.1) for y,z in [(14,-7),(14.1,-7),(14.1,-7.38),(14,-7.38)]],'dark')
-    g.finish()
+    g.finish()['brake']='disc'
+    # A QR rim retains parallel sides over the shoe sweep. The machined,
+    # ceramic and carbon surfaces use the same radius as the assembled wheels.
+    for track,finish in [('alloy','machined'),('oxic','oxic'),('carbon','ac3')]:
+        wall=Shape(g.parent,'section-track-'+track)
+        symmetric(wall,[(0,-46),(3,-46),(7,-42),(11,-31),(13.7,-13),(13.7,-4),
+                       (12,-4),(12,-13),(9,-30),(5,-41),(3,-43),(0,-43)],
+                  'carbon' if track=='carbon' else 'dark')
+        for s in (-1,1):
+            segment(wall,[(s*y,z) for y,z in [(13.68,-13),(14,-13),(14,-4),(13.68,-4)]],finish)
+            if track=='carbon':
+                for i in range(-7,8):
+                    x=i*5
+                    p=Vector((x,s*14,-11.9-x*x/600))
+                    wall.rod(p,p+X*2+Z*6,.12,'black',8)
+            else:
+                for z in (-5.4,-8.9,-11.6):
+                    segment(wall,[(s*y,z+d) for y,d in [(13.98,0),(14.05,0),(14.05,.14),(13.98,.14)]],'alloy')
+        wall.finish()['track']=track
     for kind in ('external','internal','bonded'):
         ends = Shape(g.parent,'section-'+kind)
         for x in (-28,28):
@@ -47,6 +65,11 @@ def build():
         bed = Shape(g.parent,'bed-'+kind)
         symmetric(bed,section,'alloy')
         bed.finish()['bed'] = kind
+    for track,finish in [('alloy','machined'),('oxic','oxic'),('carbon','ac3')]:
+        upper=Shape(g.parent,'section-lip-'+track)
+        for s in (-1,1):
+            segment(upper,[(s*y,z) for y,z in [(13.96,-4),(14.03,-4),(14.03,-1),(13.96,-1)]],finish)
+        upper.finish()['track']=track
     g=part(root,'rim-tape',(0,0,21),Z,direction=(1,-.45,.55))
     for kind in ('tubular','beaded'):
         tape = Shape(g.parent,'tape-'+kind)

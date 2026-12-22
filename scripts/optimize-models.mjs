@@ -37,6 +37,15 @@ for (const name of names) {
     meshopt({ encoder: MeshoptEncoder, level: 'medium', quantizePosition: 16, cleanup: false }),
     prune({ keepLeaves: true, keepExtras: true }),
   )
+  // Quantizing a casting with a separate decal moves its geometry to a
+  // new anonymous child. Name that child by its mounting end: a shared
+  // front/rear mesh name alone would make the rear brake pick as the front.
+  for (const node of doc.getRoot().listNodes()) {
+    if (node.getName() || !node.getMesh()) continue
+    const mount = node.getParentNode()
+    if (mount?.getExtras().rimKit)
+      node.setName(mount.getName().replace('rim-brake-', 'rim-casting-'))
+  }
   // A triangle with distinct float positions can collapse onto a line on
   // the 16-bit grid. Keep every nonzero face, including thin lettering.
   for (const mesh of doc.getRoot().listMeshes()) {

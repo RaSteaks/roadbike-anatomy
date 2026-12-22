@@ -316,6 +316,19 @@ def finish(obj, name, fork):
     obj.data.update()
 
 
+def bottom_bracket(cat):
+    g = part(cat, 'bottom-bracket', (0, 176, -73), BB)
+    g.ring(BB,Y,16.6,15,57,'ink',48)
+    for s in (-1, 1):
+        g.ring(BB+Y*s*32,Y,20,15,9,'dark',48,.5)
+        g.ring(BB+Y*s*40, Y, 24, 12, 9, 'alloy', 64, 1)
+        g.ring(BB+Y*s*44.6,Y,21.8,19.4,1.2,'dark',64)
+        g.ring(BB+Y*s*45, Y, 19, 12, 2.5, 'black')
+        for i in range(16):
+            g.rod(BB+Y*s*37+radial(i*tau/16)*24, BB+Y*s*43+radial(i*tau/16)*24, 1.4, 'dark', 6)
+    g.finish()
+
+
 def build(cat, option=BUILDS['frameset'][0], *, study=False):
     # The web viewer reuses wheel, BB and headset anchors across models.
     # Share the study sections, but reserve size-specific fitting for bike.blend.
@@ -518,16 +531,7 @@ def build(cat, option=BUILDS['frameset'][0], *, study=False):
         g.ring(HEAD-STEER*4,STEER,18.6,14.8,7.9,'alloy',64,.5)
         g.ring(CROWN+STEER*4.5,STEER,26.3,23.4,6.8,'alloy',64,.5)
     g.finish()
-    g = part(cat, 'bottom-bracket', (0, 176, -73), BB)
-    g.ring(BB,Y,16.6,15,57,'ink',48)
-    for s in (-1, 1):
-        g.ring(BB+Y*s*32,Y,20,15,9,'dark',48,.5)
-        g.ring(BB+Y*s*40, Y, 24, 12, 9, 'alloy', 64, 1)
-        g.ring(BB+Y*s*44.6,Y,21.8,19.4,1.2,'dark',64)
-        g.ring(BB+Y*s*45, Y, 19, 12, 2.5, 'black')
-        for i in range(16):
-            g.rod(BB+Y*s*37+radial(i*tau/16)*24, BB+Y*s*43+radial(i*tau/16)*24, 1.4, 'dark', 6)
-    g.finish()
+    bottom_bracket(cat)
     g = part(cat, 'seatpost', (-87, 0, 198), TOP+SEAT*74)
     if option.get('isp'):
         foot = BB+SEAT*632

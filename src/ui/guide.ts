@@ -1,4 +1,5 @@
 import { icon } from './icons'
+import { tipsTitle } from '../content/tips'
 import { readPreference, savePreference } from '../state/storage'
 import './guide.css'
 
@@ -47,6 +48,7 @@ export const guideMarkup = `
       ${row('tag', '部件标注', '默认标出六大系统。点右上角的标注按钮改看主要零件，再点关闭。<span class="guide-mouse">鼠标悬停或用 Tab 聚焦标注可看作用。</span><span class="guide-touch">轻点名称查看部件档案。</span>')}
       ${row('cube', '部件档案', '<span class="guide-mouse">右侧</span><span class="guide-touch">从底部上拉</span>查看位置、原理、参数和保养；整车总览的「搭配」页可以换车架、套件、车把和轮组。')}
       ${row('groupset', '品牌与档次', '手柄、拨链器、牙盘、飞轮、轮组、车架等零件的档案里，都按品牌列出由入门到旗舰各档差在哪。')}
+      ${row('wrench', tipsTitle, '在目录底部按框高查气嘴长度，查阅选配、组装和排故技巧，或逐项完成骑前检查。')}
       ${row('glossary', '名词解释', '「2×12 速」「齿比」「无钩」这类专业名词，在目录底部集中解释，也能直接搜索。')}
       ${row('library', '文档与白皮书', '目录底部汇集厂商资料，可对照阅读。')}
     </ul>

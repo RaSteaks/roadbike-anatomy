@@ -1,10 +1,12 @@
 import { catalog, categories, color, props } from '../content/load'
 import type { Part } from '../content/load'
+import { tipsTitle } from '../content/tips'
 import { onBike } from '../state/build'
 import { partName } from '../state/store'
 import { hubOwner, hubSystems } from '../state/hubs'
 import { frameResults } from './configurator'
 import { glossaryResults } from './glossary'
+import { tipsResults } from './tips'
 import { roadResults } from './road'
 import { rotorResults } from './rotor'
 import { chainResults } from './chain'
@@ -83,7 +85,7 @@ export function results(term: string) {
   if (!query)
     return (
       group('六大系统', categories.map((part) => partButton(part)).join('')) +
-      '<p class="result-hint">可以搜零件、型号或系列（R8150、Force）、名词，也可以搜症状，如「变速不准」「异响」。</p>'
+      '<p class="result-hint">可以搜零件、型号或系列（R8150、Force）、名词，也可以搜技巧和症状，如「气嘴长度」「变速不准」。</p>'
     )
   const named = searchable()
     .map((part) => ({ part, rank: rank(part, query) }))
@@ -127,6 +129,7 @@ export function results(term: string) {
   return (
     (strong ? parts + models : models + parts) +
       terms +
+      group(tipsTitle, tipsResults(query)) +
       group('介绍里提到', mentioned) +
       group('文档', documents) ||
     '<p class="result-hint">没有找到。可以试试零件名、型号或症状，例如「后拨」「R8150」「刹车异响」。</p>'

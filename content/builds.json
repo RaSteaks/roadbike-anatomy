@@ -84,9 +84,18 @@
     {"id":"oltre-rc","brand":"Bianchi","model":"Oltre RC","note":"深截面下管 · 低位后上叉","brakes":["disc"],"paint":"55c5b6","trim":"142334","letter":"191c22","study":"Bianchi Oltre RC"},
     {"id":"specialissima-rc","brand":"Bianchi","model":"Specialissima RC","note":"渐变截面下管 · 下沉式后上叉","brakes":["disc"],"paint":"63ccbb","trim":"161824","letter":"191c22","study":"Bianchi Specialissima RC"},
     {"id":"infinito","brand":"Bianchi","model":"Infinito","note":"渐变截面下管 · 下沉式后上叉","brakes":["disc"],"paint":"39766d","trim":"1c4e85","letter":"f1ede5","study":"Bianchi Infinito"},
-    {"id":"road-logic","brand":"Ritchey","model":"Road Logic Signature · 圈刹","note":"经典红钢架 · 圆管、高位后上叉与外走线","brakes":["rim"],"axle":"qr","paint":"cb1928","trim":"940e19","letter":"f6f3ec"},
-    {"id":"caad12","brand":"Cannondale","model":"CAAD12 · 圈刹","note":"珍珠白铝架 · 扁上管、纤细后上叉与外置座管夹","brakes":["rim"],"axle":"qr","paint":"efeee8","trim":"272d35","letter":"141a22"},
-    {"id":"sl5","brand":"Specialized","model":"S-Works Tarmac SL5 · 圈刹","note":"炭黑碳架 · 弧形上管、宽五通与内藏座杆楔块","brakes":["rim"],"axle":"qr","paint":"292d35","trim":"eceae5","letter":"ee3035"}
+    {"id":"road-logic","brand":"Ritchey","model":"Road Logic Signature · 圈刹","note":"经典红钢架 · 圆管、高位后上叉与外走线","brakes":["rim"],"axle":"qr","paint":"cb1928","trim":"940e19","letter":"f6f3ec","rimMount":"center","cockpit":"split","wheelset":"zonda","rimKit":"chorus"},
+    {"id":"caad12","brand":"Cannondale","model":"CAAD12 · 圈刹","note":"珍珠白铝架 · 扁上管、纤细后上叉与外置座管夹","brakes":["rim"],"axle":"qr","paint":"efeee8","trim":"272d35","letter":"141a22","rimMount":"center","cockpit":"split","wheelset":"rs500","rimKit":"rival"},
+    {"id":"sl5","brand":"Specialized","model":"S-Works Tarmac SL5 · 圈刹","note":"炭黑碳架 · 弧形上管、宽五通与内藏座杆楔块","brakes":["rim"],"axle":"qr","paint":"292d35","trim":"eceae5","letter":"ee3035","rimMount":"center","cockpit":"split","wheelset":"pr-oxic","rimKit":"ultegra"},
+    {"id":"dogma-f10","brand":"Pinarello","model":"DOGMA F10 · 圈刹","note":"凹面下管、波形叉腿和勾爪尾翼","brakes":["rim"],"axle":"qr","paint":"202329","trim":"33bbdf","letter":"f2f0ed","rimMount":"center","cockpit":"split","wheelset":"bora-wto","rimKit":"dura-ace"},
+    {"id":"ultimate-slx-rim","brand":"Canyon","model":"Ultimate CF SLX · 圈刹","note":"细上管、立管内藏夹座与后刹出线孔","brakes":["rim"],"axle":"qr","paint":"222d4b","trim":"c4ee28","letter":"f2f1ed","rimMount":"center","cockpit":"split","wheelset":"bora-wto","rimKit":"chorus"},
+    {"id":"tcr-sl-rim","brand":"Giant","model":"TCR Advanced SL · 圈刹","note":"紧凑后三角、斜上管和一体式座管","brakes":["rim"],"axle":"qr","paint":"242932","trim":"ec3834","letter":"f6f4ed","isp":true,"rimMount":"center","cockpit":"split","wheelset":"pr-oxic","rimKit":"dura-ace"},
+    {"id":"specialissima-rim","brand":"Bianchi","model":"Specialissima CV · 圈刹","note":"浅青碳架、纤细高位后上叉与细腰头管","brakes":["rim"],"axle":"qr","paint":"4ad5c5","trim":"152125","letter":"13202c","rimMount":"center","cockpit":"split","wheelset":"zonda","rimKit":"chorus"},
+    {"id":"sl6","brand":"Specialized","model":"S-Works Tarmac SL6 · 圈刹","note":"下沉式后上叉、短座管夹座与宽叉肩","brakes":["rim"],"axle":"qr","paint":"32343d","trim":"b99964","letter":"e7d4a8","rimMount":"direct","cockpit":"split","wheelset":"bora-wto","rimKit":"dura-ace"},
+    {"id":"emonda-slr-rim","brand":"Trek","model":"Émonda SLR · 圈刹","note":"外套式座杆、上管顶出线与直装座","brakes":["rim"],"axle":"qr","paint":"cd1726","trim":"f8f5ee","letter":"faf9f6","rimMount":"direct","cockpit":"split","wheelset":"pr-oxic","rimKit":"ultegra"},
+    {"id":"c64","brand":"Colnago","model":"C64 · 圈刹","note":"碳纤维套管接头、粉色叉肩与一体座管接头","brakes":["rim"],"axle":"qr","paint":"222228","trim":"f25d85","letter":"faf4ee","rimMount":"direct","cockpit":"split","wheelset":"bora-wto","rimKit":"chorus"},
+    {"id":"teammachine-rim","brand":"BMC","model":"Teammachine SLR01 · 圈刹","note":"棱面下管、低位后上叉与隐藏座杆锁块","brakes":["rim"],"axle":"qr","paint":"eb3b24","trim":"353842","letter":"f2eee9","rimMount":"direct","cockpit":"split","wheelset":"rs500","rimKit":"ultegra"},
+    {"id":"foil-rc-rim","brand":"Scott","model":"Foil RC · 圈刹","note":"截尾翼形立管、下沉后叉与五通下置刹车","brakes":["rim"],"axle":"qr","paint":"282d33","trim":"dbef28","letter":"d6e833","rimMount":"under","cockpit":"integrated","wheelset":"bora-wto","rimKit":"dura-ace"}
   ],
   "groupset": [
     {"id":"dura-ace","brand":"Shimano","model":"DURA-ACE R9200 Di2","rings":[50,34],"cogs":[30,27,24,21,19,17,16,15,14,13,12,11],"rearDerailleur":"RD-R9250","pulleys":[11,11],"driver":"HG","shift":"electronic","disc":"ST-R9270","rim":"ST-R9250"},
@@ -120,7 +129,11 @@
     {"id":"black-five","brand":"Black Inc","model":"FIVE","front":30,"rear":30,"width":21,"outer":28,"hookless":false,"monocoque":true,"spokes":[5,5],"shell":"FIVE"},
     {"id":"black-45","brand":"Black Inc","model":"FORTY FIVE","front":45,"rear":45,"width":21,"outer":27,"hookless":false,"internalNipples":true,"spokes":[24,24],"shell":"HU-03B"},
     {"id":"black-62","brand":"Black Inc","model":"SIXTY TWO","front":62,"rear":62,"width":23,"outer":29,"hookless":false,"internalNipples":true,"spokes":[20,20],"shell":"HU-08"},
-    {"id":"hyper-62","brand":"Black Inc","model":"HYPER 62","front":62,"rear":62,"width":23,"outer":29,"hookless":false,"internalNipples":true,"spokes":[16,20],"shell":"HU-20"}
+    {"id":"hyper-62","brand":"Black Inc","model":"HYPER 62","front":62,"rear":62,"width":23,"outer":29,"hookless":false,"internalNipples":true,"spokes":[16,20],"shell":"HU-20"},
+    {"id":"rs500","brand":"Shimano","model":"WH-RS500-TL","front":24,"rear":24,"width":15,"outer":20.8,"hookless":false,"spokes":[16,20],"track":"alloy","hubName":"RS500 杯锥花鼓"},
+    {"id":"pr-oxic","brand":"DT Swiss","model":"PR 1400 DICUT OXiC 21","front":21,"rear":21,"width":18,"outer":21.5,"hookless":false,"spokes":[20,24],"track":"oxic","hubName":"240 Ratchet 36 SL"},
+    {"id":"zonda","brand":"Campagnolo","model":"Zonda C17","front":27,"rear":30,"width":17,"outer":23,"hookless":false,"spokes":[16,21],"track":"alloy","hubName":"Zonda G3","g3":true,"clincherOnly":true},
+    {"id":"bora-wto","brand":"Campagnolo","model":"Bora WTO 45","front":45,"rear":45,"width":19,"outer":26.5,"hookless":false,"spokes":[18,21],"track":"carbon","hubName":"Bora USB G3","g3":true}
   ],
   "rotor": [
     {"id":"rotor-freeza","type":"freeza","brand":"Shimano","model":"RT-MT900 FREEZA","label":"钢铝钢夹心 · 散热鳍片","mount":"Center Lock","note":"三层夹心工作带，铝层延伸为五片黑色鳍片","source":"https://bike.shimano.com/en-NA/technologies/details/ice-technologies-freeza.html","sourceName":"Shimano FREEZA 技术"},

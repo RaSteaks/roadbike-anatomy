@@ -23,7 +23,7 @@ from parts import frameset, cockpit, black_inc, wheelset, groupset, saddle, peda
 
 CENTER = Vector((.093,0,.51))
 bars = [b for b in BUILDS['cockpit'] if b['type']!=b['id']]
-wheels = [w for w in BUILDS['wheelset'] if 'spokes' in w]
+wheels = [w for w in BUILDS['wheelset'] if 'shell' in w]
 
 
 def prepare(scene, name):

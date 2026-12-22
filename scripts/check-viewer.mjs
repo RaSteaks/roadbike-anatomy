@@ -49,6 +49,12 @@ export async function checkViewer(browser, url, check, shot, errors) {
     await status.waitFor({ state: 'hidden' })
     await checkFullSpread(phone)
     await shot(phone, 'compare-full-cassette')
+    for (const name of ['rim-brake', 'quick-release']) {
+      await phone.selectOption('[data-component]', name)
+      await status.waitFor({ state: 'hidden' })
+      await checkFullSpread(phone)
+      await shot(phone, 'compare-full-' + name)
+    }
     await phone.click('#library [data-return]')
     await check(phone, 'full comparison fits both phone viewports')
   } catch (error) {

@@ -113,6 +113,15 @@
 - [Tire sealants how they work and when to use them Schwalbe Tires FAQ](https://schwalbetires.crisp.help/en-us/article/tire-sealants-how-they-work-and-when-to-use-them-1c8ob5i/)
 - [Tubeless Schwalbe](https://www.schwalbe.com/en/technology-faq/tubeless/)
 
+## Tips 装车与保养
+
+[各条技巧](../src/content/tips.ts)随条目记录参考资料和关联部件。下列来源补充[法嘴选长工具](../src/ui/valve.ts)的估算方式、示例规格与单位换算依据。
+
+- [AERON 法嘴长度指南](https://www.aeron-tpu.com/en/magazine/the-correct-valve-length)建议给气筒接头留出 15–20 mm，测量不计顶针。[LightCarbon](https://www.lightcarbon.com/lightcarbon-also-supplies-tubeless-valve_n81)以 45 mm 轮圈搭配 60 mm 真空气嘴为例。不同厂商的底座、量法和适配范围有差异，实际以轮组和气筒要求为准。
+- 内胎示例取自 [Continental](https://www.continental-tires.com/tire-knowledge/tire-knowledge-tubes/) 的 42、60、80 mm 和 [Vittoria](https://int.vittoria.com/products/competition-latex-inner-tube) 的 48 mm 等规格。
+- 真空气嘴示例取自 [Muc-Off V2](https://eu.muc-off.com/products/tubeless-valves-v2) 的 44、60、80 mm 和 [Schwalbe 产品目录](https://www.schwalbe.com/media/70/7e/a2/1630151817/Schwalbe-Bicycle-Tires-Catalogue-2022-ENG.pdf#page=102) 的 40、60、100 mm。表格分别向上选取示例长度，遇到超出示例范围的深框提示选加长款或核对延长杆。
+- 胎压单位按 [NIST 压力换算表](https://www.nist.gov/pml/special-publication-811/nist-guide-si-appendix-b-conversion-factors/nist-guide-si-appendix-b8)换算，1 bar = 100 kPa，1 psi ≈ 6.894757 kPa。工具只转换输入值的单位，不推算骑行压力。
+
 ## 套件及关联部件
 
 `groupset`、`shifter`、`front-derailleur`、`rear-derailleur`、`di2-axs`、`shifter-hood`、`shifter-lever`、`shifter-switch`、`shifter-master`、`rd-link`、`rd-pulleys`、`rd-cage`、`rd-base`

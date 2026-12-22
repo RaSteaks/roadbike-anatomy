@@ -4,6 +4,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { constants, gunzipSync, gzipSync } from 'node:zlib'
 import { checkBuild } from './smoke-build.mjs'
 import { checkRimFrames } from './check-rim-frames.mjs'
+import { checkTips } from './check-tips.mjs'
 import { checkViewer } from './check-viewer.mjs'
 import { firefox } from 'playwright'
 import { createServer } from 'vite'
@@ -470,6 +471,8 @@ async function run(width, height, scheme) {
         ['chain'],
         ['cassette'],
         ['rim-brake', 'mech_rim_brake'],
+        ['brake-cable'],
+        ['thru-axle', 'mech_qr'],
         ['caliper', 'mech_brake'],
         ['cable-caliper', 'mech_cable_disc'],
         ['shifter'],
@@ -501,7 +504,7 @@ async function run(width, height, scheme) {
           await shot(page, clip)
         }
       }
-      assert.equal(new Set(files).size, 20)
+      assert.equal(new Set(files).size, 22)
     }
   } catch (error) {
     await shot(page, name + '-failure')
@@ -541,6 +544,7 @@ try {
     await loading.close()
   }
   await checkViewer(browser, url, check, shot, errors)
+  await checkTips(browser, url, check, shot, errors)
   await checkRimFrames(browser, url, check, shot, errors)
   await checkBuild(browser, url, check, shot, errors)
   await checkBuild(browser, url, check, shot, errors, true)

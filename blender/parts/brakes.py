@@ -3,7 +3,7 @@ from config import BARS, BAR, BB, HEAD, STEM, CROWN, FRONT, REAR, ROTORS, STEER
 from lib.geom import X, Y, Z, Vector, radial, curve, Shape
 from lib.hierarchy import part
 from parts.drivetrain import caliper_body, caliper_inlet, pad
-from parts import cable_disc, rotors
+from parts import cable_disc, rim_calipers, rotors
 
 
 FRONT_DISC = (FRONT, ROTORS[1]/2, 37, 2.80)
@@ -21,11 +21,13 @@ REAR_HOLES = tuple(REAR+Vector((x, 70, 4)) for x in (37, 71))
 REAR_MOUNT_DEPTH = 39
 
 RIM_RADIUS = 304
-RIM_PIVOT = 43
-RIM_BARREL = 63
-RIM_ANCHOR = 47
 FRONT_RIM = (FRONT, 1.84, 1)
 REAR_RIM = (REAR, 1.04, -1)
+# Keep the comparison bolts coaxial with the original mounting fixtures.
+# The wider hardware stands off from the high arch and tall stay profiles.
+# QR frames carry both their own mounting planes and their own service loops.
+PREVIEW_FRONT = (FRONT+radial(FRONT_RIM[1]-pi/2)*5, FRONT_RIM[1], 1)
+PREVIEW_REAR = (REAR-radial(REAR_RIM[1]-pi/2)*6, REAR_RIM[1], -1)
 
 
 def braking_band(g,p,r,sector=False):
@@ -212,84 +214,6 @@ def frame_mount(parent, supports):
     g.finish('MESH_frame-rim-mount')['brake'] = 'rim'
 
 
-def rim_mount_hardware(g, p, face, w):
-    g.rod(p+w*48-face*25, p+w*48+face*9, 3.05, 'steel', 20)
-    bolt_ring(g, p+w*48-face*2, face, 8.6, 3.05, 2.4, 'alloy')
-    bolt_ring(g, p+w*48-face*25, face, 5.4, 2.3, 3.6, 'dark')
-    g.tube([p+Y*y+w*z-face for y,z in ((-26,42),(-13,48),(0,48),(13,48),(26,42))],
-           [(6,5),(5,5),(5,6),(5,5),(6,5)], 'dark', 20, face)
-    for s in (-1,1):
-        pivot = p+Y*s*23+w*RIM_PIVOT
-        g.rod(pivot-face*4,pivot+face*11,6.3,'alloy',24)
-        bolt_ring(g, pivot+face*11.1, face, 5.5, 2.4, 2.4, 'steel')
-        g.rod(pivot+face*11,pivot+face*12,2.35,'black',6)
-
-
-def rim_arm(g, p, face, w, s):
-    # The bow keeps the arm outside the tyre's widest section before
-    # returning to the shoe slot beside the braking track.
-    g.tube([p+face*x+Y*s*y+w*z for x,y,z in ((1,24,0),(4,30,10),(7,34,23),(8,31,35),(6,23,43))],
-           [(6.4,4.7),(5.2,5.4),(5.6,5.8),(6.2,5.5),(6,6)], 'ink', 22, face)
-
-
-def rim_shoe(g, p, face, w, s):
-    g.rod(p+Y*s*18,p+Y*s*29,2.65,'steel',16)
-    g.bolt(p+Y*s*29,Y,4.3,'steel',s)
-    first = len(g.verts)
-    g.block(Y*s*21.4,(48,10.6,3.1),'dark',1.5,Y)
-    for x in (-16.8,-5.6,5.6,16.8):
-        g.block(X*x+Y*s*17.45,(10.6,8.7,5.3),'rubber',.6,Y)
-    g.verts[first:] = [p+face*v.x+Y*v.y+w*v.z for v in g.verts[first:]]
-
-
-def rim_barrel(g, barrel, w):
-    g.rod(barrel-w*2,barrel+w*11,3.8,'alloy',16)
-    g.rod(barrel+w*4,barrel+w*8,4.5,'dark',12)
-    g.ring(barrel+w*9,w,4.2,2.6,1.2,'steel',24,.16)
-    for j in range(12):
-        side = radial(tau*j/12,w)*4.45
-        g.rod(barrel+side+w*4,barrel+side+w*8,.42,'alloy',6)
-
-
-def rim_clamp(g, pin, face, w):
-    g.tube([pin-face*3, pin+Y*3-w*4, pin+Y*2-w*11],(3,3.3),'dark',16,face)
-    bolt_ring(g, pin+face*3.6, face, 4.5, 1.8, 2.4, 'steel')
-    g.rod(pin+face*3,pin+face*4.5,1.8,'black',6)
-
-
-def rim_return_spring(g, p, face, w):
-    g.tube(curve([p+face*x+Y*y+w*z for x,y,z in ((-2,-24,36),(-3,-18,45),
-                 (-3,0,49),(-3,18,46),(-2,24,37))]),.95,'steel',10)
-
-
-def rim_caliper(parent, spec, side):
-    g = Shape(parent)
-    p, face, w = rim_basis(spec)
-    rim_mount_hardware(g, p, face, w)
-    for s in (-1,1):
-        rim_arm(g, p, face, w, s)
-        rim_shoe(g, p, face, w, s)
-
-    # Overlapping upper levers leave the adjuster and the cable anchor on
-    # the same side. The two outer pivot pins carry the return spring.
-    for x, points in ((4, ((-23,RIM_PIVOT),(-9,61),(13,65),(29,RIM_BARREL))),
-                      (10, ((23,RIM_PIVOT),(15,43),(19,47),(29,RIM_ANCHOR)))):
-        g.tube([p+face*x+Y*y+w*z for y,z in points], [(5,6),(5,5),(4.6,4.3),(4.7,4.8)], 'ink', 18, face)
-    rim_barrel(g, rim_point(spec,4,29,RIM_BARREL), w)
-    rim_clamp(g, rim_point(spec,10,29,RIM_ANCHOR), face, w)
-    rim_return_spring(g, p, face, w)
-    mesh = g.finish(f'MESH_rim-brake-{side}')
-
-    # glTF exports the extras verbatim, so encode them in glTF mesh-local
-    # metres for the wheel-size and track-width adjustment in the viewer.
-    origin = Vector(parent['origin_mm'])
-    q = (p-origin)*.001
-    pivot = (p+w*RIM_PIVOT-origin)*.001
-    mesh['rim_pivot'] = [pivot.x,pivot.z,-pivot.y]
-    mesh['rim_radial'] = [w.x,w.z,-w.y]
-    mesh['rim_pad'] = [q.x,q.z,-q.y]
-
-
 def internal_route(g, side, route):
     # The different frames share control and exit points. Keep this buried
     # run separate from the visible service loop at each brake.
@@ -333,8 +257,8 @@ def disc_lines(g, cable):
 def rim_cables(g):
     inside = Shape(g.parent,'internal-brake')
     for spec, s, route, tail in (
-        (FRONT_RIM,-1,[HEAD-X*3-Z*32],[(441,14,782),(480,29,751)]),
-        (REAR_RIM,1,[(306,4,793),(69,4,762),(-86,4,742)],[(-123,26,733),(-138,30,694)]),
+        (PREVIEW_FRONT,-1,[HEAD-X*3-Z*32],[(441,-14,782),(480,-34,751)]),
+        (PREVIEW_REAR,1,[(306,4,793),(69,4,762),(-86,4,742)],[(-123,26,733),(-138,30,694)]),
     ):
         internal_route(inside,s,route)
         cable_end(g,spec,[route[-1],*tail])
@@ -342,17 +266,21 @@ def rim_cables(g):
 
 
 def cable_end(g,spec,path):
-    # Both cable routes terminate on the existing caliper barrel and pinch bolt.
-    end = rim_point(spec,4,29,RIM_BARREL+11)
-    above = rim_point(spec,4,29,RIM_BARREL+28)
-    g.tube(curve([*path,above,end]),2.55,'black',12)
-    g.rod(end.lerp(above,.3),end,3.15,'dark',16)
-    g.ring(end.lerp(above,.27), (above-end).normalized(),3.5,2.5,1.2,'alloy',20)
-    wire = rim_point(spec,4,29,RIM_BARREL-2)
-    anchor = rim_point(spec,10,29,RIM_ANCHOR)
-    tail = rim_point(spec,13,33,RIM_ANCHOR-13)
-    g.tube([wire,anchor,tail],.78,'steel',10)
-    g.rod(anchor.lerp(tail,.83),tail,1.35,'alloy',12)
+    # The rear caliper looks backwards. Reverse the transverse datum too,
+    # otherwise its housing lands on the opposite side of the barrel.
+    p,face,w = rim_basis(spec)
+    def world(q):
+        return p+face*q.x+w.cross(face)*q.y+w*q.z
+    end = world(rim_calipers.BARREL+Z*10)
+    above = end+w*15
+    g.tube(curve([*path,above,end]),2.48,'black',14)
+    g.rod(end+w*5,end,3.04,'dark',20)
+    g.ring(end+w*4.8,w,3.35,2.49,1.2,'alloy',24)
+    wire = world(rim_calipers.BARREL-Z*4)
+    anchor = world(rim_calipers.CLAMP+X*2.2)
+    tail = world(rim_calipers.CLAMP+Vector((3,-3,-16)))
+    g.tube([wire,anchor,tail],.78,'steel',12)
+    g.rod(anchor.lerp(tail,.75),tail,1.35,'alloy',16)
 
 
 def rotor_part(cat, kind='freeza'):
@@ -416,8 +344,8 @@ def build(cat):
 
     g = part(cat, 'rim-brake', (190,100,0), rim_point(FRONT_RIM,0,0,23), direction=(.62,1,.35))
     g.parent['brake'] = 'rim'
-    rim_caliper(g.parent, FRONT_RIM, 'front')
-    rim_caliper(g.parent, REAR_RIM, 'rear')
+    rim_calipers.build(g.parent, PREVIEW_FRONT, 'front',spacer=5)
+    rim_calipers.build(g.parent, PREVIEW_REAR, 'rear',spacer=6)
 
     g = part(cat, 'brake-cable', (0,95,75), (406,16,829))
     g.parent['brake'] = 'rim'

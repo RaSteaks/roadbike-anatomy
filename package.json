@@ -7,7 +7,7 @@
     "models:build": "bash scripts/blender.sh -b --factory-startup --python-exit-code 1 -P blender/build_all.py",
     "models:optimize": "node scripts/optimize-models.mjs",
     "models": "npm run models:build && npm run models:optimize",
-    "validate": "node scripts/validate-content.mjs",
+    "validate": "node --experimental-strip-types scripts/validate-content.mjs",
     "start": "node scripts/server.mjs",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

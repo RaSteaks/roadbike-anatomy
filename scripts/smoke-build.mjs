@@ -803,7 +803,7 @@ async function checkWheelFit(page) {
             half = 0
           anchor.traverse((child) => {
             if (!child.isMesh) return
-            if (kind === 'rim-brake' && child.material.name !== 'RBA.rubber') return
+            if (kind === 'rim-brake' && child.material.name !== 'RBA.brake-insert') return
             const attr = child.geometry.getAttribute('position')
             const pos = center.clone()
             for (let i = 0; i < attr.count; i++) {
@@ -841,7 +841,8 @@ async function checkWheelFit(page) {
     assert(Math.abs(r.rim[0] - r['tube-valve'][1]) < 2, 'valve to rim')
     assert(Math.abs(r.rim[1] - r.tire[1] + r.tireWidth - 3) < 0.1, 'tire to rim')
     assert(
-      r['rim-brake'][0] >= r['brake-track'][0] && r['rim-brake'][1] <= r['brake-track'][1],
+      r['rim-brake'][0] < r['rim-brake'][1] &&
+        r['rim-brake'][0] >= r['brake-track'][0] && r['rim-brake'][1] <= r['brake-track'][1],
       'pad rests within track',
     )
   }

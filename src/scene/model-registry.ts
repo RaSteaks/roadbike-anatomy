@@ -147,7 +147,8 @@ export async function loadModel(name: string, progress: (percent: number) => voi
     const brakePreview = state.brakePreview
     const style = state.hubStyle
     const lacing = !build.wheelset.monocoque && ['c36', 'rapide'].includes(style) ? '2to1' : 'equal'
-    const driver = style === 'c36' ? 'HG L2' : build.groupset.driver
+    const qrSample = state.detail?.id === 'thru-axle' && !build.wheelset.track
+    const driver = qrSample ? 'HG' : style === 'c36' ? 'HG L2' : build.groupset.driver
     const meter = focus === 'power-pedal' ? 'pedal' : build.meter
     const revealRouting = state.amount > 0 && !state.detail
     const installed = (obj: Object3D) => {
@@ -157,6 +158,7 @@ export async function loadModel(name: string, progress: (percent: number) => voi
         (!d.wordmark || d.wordmark === (build.frameset.sworks ? build.wordmark : 'brand')) &&
         (!d.cockpit || d.cockpit === show.cockpit) &&
         (!d.brake || d.brake === show.mount) &&
+        (!d.track || d.track === build.wheelset.track) &&
         (!d.actuation || d.actuation === show.actuation) &&
         (!d.shift || d.shift === show.shift) &&
         (!d.internal || revealRouting || obj.parent?.userData.id === focus) &&
@@ -175,6 +177,7 @@ export async function loadModel(name: string, progress: (percent: number) => voi
         d.lettering ||
         d.cockpit ||
         d.brake ||
+        d.track ||
         d.actuation ||
         d.shift ||
         d.driver ||
@@ -240,6 +243,16 @@ export async function loadModel(name: string, progress: (percent: number) => voi
       else if (isolate && !active) alpha = hovered ? 0.45 : 0.2
       else if (!isolate && preview && !hovered && !mechanism && !mounted) alpha = 0.45
       s.mesh.visible = alpha > 0 && installed(s.mesh)
+      // Preserve a visible distinction between the reference compounds, also
+      // when switching wheels on a cached caliper or its cutaway.
+      if (s.material.name === 'RBA.brake-insert') {
+        const track = build.wheelset.track
+        s.material.color.setHex(track === 'carbon' ? 0xe74e30 : track === 'oxic' ? 0x357e9d : 0x383536)
+      }
+      if (s.part === 'rim-brake-track' && s.material.name === 'RBA.machined') {
+        const track = build.wheelset.track
+        s.material.color.setHex(track === 'carbon' ? 0x33353a : track === 'oxic' ? 0x403e42 : 0xc5c8cb)
+      }
       s.material.clippingPlanes = hubView && !coast && hubHousings.has(s.part) ? hubSection : null
       // Hover previews can brighten another part without losing the pinned selection.
       if (active) s.mesh.layers.enable(selectionLayer)

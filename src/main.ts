@@ -1,6 +1,7 @@
 import { brakeLines, build, calipers, choose, rotorOption, saveBuild } from './state/build'
 import { gsap } from 'gsap'
 import { catalog, previewUrl } from './content/load'
+import { tipsTitle } from './content/tips'
 import { preloadBike } from './scene/download'
 import { chooseChain, chooseRotor, hubFreehubs, partName, state, notify, reduced, select, subscribe } from './state/store'
 import { hubOwner, hubSystem } from './state/hubs'
@@ -12,6 +13,7 @@ import { results } from './ui/search'
 import { ladderClick, prepareRow } from './ui/ladder'
 import { icon } from './ui/icons'
 import { showLibrary } from './ui/library'
+import { showTips } from './ui/tips'
 import { glossaryIndex, jumpToTerm, setupPeek, showGlossary } from './ui/glossary'
 import { closeCompare, showCompare } from './ui/compare'
 import { activateHubClip, handleHubButton, setHubPhase, updateHubPanel } from './ui/hub'
@@ -24,22 +26,30 @@ const el = <T extends HTMLElement = HTMLElement>(selector: string) =>
   document.querySelector<T>(selector)!
 const tool = (id: string, label: string, name: string) =>
   `<button id="${id}" class="tool" aria-label="${label}" title="${label}">${icon(name)}</button>`
+// Each reference page covers the drawing without changing the camera or build.
+// Directory buttons and search hits use the same data attribute to open it.
+const pages = [
+  { key: 'compare', label: '套件对比', icon: 'layers', show: showCompare },
+  { key: 'tips', label: tipsTitle, icon: 'wrench', show: showTips },
+  { key: 'glossary', label: '名词解释', icon: 'glossary', show: showGlossary },
+  { key: 'library', label: '文档与白皮书', icon: 'library', show: showLibrary },
+]
 el('#app').innerHTML = `
 <header>
   ${tool('menu', '打开目录', 'menu')}
   <button class="brand" data-id=""><b>${icon('chain', 25)}</b>公路车解剖图鉴</button>
   <nav id="path" aria-label="当前位置"></nav>
-  <div class="search">${icon('search', 17)}<input id="search" aria-label="搜索零件" placeholder="搜索零件、系列或文档" autocomplete="off"><kbd>/</kbd><div id="results" hidden></div></div>
+  <div class="search">${icon('search', 17)}<input id="search" aria-label="搜索零件、系列、技巧或文档" placeholder="搜索零件、技巧或文档" autocomplete="off"><kbd>/</kbd><div id="results" hidden></div></div>
   ${tool('help', '使用说明', 'help')}
   ${tool('theme', '切换深浅色', 'moon')}
 </header>
 <aside id="directory"><div class="heading">结构目录${tool('close', '关闭目录', 'close')}</div><nav id="tree" aria-label="结构目录"></nav>
-<div class="directory-foot"><button class="entry library-entry" data-compare="">${icon('layers', 20)}<span>套件对比</span></button>
-<button class="entry library-entry" data-glossary="">${icon('glossary', 20)}<span>名词解释</span></button>
-<button class="entry library-entry" data-library="">${icon('library', 20)}<span>文档与白皮书</span></button></div></aside>
+<div class="directory-foot">${pages.map((item) =>
+  `<button class="entry library-entry" data-${item.key}="">${icon(item.icon, 20)}<span>${item.label}</span></button>`,
+).join('')}</div></aside>
 <button id="veil" aria-label="收起目录" hidden></button>
 <main>
-  <div id="drawing"><i class="contact"></i><i class="contact"></i><img id="poster" src="${previewUrl()}" alt="整车渲染预览"></div>
+  <div id="drawing"><i class="contact"></i><i class="contact"></i><img id="poster" src="${previewUrl(state.preview)}" alt="整车渲染预览"></div>
   <div class="view-title"><button id="back" class="step-back" hidden></button><b id="title">整车视图</b><span id="level" hidden></span></div>
   <div class="tools">${tool('labels', '显示部件标注', 'tag')}${tool('fit', '适应窗口', 'fit')}${tool('reset', '复位视角', 'reset')}${tool('wide', '收起两侧面板', 'panels')}</div>
   <div id="mechanism"></div>
@@ -318,18 +328,16 @@ function updateSearch() {
   list.hidden = false
 }
 
-// Documents and the glossary are pages over the drawing, not mesh nodes.
-// Keep the current part, zoom and build in place.
-const pages = { library: '文档与白皮书', glossary: '名词解释', compare: '套件对比' }
-let page: keyof typeof pages = 'library'
+let page = pages[0]
+let pageView: ReturnType<typeof page.show>
 function navigation() {
   el('#path').innerHTML = library.hidden
     ? breadcrumb()
-    : `<button data-id="">整车</button>${icon('right', 12)}<span>${pages[page]}</span>`
+    : `<button data-id="">整车</button>${icon('right', 12)}<span>${page.label}</span>`
   // On the glossary page the left column becomes its index of terms.
-  treeNav.innerHTML = !library.hidden && page === 'glossary' ? glossaryIndex() : tree(expanded, !library.hidden)
+  treeNav.innerHTML = !library.hidden && page.key === 'glossary' ? glossaryIndex() : tree(expanded, !library.hidden)
   for (const entry of document.querySelectorAll<HTMLElement>('.library-entry')) {
-    const current = !library.hidden && entry.dataset[page] !== undefined
+    const current = !library.hidden && entry.dataset[page.key] !== undefined
     if (current) entry.setAttribute('aria-current', 'page')
     else entry.removeAttribute('aria-current')
   }
@@ -365,18 +373,27 @@ document.addEventListener('click', (event) => {
     jumpToTerm(data.termJump, data.from ?? '')
     return
   }
-  if (data.library !== undefined || data.glossary !== undefined || data.compare !== undefined) {
+  const nextPage = pages.find((item) => data[item.key] !== undefined)
+  if (nextPage) {
     drawer(false)
     search.value = ''
     list.hidden = true
+    const request = data[nextPage.key]!
+    // Searching within the current Tips visit should not discard a checklist
+    // or a measurement. Returning from the bike starts a fresh visit.
+    if (!library.hidden && nextPage === page && pageView) {
+      pageView.navigate(request)
+      return
+    }
     closeCompare()
     library.hidden = false
     library.style.removeProperty('scroll-padding-top')
-    page = data.compare !== undefined ? 'compare' : data.glossary !== undefined ? 'glossary' : 'library'
+    page = nextPage
     navigation()
-    if (data.compare !== undefined) showCompare(library, data.compare)
-    else if (data.glossary !== undefined) showGlossary(library, data.glossary)
-    else showLibrary(library, data.library!)
+    // The underlying selection also survives a detour through other pages.
+    // Only the rim profile's own action requests one particular wheel.
+    const fromRim = data.tips === 'valve-length' && panel.contains(button) && state.selected?.id === 'rim'
+    pageView = fromRim ? showTips(library, request, state.wheel) : page.show(library, request)
     treeNav.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' })
     return
   }
@@ -414,7 +431,7 @@ document.addEventListener('click', (event) => {
     return
   }
   if (data.exploded) {
-    // From the glossary: leave the page for the part's exploded view.
+    // From a reference page, go straight to the part's exploded view.
     openExploded(data.exploded)
     return
   }
@@ -619,6 +636,10 @@ document.addEventListener('keydown', (e) => {
   }
   const key = e.key
   if (e.target === search && key === 'Enter') {
+    // Opening a hit can focus a summary. Don't let the same Enter key
+    // activate it again and collapse the answer we just revealed.
+    if (e.isComposing) return
+    e.preventDefault()
     list.querySelector('button')?.click()
     search.blur()
     return
@@ -629,7 +650,7 @@ document.addEventListener('keydown', (e) => {
   // The name and its disclosure button occupy one row for up/down navigation.
   const entries = [
     ...area.querySelectorAll<HTMLButtonElement>(
-      'button[data-id], button[data-enter], button[data-library], button[data-glossary], button[data-frame], button[data-rotor], button[data-chain]',
+      'button[data-id], button[data-enter], button[data-library], button[data-glossary], button[data-tips], button[data-frame], button[data-rotor], button[data-chain]',
     ),
   ]
   const i = entries.findIndex(
@@ -680,7 +701,7 @@ function updateAmount() {
   const mount = mechanism.querySelector('[data-mount]')
   if (mount) mount.setAttribute('aria-pressed', String(state.mounted && state.amount === 0))
   if (!poster.hidden && document.body.classList.contains('static')) {
-    const src = previewUrl(state.detailPreview ?? (percent > 45 ? 'exploded' : 'bike'))
+    const src = previewUrl(state.preview)
     if (poster.getAttribute('src') !== src) poster.src = src
   }
 }
@@ -719,6 +740,7 @@ subscribe((change) => {
   }
   if (change === 'restore')
     state.freehub = hubFreehubs.find((type) => type === build.groupset.driver) ?? 'HG'
+  if (!library.hidden && (change === 'restore' || change === 'build')) pageView?.syncBuild()
   // Without the viewer, the still image shows the opened state directly.
   if (state.reveal && document.body.classList.contains('static')) {
     state.amount = state.reveal
@@ -731,6 +753,7 @@ subscribe((change) => {
     (state.hubDetail && change === 'variant') ||
     (state.rotorDetail && change === 'variant') ||
     (state.chainDetail && change === 'variant') ||
+    (state.brakeView && change === 'mechanism') ||
     (state.hubOverview && change === 'mechanism')
   ) {
     const scroll = change === 'select' ? 0 : panel.scrollTop
@@ -754,7 +777,7 @@ subscribe((change) => {
           ? '前花鼓'
           : partName(shown)
         : '整车视图'
-  poster.alt = (state.detail?.name_zh ?? '整车') + '渲染预览'
+  poster.alt = (state.detail ? partName(state.detail) : '整车') + '渲染预览'
 })
 state.freehub = hubFreehubs.find((type) => type === build.groupset.driver) ?? 'HG'
 notify('select')

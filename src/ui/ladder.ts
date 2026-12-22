@@ -1,4 +1,4 @@
-import { build, options } from '../state/build'
+import { build, fitsFrame, options } from '../state/build'
 import { catalog, paths } from '../content/load'
 import type { Part } from '../content/load'
 import { partName } from '../state/store'
@@ -103,20 +103,21 @@ function fitted(brand: Brand, row: Row, part: Part) {
 }
 
 function actions(row: Row, tier: Tier | undefined, part: Part) {
-  const rimOnly = !build.frameset.brakes.includes('disc')
   const builds = (row.build ? [{ id: row.build, label: '' }] : tier?.builds ?? []).map((item) => {
     const group = options.groupset.find((g) => g.id === item.id)
     if (!group) return ''
     const on = build.groupset.id === item.id
-    const blocked = rimOnly && !group.rim
+    const blocked = !fitsFrame(build.frameset, group)
     const label = item.label || group.model
-    return `<button data-build="groupset" value="${item.id}" aria-pressed="${on}" ${blocked ? 'disabled title="当前车架仅支持圈刹"' : ''}
+    return `<button data-build="groupset" value="${item.id}" aria-pressed="${on}" ${blocked ? 'disabled title="与当前车架的圈刹接口不匹配"' : ''}
       aria-label="把 ${group.model} 装到车上">${on ? '已装' : '装上'} ${label}</button>`
   })
   // Parts modelled for every groupset can be set beside the fitted one.
   const detail = part.detail ?? paths.get(part.id)?.find((p) => p.detail)?.detail
-  const comparable = detail && components.some((c) => c.detail === detail)
   const other = row.build ?? tier?.builds?.[0]?.id
+  const lever = detail === 'shifter' && build.brake === 'rim'
+  const comparable = detail && components.some((c) => c.detail === detail) &&
+    (!lever || options.groupset.find((kit) => kit.id === other)?.rim)
   const compare =
     comparable && other && other !== build.groupset.id ? compareButton(detail!, build.groupset.id, other, '3D 对比') : ''
   const source = row.source

@@ -9,7 +9,7 @@ import {
 } from '../state/store'
 import { hubSystems, hubSystem, shortHubTitle } from '../state/hubs'
 import type { HubSystem } from '../state/hubs'
-import { blackIncHub, installedHub } from '../state/build'
+import { comparisonHub, installedHub } from '../state/build'
 import { icon } from './icons'
 
 const steps = [
@@ -136,7 +136,7 @@ export function hubComparison() {
       .map(
         (item) => `<button data-enter="${item.owner}" data-system="${item.id}"
         aria-pressed="${state.hubDetail && item === current}">
-      ${section(item)}<span>${item.title}<small>${item.label}${!blackIncHub() && item === installedHub() ? ' · 当前搭配' : ''}</small></span>
+      ${section(item)}<span>${item.title}<small>${item.label}${!comparisonHub() && item === installedHub() ? ' · 当前搭配' : ''}</small></span>
       ${icon(item === current && state.hubDetail ? 'layers' : 'right', 14)}</button>`,
       )
       .join('')}

@@ -45,13 +45,41 @@
 
 ### 圈刹公路车架
 
-| 圈刹款 | 多角度参考 | 建模特征 |
-| --- | --- | --- |
-| Ritchey Road Logic Signature Edition | [官方图库及规格](https://ritcheylogic.com/bike/frames/road-logic-frameset) · [正侧](https://cdn.sanity.io/images/pbcwwn3b/production/47d4edea55ad9f05cd4002708e7be4d254f51ce8-1180x640.jpg) · [头管与桥座](https://cdn.sanity.io/images/pbcwwn3b/production/e23441d32ed7b10664653d6b2352f4e833438fa8-1180x640.jpg) · [勾爪](https://cdn.sanity.io/images/pbcwwn3b/production/ecfb5a6a2cf7c92265d37f2d32a87949b8a1072b-1180x640.jpg) | 细圆钢管、接近水平的上管、头管两端扩径、上管止线座和裸露后刹线。 |
-| Cannondale CAAD12 | [Elevate Cycling 58 cm 圈刹版图库](https://elevatecycling.com/products/58cm-cannondale-caad12-alloy-rim-brake-road-frameset-caad-17) | 两侧及前斜视图核对铝架的下管截面、扁上管、细后上叉和白色直叉。座管夹、上管进线口与后端按局部照绘制。 |
-| Specialized S-Works Tarmac SL5 | [Elevate Cycling 54 cm 圈刹版图库](https://elevatecycling.com/products/54cm-specialized-s-works-tarmac-sl5-carbon-rim-brake-frameset-26) | 由左右侧、斜前、五通与后叉近照确定上管弧线、加宽的头管连接、上管后出线口、座杆楔块及粗壮的后下叉。 |
+[逐张查阅实物图和零件图](RIM-REFERENCES.md)。图板共 365 张，含 343 张实拍或产品图及 22 页分解图与规格表。整车按车型核对侧面轮廓，再用前后斜面、叉冠、后桥、五通、快拆和手变近景确定部件相互位置。公开图库中的相关推荐不作为建模来源。表中轮组与套件为可换装的教学示例，可能与车队原装年份及配置不同。
 
-圈刹架使用开口勾爪及独立快拆杆，叉冠和后刹车桥保留贯通的中心孔。三款后夹器按桥座位置分别建模，刹车皮与轮圈刹车边随轮宽联动。车架更换仍沿用图鉴的轮轴、花鼓端面间距、五通、尾钩孔位和把位，未复刻原车各尺码的全部尺寸。轮组对照沿用现有轮圈并示意刹车边，700C 和 30 mm 是本图鉴圈刹示例的选配范围，不能作为实车适配结论。字标采用系统字体排版。
+| 车型与拍摄来源 | 图号 | 夹器安装 | 造型依据 | 图鉴搭配 |
+| --- | --- | --- | --- | --- |
+| [Ritchey Road Logic Signature](https://ritcheylogic.com/bike/frames/road-logic-frameset) | 001–009 | 叉冠与后桥单孔 | 经典红钢架 · 圆管、高位后上叉与外走线 | Chorus Ergopower · Zonda C17 |
+| [Cannondale CAAD12](https://www.s-rinten.com/road/cannondale/2017_cannondale_caad12_105_vol/) | 010–028 | 叉冠与后桥单孔 | 珍珠白铝架 · 扁上管、纤细后上叉与外置座管夹 | Rival 22 DoubleTap · WH-RS500-TL |
+| [Specialized S-Works Tarmac SL5](https://www.cyclingnews.com/news/bob-jungels-specialized-s-works-tarmac-gallery/) | 029–079 | 叉冠与后桥单孔 | 炭黑碳架 · 弧形上管、宽五通与内藏座杆楔块 | ST-R8150 · PR 1400 DICUT OXiC 21 |
+| [Pinarello DOGMA F10](https://www.cyclingnews.com/features/chris-froomes-pinarello-dogma-f10-pro-bike-gallery/) | 080–101 | 叉冠与后桥单孔 | 凹面下管、波形叉腿和勾爪尾翼 | ST-R9250 · Bora WTO 45 |
+| [Canyon Ultimate CF SLX](https://www.cyclingnews.com/features/jesus-herradas-canyon-ultimate-cf-slx-8-0-gallery/) | 102–139 | 叉冠与后桥单孔 | 细上管、立管内藏夹座与后刹出线孔 | Chorus Ergopower · Bora WTO 45 |
+| [Giant TCR Advanced SL](https://www.cyclingnews.com/features/tom-dumoulins-giant-tcr-advanced-sl-0-gallery/) | 140–158 | 叉冠与后桥单孔 | 紧凑后三角、斜上管和一体式座管 | ST-R9250 · PR 1400 DICUT OXiC 21 |
+| [Bianchi Specialissima CV](https://www.cyclingnews.com/features/robert-gesinks-tour-de-france-bianchi-specialissima/) | 159–177 | 叉冠与后桥单孔 | 浅青碳架、纤细高位后上叉与细腰头管 | Chorus Ergopower · Zonda C17 |
+| [Specialized S-Works Tarmac SL6](https://www.cyclingnews.com/features/peter-sagans-s-works-tarmac-sl6-gallery/) | 178–198 | 叉肩与后上叉双柱 | 下沉式后上叉、短座管夹座与宽叉肩 | ST-R9250 · Bora WTO 45 |
+| [Trek Émonda SLR](https://www.cyclingnews.com/features/laurent-didiers-trek-emonda-slr-race-shop-limited-gallery/) | 199–223 | 叉肩与后上叉双柱 | 外套式座杆、上管顶出线与直装座 | ST-R8150 · PR 1400 DICUT OXiC 21 |
+| [Colnago C64](https://www.flickr.com/photos/glorycycles/albums/72157715566852448/) | 224–233 | 叉肩与后上叉双柱 | 碳纤维套管接头、粉色叉肩与一体座管接头 | Chorus Ergopower · Bora WTO 45 |
+| [BMC Teammachine SLR01](https://www.cyclingnews.com/features/richie-portes-bmc-teammachine-slr01-gallery-2/) | 234–257 | 叉肩与后上叉双柱 | 棱面下管、低位后上叉与隐藏座杆锁块 | ST-R8150 · WH-RS500-TL |
+| [Scott Foil RC](https://www.cyclingnews.com/features/damien-howsons-scott-foil-rc-gallery/) | 258–279 | 叉肩双柱、五通下置 | 截尾翼形立管、下沉后叉与五通下置刹车 | ST-R9250 · Bora WTO 45 |
+
+车架与前叉使用向下开放的勾爪，花鼓开档为前 100、后 130 mm。与原来的 142 mm 后端基准相比，后勾爪、塔基、飞轮、尾钩与后拨的横向位置各向内收 6 mm，链条按实装齿片重新走线。两种制动接口用各自的座孔、螺栓与支点。Ritchey 上管保留一段外露钢索，常规内走线车架在上管两端露出外管，Foil RC 的后线经下管引到五通。统一轮轴、五通、把位、胎座直径及系统字体字标，不能据此推断原车尺码、公差或实车适配。
+
+#### 夹器与线管
+
+- Shimano 的中心安装、双柱直装及五通下置机构根据[双枢轴夹器经销商手册](https://si.shimano.com/en/pdfs/dm/RACBR10/DM-RACBR10-01-ENG.pdf)核对。前后夹器的实际零件并不完全相同。网页用同一系列的局部夹臂表示前后结构，分别定位安装面。五通下置示例单独画出 [BR-RS811-R](https://bike.shimano.com/en-NA/products/components/pdp.P-BR-RS811-R.html) 与 [SM-CB90](https://bike.shimano.com/en-NA/products/components/pdp.P-SM-CB90.html) 式线管快放，图鉴仅提供两套 Shimano 拉线手柄与之搭配。
+- [Rival 22](https://www.sram.com/en/sram/models/rb-riv-b1)、[S-900](https://www.sram.com/en/sram/models/rb-s-900-a1)、[Chorus](https://www.campagnolo.com/us-en/chorus-brakes/CBRCHORUS12S.html) 和 [Campagnolo Direct Mount](https://www.campagnolo.com/gb-en/direct-mount-campagnolo-brake/CBRRECORD12SDM.html) 用于核对偏置枢轴、夹臂开孔、调节筒和夹线位置。Campagnolo 的释放销在手柄上。夹合动画使用固定外宽 28 mm 的弧段，按左右刹车皮各自首次接触的位置求转角。运动示意不模拟刹车皮压缩和热变形。
+- [Jagwire 线管](https://www.jagwire.com/en/article/40-244/road-pro-brake-kit)、[Kool Stop 块座](https://koolstop.com/products/advanced-road-holder-dura2-threaded) 与 [SwissStop 胶块](https://swissstop.ch/brakepads/rimbrakes/flashpro/blackprince/) 用来区分线芯、外管、压接件、滑轨和摩擦块。拉线剖面采用常见的螺旋增强层示意。胶块配色只帮助区分图中的摩擦材料，实车应查看厂商配对说明。
+
+#### 圈刹轮组与快拆
+
+| 参考轮组 | 前 / 后框高 | 内宽 / 外宽 | 前 / 后辐数 | 可观察的结构 |
+| --- | --- | --- | --- | --- |
+| Shimano RS500-TL [前轮](https://productinfo.shimano.com/en/product/WH-RS500-TL-F) · [后轮](https://productinfo.shimano.com/en/product/WH-RS500-TL-R) | 24 / 24 mm | 15 / 20.8 mm | 16 / 20 | 浅色铝制动边、杯锥与快拆。 |
+| DT Swiss PR 1400 DICUT OXiC 21 [前轮](https://www.dtswiss.com/en/support/product-support?matnr=WPR1400AAQXS104087) · [后轮](https://www.dtswiss.com/en/support/product-support?matnr=WPR1400HRQJKA10993) | 21 / 21 mm | 18 / 21.5 mm | 20 / 24 | 深色涂层、独立轴承、双簧 36 SL 端齿环。 |
+| [Campagnolo Zonda C17](https://www.campagnolo.com/us-en/zonda/WWRZONDA.html) | 24–27 / 27–30 mm | 17 / 23 mm | 16 / 21 | 轮圈内缘铣削，后轮七组三辐。下拉框列每侧最大框高，默认开口胎配内胎。 |
+| [Campagnolo Bora WTO 45](https://www.campagnolo.com/us-en/bora-wto-45/WWRBORAWTODL45.html) | 45 / 45 mm | 19 / 26.5 mm | 18 / 21 | AC3 制动边纹理、USB 杯锥、G3 编法。 |
+
+G3 后轮的传动侧与非传动侧分别为 14、7 根辐条。快拆杆、锥形弹簧与偏心手柄参考 [Ritchey Comp](https://ritcheylogic.com/bike/wheels/quick-release-skewer) 和 [RS500 后轮分解图](https://dassets.shimano.com/content/dam/global/cg1SHICCycling/final/ev/ev/EV-WH-RS500-TL-R-4281B.pdf)。支承、密封、塔基与棘爪的局部图为原理示意，尤其是只提供塔基总成图的型号。轮圈制动边和刹车皮随内宽联动。图中允许在 700C 和最大标称胎宽 30 mm 范围内改变尺寸，调整后的组合不代表厂家在售规格。
 
 ### Factor Road 的参考搭配
 
@@ -114,7 +142,7 @@
 
 ## 制动、轮圈与花鼓
 
-- 前 160 mm 平装转换座、后 140 mm 直装依据 [Shimano 平装接口手册](https://si.shimano.com/en/pdfs/dm/RADBR01/DM-RADBR01-11-ENG.pdf#page=41)和 [SRAM 安装图](https://www.sram.com/globalassets/document-hierarchy/frame-fit-specifications/aftermarket/disc-brake-caliper-mounting-specifications-for-road-and-mtb.pdf#page=8)。圈刹参考 [BR-R7000 爆炸图](https://si.shimano.com/en/pdfs/ev/BR-R7000-4325/EV-BR-R7000-4325.pdf)和 [双枢轴夹器手册](https://si.shimano.com/en/pdfs/dm/RACBR01/DM-RACBR01-03-ENG.pdf#page=25)。圈刹夹器单独展示。制动动画使用固定尺寸的局部示意件。
+- 前 160 mm 平装转换座、后 140 mm 直装依据 [Shimano 平装接口手册](https://si.shimano.com/en/pdfs/dm/RADBR01/DM-RADBR01-11-ENG.pdf#page=41)和 [SRAM 安装图](https://www.sram.com/globalassets/document-hierarchy/frame-fit-specifications/aftermarket/disc-brake-caliper-mounting-specifications-for-road-and-mtb.pdf#page=8)。圈刹参考 [BR-R7000 爆炸图](https://si.shimano.com/en/pdfs/ev/BR-R7000-4325/EV-BR-R7000-4325.pdf)和 [双枢轴夹器手册](https://si.shimano.com/en/pdfs/dm/RACBR01/DM-RACBR01-03-ENG.pdf#page=25)。圈刹夹器在圈刹车架上展示装配，在其他车架上单独对照。制动动画使用固定尺寸的局部示意件。
 - 轮圈参考 [Zipp 303 S](https://www.sram.com/en/service/models/wh-303-stld-a1)、[ENVE SES 2.3](https://enve.com/products/ses-2-3)、[Shimano C36](https://bike.shimano.com/products/components/pdp.P-WH-R9270-C36-TL-R.html)、[Roval Rapide CLX II](https://www.specialized.com/ca/fr/roval-rapide-clx-ii/p/205440)、[DT Swiss ARC 1100](https://www.dtswiss.com/en/support/product-support?matnr=WARC110AIDXCA12557) 与 [轮径说明](https://www.dtswiss.com/en/support/wheel-characteristics/rim-diameter-road)。轮组预设提供框高、内宽和对应的后花鼓结构。用户改动后的尺寸仅作结构对照。
 
 ### 后花鼓参考
@@ -204,7 +232,7 @@ DURA-ACE、ULTEGRA、Rival 22 和 Chorus 的拉线手柄用于教学混搭。前
 ### 轮圈、轮胎和辐条
 
 - [Schwalbe 轮胎类型](https://www.schwalbe.com/en/technology-faq/tire-types/)区分传统管胎、配内胎的开口胎和真空胎。图鉴用「开口胎」表示配独立内胎的普通外胎。管胎配专用粘接床，无钩圈只展示适配的真空胎。[Schwalbe 配合表](https://www.schwalbe.com/media/f5/9b/3e/1716878352/Reifen_Felgenkombination_ETRTO_EN_%282%29.pdf)说明无钩圈即便使用内胎也要选兼容胎款。[Continental 说明](https://www.continental-tires.com/us/en/tire-knowledge/hookless-vs-hooked-rims/)要求同时遵守轮圈与轮胎限制。
-- 教学选项中，19、20、21、23、25 mm 内宽对应的最小示例胎宽依次为 23、23、25、28、30 mm，无钩示例从 25 mm 起。选择较窄轮胎时优先保留胎宽并联动调整轮圈，选择较宽轮圈时优先保留内宽。该范围仅用于图形对照，不能据此判断特定产品可装、实际外宽、胎压或车架间隙。管胎截面独立使用弧形胎床。
+- 教学选项中，15、17、18、19、20、21、23、25 mm 内宽对应的最小示例胎宽依次为 23、23、23、23、23、25、28、30 mm，无钩示例从 25 mm 起。选择较窄轮胎时优先保留胎宽并联动调整轮圈，选择较宽轮圈时优先保留内宽。该范围仅用于图形对照，不能据此判断特定产品可装、实际外宽、胎压或车架间隙。管胎截面独立使用弧形胎床。
 - [ENVE](https://support.enve.com/hc/en-us/articles/360039854351-Spoke-Chart-and-Tension) 和 [DT Swiss ARC 1100 DB 80](https://www.dtswiss.com/en/support/product-support?matnr=WARC110AIDXCA12557) 示例采用内藏帽。无独立帽的粘接式示例参考 [Lightweight OBERMAYER EVO](https://lightweight.info/en/wheels/obermayerevo)。三种方案沿用相同的教学编法，区别在轮圈端。
 
 ## 九套传动的建模图板

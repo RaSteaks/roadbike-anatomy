@@ -1,4 +1,5 @@
-import { build, defaults, options } from '../state/build'
+import { build, defaults, options, quickReleaseFile, rimCaliper } from '../state/build'
+import { rimBrake, rimBrakes } from '../state/rim'
 import { icon } from './icons'
 import { catalog } from '../content/load'
 import { ladderFacts } from './ladder'
@@ -116,7 +117,10 @@ function groupsetRows(detail: string): Row[] {
       ['导轮 / 张紧轮', (id) => g(id).pulleys.join('T / ') + 'T', 'rd-pulleys'],
     ],
     'front-derailleur': [['驱动', (id) => (g(id).shift === 'electronic' ? '电机' : '钢索'), 'fd-drive']],
-    shifter: [
+    shifter: build.brake === 'rim' ? [
+      ['拉线手柄', (id) => g(id).rim!, 'shifter-cable'],
+      ['刹车线', () => '线头座与钢索', 'shifter-cable'],
+    ] : [
       ['碟刹手柄', (id) => g(id).disc, 'shifter-master'],
       ['圈刹手柄', (id) => g(id).rim ?? '无圈刹版本'],
     ],
@@ -176,25 +180,75 @@ const systemRows: Row[] = [
   ['适合', (id) => systems[id].use],
 ]
 
+const rimWheels = options.wheelset.filter((wheel) => wheel.track)
+const rimWheel = (id: string) => rimWheels.find((wheel) => wheel.id === id)!
+
 const kinds: Kind[] = [
   ...groupsetParts.map((part) => ({
     ...part,
     choices: () =>
-      options.groupset.map((g) => ({
+      options.groupset.filter((g) => part.detail !== 'shifter' || build.brake !== 'rim' || g.rim).map((g) => ({
         id: g.id,
         label: label(g),
         short: g.model,
         model:
           g.id === defaults.groupset.id ? 'detail/' + part.detail : 'variants/' + g.id + '-' + part.detail,
-        note: notes[part.detail][g.brand] ?? '',
+        note: part.detail === 'shifter' && g.id === 'rival'
+          ? 'Rival 22 用 DoubleTap 单拨片控制机械变速，独立刹把负责制动。'
+          : notes[part.detail][g.brand] ?? '',
       })),
-    rows: groupsetRows(part.detail),
+    get rows() {
+      return groupsetRows(part.detail)
+    },
     ladder: part.detail === 'crankset-bb' ? 'crankset' : part.detail,
     pair: (current: string): [string, string] => {
       const a = group(current || build.groupset.id).id
+      if (part.detail === 'shifter' && build.brake === 'rim')
+        return [a, group(a).brand === 'Shimano' ? 'rival' : 'dura-ace']
       return [a, rival(a)]
     },
   })),
+  {
+    detail: 'rim-brake',
+    name: '圈刹夹器',
+    choices: () => rimBrakes.map((brake) => ({
+      id: brake.id, label: brake.label, short: brake.name,
+      model: (brake.file === 'rim-brake' ? 'detail/' : 'variants/') + brake.file,
+      note: brake.label + ' · ' + brake.arm + '，快放位置在' + brake.release + '。',
+    })),
+    rows: [
+      ['品牌', (id) => rimBrake(id).brand],
+      ['夹臂', (id) => rimBrake(id).arm, 'rim-brake-arms'],
+      ['安装座', (id) => rimBrake(id).mount === 'center' ? '中心孔' : '双柱', 'rim-brake-mount'],
+      ['后刹位置', (id) => id === 'under' ? '五通下方' : '后上叉', 'rim-brake-pivots'],
+      ['快放', (id) => rimBrake(id).release, 'rim-brake-adjuster'],
+      ['制动面', () => '轮圈侧壁', 'rim-brake-track'],
+    ],
+    pair: (current) => {
+      const a = current || rimCaliper('front').id
+      return [a, a.startsWith('center-') ? 'direct-dura-ace' : 'center-chorus']
+    },
+  },
+  {
+    detail: 'quick-release',
+    name: '圈刹快拆花鼓',
+    choices: () => rimWheels.map((wheel) => ({
+      id: wheel.id, label: wheel.brand + ' ' + wheel.model, short: wheel.model,
+      model: (wheel.id === 'rs500' ? 'detail/' : 'variants/') + quickReleaseFile(wheel),
+      note: wheel.hubName + ' · ' + (wheel.g3 ? 'G3 后轮每组三根辐条。' : '后轮两侧辐条数量相同。'),
+    })),
+    rows: [
+      ['花鼓', (id) => rimWheel(id).hubName!, 'qr-shell'],
+      ['前 / 后辐条', (id) => rimWheel(id).spokes!.join(' / '), 'qr-shell'],
+      ['支承', (id) => id === 'pr-oxic' ? '独立轴承' : '杯锥滚珠', 'qr-bearings'],
+      ['啮合示意', (id) => id === 'pr-oxic' ? '双簧端齿环' : '棘爪与内齿圈', 'qr-engagement'],
+      ['后轮安装宽度', () => '130 mm', 'qr-axle'],
+    ],
+    pair: (current) => {
+      const a = current || (build.wheelset.track ? build.wheelset.id : 'zonda')
+      return [a, a === 'pr-oxic' ? 'bora-wto' : 'pr-oxic']
+    },
+  },
   {
     detail: 'pedal-cleat',
     name: '锁踏',

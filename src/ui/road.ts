@@ -1,6 +1,7 @@
 import { guides, lineups } from '../content/references'
 import type { Reference } from '../content/references'
-import { assembly, build } from '../state/build'
+import { assembly, build, rimCaliper } from '../state/build'
+import { state } from '../state/store'
 import './road.css'
 
 function link(url: string, label: string) {
@@ -72,7 +73,6 @@ const shimanoModels: Record<
     chain: string
     caliper: string
     rotor: string
-    rimBrake?: string
   }
 > = {
   'dura-ace': {
@@ -84,7 +84,6 @@ const shimanoModels: Record<
     chain: 'CN-M9100',
     caliper: 'BR-R9270',
     rotor: 'RT-CL900',
-    rimBrake: 'BR-R9200',
   },
   ultegra: {
     front: 'FD-R8150',
@@ -95,7 +94,6 @@ const shimanoModels: Record<
     chain: 'CN-M8100',
     caliper: 'BR-R8170',
     rotor: 'RT-CL800',
-    rimBrake: 'BR-R8100',
   },
   '105-di2': { ...common105, front: 'FD-R7150', frontGuide: guides.di2Front105, rear: 'RD-R7150' },
   '105': {
@@ -132,7 +130,7 @@ function shimanoParts(cableLever: boolean): Parts {
     rotor: { spec: shimanoSpec(model.rotor), guide: guides.rotor },
     hose: { spec: shimanoSpec('SM-BH90-JK-SSR'), guide: hydraulic },
     'rim-brake': {
-      spec: model.rimBrake && shimanoSpec(model.rimBrake),
+      spec: shimanoSpec(rimCaliper(state.wheel).name),
       guide: guides.rim,
       label: '双枢轴圈刹手册',
     },
@@ -185,7 +183,7 @@ function sramParts(cableLever: boolean): Parts {
     caliper: disc,
     rotor: { spec: link('https://www.sram.com/en/service/models/rt-pln-a1', 'Paceline 碟片规格') },
     hose: { guide: rival ? guides.rivalDisc : guides.hrd },
-    'rim-brake': service('rb-riv-b1', guides.rivalRim),
+    'rim-brake': service(build.frameset.rimMount === 'direct' ? 'rb-s-900-a1' : 'rb-riv-b1', guides.rivalRim),
     'brake-cable': cable,
     'shift-cable': service('fd-riv-b1', guides.rivalDerailleurs),
   }
@@ -237,7 +235,8 @@ function campagnoloParts(cableLever: boolean): Parts {
       guides.cpBrakes,
     ),
     hose: { guide: guides.cpBrakes },
-    'rim-brake': product('chorus-brakes/CBRCHORUS12S'),
+    'rim-brake': product(build.frameset.rimMount === 'direct'
+      ? 'direct-mount-campagnolo-brake/CBRRECORD12SDM' : 'chorus-brakes/CBRCHORUS12S'),
     'brake-cable': cable,
     'shift-cable': { guide: guides.chorusFront },
   }
@@ -253,6 +252,9 @@ export function roadDocuments(part: string, parent: string) {
   if (parent === 'cable-caliper' || part === 'disc-cable')
     return `<div class="road-docs"><strong>TRP 官方资料</strong>
       ${link('https://trpcycling.com/products/spyre', 'Spyre 双边线拉碟刹 · Flat Mount')}</div>`
+  if (parent === 'rim-brake' && build.brake !== 'rim')
+    return `<div class="road-docs"><strong>Shimano 结构对照</strong>
+      ${shimanoSpec(rimCaliper(state.wheel).name)}${link(guides.rim.url, '双枢轴圈刹手册')}</div>`
   const brand = build.groupset.brand
   const documents = sources[brand](assembly(part).actuation === 'cable')
   // The rotor shown in the caliper scenes

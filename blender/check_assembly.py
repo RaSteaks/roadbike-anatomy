@@ -7,11 +7,11 @@ from mathutils import Matrix
 from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from config import BAR, BB, BUILDS, FRONT, HANGER_EYE, HEAD, REAR, STEER, STEM
+from config import BAR, BB, BSD, BUILDS, FRONT, HANGER_EYE, HEAD, REAR, STEER, STEM
 from details import rear_derailleur, shifter
 from lib.geom import Shape, Y, Z, radial, tau
 from lib.hierarchy import empty, node
-from parts import black_inc, brakes, cockpit, frameset, groupset, rim_frames, rotors, saddle, wheelset
+from parts import black_inc, brakes, cockpit, frameset, groupset, rim_frames, rim_wheels, rotors, saddle, wheelset
 
 
 def tree(obj):
@@ -19,13 +19,15 @@ def tree(obj):
                                [tuple(face.vertices) for face in obj.data.polygons])
 
 
-def transmission_meshes():
+def transmission_meshes(qr=False):
     # Bake world-space BVHs once. A frame swap retains the drivetrain's
     # original anchors, so the same surfaces can be tested on every frame.
     meshes = {}
     for option in BUILDS['groupset']:
+        if qr and not option.get('rim'):
+            continue
         bpy.ops.wm.read_factory_settings(use_empty=True)
-        groupset.build(empty('Transmission'),option)
+        groupset.build(empty('Transmission'),option,qr=qr)
         bpy.context.view_layer.update()
         for key in ('crankset','passive-spider','meter-spider','cassette','rear-derailleur','chain'):
             meshes[option['id'],key] = tree(bpy.data.objects['MESH_'+key])
@@ -40,9 +42,11 @@ def inspect(option, transmissions):
     group = node(root,'groupset',(0,0,0))
     if qr:
         rim_frames.brake_parts(group,option)
+        for side,p in [('front',FRONT),('rear',REAR)]:
+            wheelset.tire(Shape(root,'tire-'+side),p)
     else:
         brakes.build(group)
-    wheelset.build(node(root,'wheelset',(0,0,0)))
+        wheelset.build(node(root,'wheelset',(0,0,0)))
     bpy.context.view_layer.update()
     results = []
     for side, body, part in [('front','fork_blades','fork'),('rear','frame_monocoque','frame')]:
@@ -84,8 +88,6 @@ def inspect(option, transmissions):
             mount = tree(obj(part+'-'+mode+'-mount'))
             if not mount.overlap(support):
                 results.append(f'{side} {mode} disconnected mount')
-            if qr and not mount.overlap(rim):
-                results.append(f'{side} centre mount misses caliper')
             if mount.overlap(tire):
                 results.append(f'{side} {mode} mount intersects tyre')
         for piece, mesh in [('disc',disc),('rim',rim),('frame',support)]:
@@ -93,10 +95,19 @@ def inspect(option, transmissions):
                 results.append(f'{side} {piece} intersects tyre')
         if qr:
             cable = tree(obj('brake-cable'))
-            if cable.overlap(tire) or not cable.overlap(rim):
-                results.append(f'{side} disconnected or obstructed cable')
-            if rim.overlap(support):
-                results.append(f'{side} caliper intersects QR frame')
+            if cable.overlap(tire):
+                results.append(f'{side} obstructed cable')
+            for body in group.children_recursive:
+                if not body.get('rimKit') or not body.name.endswith('-'+side):
+                    continue
+                caliper=tree(body)
+                if not mount.overlap(caliper) or not cable.overlap(caliper):
+                    results.append(body.name+' misses mount or cable')
+                if caliper.overlap(support) or caliper.overlap(tire):
+                    results.append(body.name+' hits QR frame or tyre')
+                for (kit,key),mesh in transmissions.items():
+                    if (kit==body['rimKit'] or body['rimKit']=='under') and mesh.overlap(caliper):
+                        results.append(f'{body.name} hits {kit} {key}')
             continue
         mechanical = tree(obj('cable-caliper-'+side))
         if mechanical.overlap(tire) or mechanical.overlap(support):
@@ -119,9 +130,14 @@ def check_wheels():
     for wheel in BUILDS['wheelset']:
         bpy.ops.wm.read_factory_settings(use_empty=True)
         root = empty('Wheels')
-        wheelset.build(root,wheel)
         spokes = root
-        if 'spokes' in wheel:
+        if wheel.get('track'):
+            rim_wheels.build(root,wheel)
+            for side,p in [('front',FRONT),('rear',REAR)]:
+                wheelset.valve(Shape(root,'tube-valve-'+side),p,BSD/2-wheel[side])
+        else:
+            wheelset.build(root,wheel)
+        if wheel.get('shell'):
             spokes = empty('Replacement')
             black_inc.build(spokes,wheel)
         bpy.context.view_layer.update()
@@ -132,6 +148,12 @@ def check_wheels():
             assert meshes, (wheel['id'],side)
             for mesh in meshes:
                 assert not valve.overlap(tree(mesh)), (wheel['id'],mesh.name,'valve collision')
+            if wheel.get('track'):
+                rim = tree(bpy.data.objects['MESH_rim-'+side])
+                assert valve.overlap(rim), (wheel['id'],side,'valve misses rim')
+        if wheel.get('track'):
+            print(wheel['id'],'QR spokes and valves PASS',flush=True)
+            continue
         brakes.build(empty('Brake'))
         bpy.context.view_layer.update()
         calipers = [tree(bpy.data.objects['MESH_'+key+'-front'])
@@ -280,9 +302,13 @@ if __name__=='__main__' and bpy.app.background:
     check_controls()
     check_rotors()
     transmissions = transmission_meshes()
+    qr_transmissions = transmission_meshes(True)
     failed = []
     for item in BUILDS['frameset']:
-        errors = inspect(item, transmissions)
+        kits = qr_transmissions if item.get('rimMount') else transmissions
+        if item.get('rimMount')=='under':
+            kits = {key:value for key,value in kits.items() if key[0] in ('dura-ace','ultegra')}
+        errors = inspect(item, kits)
         print(item['id'], errors or 'PASS', flush=True)
         failed.extend(errors)
     assert not failed, failed

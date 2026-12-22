@@ -54,6 +54,15 @@ def hood(g, p, option, side, cable=False):
                [(3,7),(4,9),(3,6)],'carbon',16)
     if cable:
         g.rod(p-X*8+Z*6,p-X*15+Z*9,3,'dark',16)
+        if option['id']=='chorus':
+            # Ergopower releases the brake at a transverse pin on the lever.
+            pin = p+X*10+Z*8
+            g.rod(pin-Y*19,pin+Y*19,2.2,'steel',24)
+            g.ring(pin+Y*side*18.7,Y,3.45,1.85,2.5,'alloy',24)
+        if option.get('rim') and brand=='Shimano':
+            # The rim Di2 lever is wired. Its connector exits under the hood.
+            for y in (3,9):
+                g.ring(p-X*59+Z*2+Y*side*y,X,2.8,1.5,7,'dark',20)
     else:
         g.rod(p-X*4+Z*4,p-X*13+Z*8,4,'alloy')
     if option['shift'] == 'electronic' and not cable:
@@ -159,8 +168,8 @@ def hydraulics(g, option):
         g.bolt(reservoir+X*side*12+Y*3+Z*6.5,Z,2.8,'steel')
 
 
-def grips(parent, option, positions):
-    for kind in ('hydraulic','cable'):
+def grips(parent, option, positions, *, cable_only=False):
+    for kind in (('cable',) if cable_only else ('hydraulic','cable')):
         g = Shape(parent,'hood-'+kind)
         for p,side in positions:
             hood(g,p,option,side,kind=='cable')

@@ -1,0 +1,366 @@
+#library .tips-page {
+  width: min(100%, 1040px);
+  font-variant-numeric: tabular-nums;
+}
+.tips-page .tips-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 12px 0 0;
+  padding-block: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.tips-controls nav {
+  display: flex;
+  gap: 3px;
+}
+.tips-controls button {
+  min-height: 38px;
+  padding-inline: clamp(8px, 1vw, 16px);
+  white-space: nowrap;
+  color: var(--text);
+}
+.tips-controls button[aria-pressed='true'] {
+  background: var(--faint);
+  color: var(--accent);
+  font-weight: 650;
+}
+#library .tips-controls label {
+  max-width: 245px;
+  height: 38px;
+}
+.tips-count,
+.ride-progress {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+  color: var(--text);
+  font-size: 13px;
+}
+.tips-count button,
+.ride-progress button {
+  color: var(--accent);
+  min-height: 34px;
+  white-space: nowrap;
+}
+.tip-group h2 {
+  font-size: 16px;
+  color: var(--accent);
+  margin: 28px 0 4px;
+}
+.tip-group h3 {
+  font-size: 19px;
+  margin: 8px 0 14px;
+}
+.tips-page summary {
+  list-style: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.tips-page summary::-webkit-details-marker {
+  display: none;
+}
+.tips-page details[open] > summary svg {
+  transform: rotate(90deg);
+}
+.tip-row {
+  border-bottom: 1px solid var(--border);
+}
+.tip-row summary {
+  display: grid;
+  grid-template-columns: minmax(0, 37%) 1fr 16px;
+  align-items: center;
+  gap: 6px 24px;
+  padding: 17px 4px;
+  line-height: 1.65;
+}
+.tip-row summary b {
+  font-size: 15px;
+  font-weight: 610;
+}
+.tip-row summary span {
+  color: var(--text);
+}
+.tip-row summary svg {
+  color: var(--muted);
+}
+.tip-row[open] > summary,
+.tips-page summary:hover {
+  color: var(--accent);
+}
+.tip-row > div {
+  padding: 0 28px 14px 4px;
+  max-width: 54em;
+}
+.tip-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 18px;
+  margin-top: 10px;
+}
+.tip-links button,
+.tip-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  color: var(--accent);
+  min-height: 32px;
+}
+.tip-links button {
+  background: var(--faint);
+  padding-inline: 10px;
+}
+.tip-links a {
+  text-decoration: none;
+}
+.tip-links a:hover {
+  text-decoration: underline;
+}
+.capacity-example {
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--stage);
+}
+.capacity-example b {
+  color: var(--accent);
+}
+.pressure-fields {
+  display: flex;
+  gap: 10px;
+  max-width: 350px;
+  align-items: center;
+  margin: 12px 0 6px;
+}
+.pressure-fields label {
+  flex: 1;
+}
+#library .ride-list label {
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  padding: 10px 0;
+  height: auto;
+  color: var(--text);
+  line-height: 1.65;
+  cursor: pointer;
+}
+#library .ride-list input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+#library .ride-list input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.ride-progress button:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+.ride-list,
+.valve-chart {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+.ride-progress + p,
+.valve-controls > p,
+.valve-chart p {
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+/* The section drawing and the controls share one reading surface. */
+.valve-tool {
+  display: grid;
+  grid-template-columns: minmax(0, 43%) minmax(0, 1fr);
+  background: var(--stage);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.valve-drawing {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background-image: linear-gradient(90deg, var(--grid) 1px, transparent 1px),
+    linear-gradient(var(--grid) 1px, transparent 1px);
+  background-size: 20px 20px;
+  background-position: center;
+  color: var(--accent);
+}
+.valve-section {
+  overflow: visible;
+  width: 100%;
+  max-width: 405px;
+}
+.valve-controls {
+  padding: 22px clamp(20px, 2.4vw, 36px);
+}
+.valve-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+#library .valve-fields label {
+  display: grid;
+  grid-column: auto;
+  grid-template-columns: minmax(0, 1fr);
+  height: auto;
+  padding: 0;
+  border: 0;
+  color: var(--text);
+  font-size: 13px;
+}
+#library .valve-fields select,
+.valve-fields span {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  width: 100%;
+  height: 42px;
+  background: var(--surface);
+  padding-inline: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 15px;
+}
+#library .valve-fields input {
+  width: 0;
+  font-size: 16px;
+}
+.valve-fields span:focus-within {
+  border-color: var(--accent);
+  outline: 1px solid var(--accent);
+}
+.valve-presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 10px;
+  margin: 5px 0 10px;
+  font-size: 13px;
+  color: var(--text);
+}
+.valve-presets button {
+  color: var(--accent);
+  min-height: 32px;
+}
+.valve-result {
+  padding-top: 12px;
+  min-height: 78px;
+  border-top: 1px solid var(--border);
+  font-size: 15px;
+}
+.valve-result strong {
+  font-size: 24px;
+  white-space: nowrap;
+  color: var(--accent);
+  margin-left: 4px;
+}
+.valve-result p {
+  margin-top: 4px;
+}
+.valve-chart summary {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--accent);
+  min-height: 38px;
+  padding-top: 10px;
+}
+.valve-chart table {
+  width: 100%;
+  margin-bottom: 12px;
+  border-collapse: collapse;
+  text-align: center;
+}
+.valve-chart caption {
+  text-align: left;
+  font-size: 13px;
+  color: var(--text);
+  padding: 12px 0;
+}
+.valve-chart :is(th, td) {
+  width: 25%;
+  padding-block: 7px;
+  border-bottom: 1px solid var(--border);
+}
+.valve-chart thead {
+  background: var(--stage);
+}
+@media (min-height: 580px) {
+  /* Reserve room on the scroller so nested controls and summaries get the
+     same clearance below the sticky filters as direct article jumps. */
+  #library:has(> .tips-page) {
+    scroll-padding-top: 76px;
+  }
+}
+@media (max-width: 700px) {
+  .tips-page .tips-controls {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 5px;
+    margin-top: 6px;
+    padding-bottom: 4px;
+  }
+  #library .tips-controls label {
+    max-width: none;
+  }
+  .tips-controls button {
+    flex: 1;
+    padding-inline: 2px;
+    font-size: 13px;
+  }
+  .tip-group h2 {
+    margin-top: 20px;
+    font-size: 15px;
+  }
+  .tip-group h3 {
+    font-size: 18px;
+    margin: 6px 0 12px;
+  }
+  .tip-row summary {
+    grid-template-columns: 1fr 16px;
+    padding: 14px 0;
+  }
+  .tip-row summary span {
+    grid-column: 1;
+  }
+  .tip-row summary svg {
+    grid-area: 1 / 2 / 3;
+  }
+  .tip-row > div {
+    padding-inline: 0 10px;
+  }
+  .valve-tool {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .valve-drawing {
+    min-height: 190px;
+  }
+  .valve-section {
+    max-width: 310px;
+  }
+  .valve-controls {
+    padding: 16px;
+  }
+  .valve-presets {
+    gap: 0 6px;
+    font-size: 12px;
+  }
+  .valve-chart table {
+    font-size: 13px;
+  }
+}
+@media (max-width: 700px) and (min-height: 580px) {
+  #library:has(> .tips-page) {
+    scroll-padding-top: 110px;
+  }
+}

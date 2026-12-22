@@ -45,6 +45,7 @@
 !/blender/**/*.py
 !/docs/
 !/docs/REFERENCES.md
+!/docs/RIM-REFERENCES.md
 !/docs/MODELS.md
 !/docs/PROGRESS.md
 

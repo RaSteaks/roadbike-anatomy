@@ -47,21 +47,7 @@ def build(cat, option=BUILDS['wheelset'][0]):
                 g.ring(p+Y*s*14.51,Y,r+.24,r,.11,'steel',160,0)
         g.finish()['brake'] = 'rim'
         g = section('tire')
-        # Keep the beads inside the rim lips. Both coloured sidewalls and
-        # tread follow the same casing instead of crossing a circular torus.
-        casing = [(0,R),(3,338.7),(6,337.8),(9,336),(11.6,333.4),(13,330),
-                  (14,325),(13.5,320),(11.3,315),(11.3,311),(8.5,311)]
-        g.lathe(p,Y,casing+[(-y,r) for y,r in casing[:0:-1]],'rubber',224)
-        for s in [-1, 1]:
-            g.lathe(p,Y,[(s*y,r) for y,r in [(11.35,314.3),(11.63,315),(13.8,320),
-                    (14.26,325),(13.65,328),(12.9,328),(10.9,314.3)]],'tan',224)
-            g.ring(p+Y*s*13.8,Y,322,321.4,.55,'ink',224,0)
-            for i in range(56):
-                a = i*tau/56
-                g.tube([p+radial(a+t)*r+Y*s*y for t,r,y in
-                        [(0,330,13),(.008,333.4,11.6),(.018,336,9),(.031,337.8,6)]],
-                       [.26,.53,.46,.18],'tread',6)
-        g.finish()
+        tire(g,p)
         # A rear shell belongs to its own explodable catalogue entry. Axle
         # ends and drivers share the same L2 displacement across all presets.
         g = section('hub')
@@ -87,17 +73,8 @@ def build(cat, option=BUILDS['wheelset'][0]):
                 for y,r in [(6,waist),(9,waist),(-22,20.8)]:
                     shell.ring(p+Y*y,Y,r+.4,r-.5,1,'blue' if style=='c36' else 'alloy',48)
                 shell.finish()['hubStyle'] = style
-            for kind,count,end in [('HG',9,64), ('XDR',12,64), ('N3W',8,60), ('HG L2',18,64)]:
-                body = Shape(pieces['hub'],'driver-'+kind.replace(' ','')+'-rear')
-                body.ring(p-Y*((end+23)/2),Y,15.5,9,end-23,'alloy')
-                body.ring(p-Y*25,Y,20,14,4,'dark')
-                for i in range(count):
-                    length = 8 if kind=='XDR' else end-29
-                    span = .2 if i==0 and kind=='HG' else tau*.5/count
-                    body.ring(p-Y*(28+length/2),Y,17.2,15,length,'steel',5,.3,span,tau*i/count)
-                if kind=='XDR':
-                    body.tube(thread(p-Y*37,Y,15.8,8,7,26),.5,'steel',6)
-                body.finish()['driver'] = kind
+            for kind in ('HG','XDR','N3W','HG L2'):
+                freehub(pieces['hub'],p,kind)
         for sign in (-1, 1):
             g.ring(p+Y*sign*(w+12)/2,Y,9,6,w-12,'dark')
             g.ring(p+Y*sign*(w-4),Y,11,6,7,'alloy')
@@ -148,16 +125,53 @@ def build(cat, option=BUILDS['wheelset'][0]):
                 if not front:
                     mesh['lacing'] = '2to1' if asymmetric else 'equal'
         g = section('tube-valve')
-        foot = p-Z*base
-        g.ring(foot+Z*17,Z,2.85,1.65,36,'ink',24)
-        g.ring(foot+Z*.7,Z,5.7,2.8,2.8,'rubber',32)
-        g.ring(foot+Z*4,Z,5.1,2.8,3.8,'alloy',12,.5)
-        g.tube(thread(foot+Z*6,Z,2.83,23,18,16),.29,'dark',5)
-        g.ring(foot+Z*36,Z,3.1,1.4,5,'steel',8)
-        g.rod(foot+Z*34,foot+Z*46,1.15,'steel')
-        g.ring(foot+Z*42,Z,2.45,1,4,'gold',16)
-        g.rod(foot+Z*45,foot+Z*46.5,1.6,'alloy')
-        g.finish()
+        valve(g,p,base)
+
+
+def tire(g,p):
+    # Keep the beads inside the rim lips. Both coloured sidewalls and
+    # tread follow the same casing instead of crossing a circular torus.
+    casing = [(0,R),(3,338.7),(6,337.8),(9,336),(11.6,333.4),(13,330),
+              (14,325),(13.5,320),(11.3,315),(11.3,311),(8.5,311)]
+    g.lathe(p,Y,casing+[(-y,r) for y,r in casing[:0:-1]],'rubber',224)
+    for s in [-1, 1]:
+        g.lathe(p,Y,[(s*y,r) for y,r in [(11.35,314.3),(11.63,315),(13.8,320),
+                (14.26,325),(13.65,328),(12.9,328),(10.9,314.3)]],'tan',224)
+        g.ring(p+Y*s*13.8,Y,322,321.4,.55,'ink',224,0)
+        for i in range(56):
+            a = i*tau/56
+            g.tube([p+radial(a+t)*r+Y*s*y for t,r,y in
+                    [(0,330,13),(.008,333.4,11.6),(.018,336,9),(.031,337.8,6)]],
+                   [.26,.53,.46,.18],'tread',6)
+    g.finish()
+
+
+def valve(g,p,base):
+    foot = p-Z*base
+    g.ring(foot+Z*17,Z,2.85,1.65,36,'ink',24)
+    g.ring(foot+Z*.7,Z,5.7,2.8,2.8,'rubber',32)
+    g.ring(foot+Z*4,Z,5.1,2.8,3.8,'alloy',12,.5)
+    g.tube(thread(foot+Z*6,Z,2.83,23,18,16),.29,'dark',5)
+    g.ring(foot+Z*36,Z,3.1,1.4,5,'steel',8)
+    g.rod(foot+Z*34,foot+Z*46,1.15,'steel')
+    g.ring(foot+Z*42,Z,2.45,1,4,'gold',16)
+    g.rod(foot+Z*45,foot+Z*46.5,1.6,'alloy')
+    g.finish()
+
+
+def freehub(parent,p,kind):
+    count = {'HG':9,'XDR':12,'N3W':8,'HG L2':18}[kind]
+    end = 60 if kind=='N3W' else 64
+    body = Shape(parent,'driver-'+kind.replace(' ','')+'-rear')
+    body.ring(p-Y*((end+23)/2),Y,15.5,9,end-23,'alloy')
+    body.ring(p-Y*25,Y,20,14,4,'dark')
+    for i in range(count):
+        length = 8 if kind=='XDR' else end-29
+        span = .2 if i==0 and kind=='HG' else tau*.5/count
+        body.ring(p-Y*(28+length/2),Y,17.2,15,length,'steel',5,.3,span,tau*i/count)
+    if kind=='XDR':
+        body.tube(thread(p-Y*37,Y,15.8,8,7,26),.5,'steel',6)
+    body.finish()['driver'] = kind
 
 
 def flange(g,p,y,r,count,straight):

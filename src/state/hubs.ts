@@ -87,7 +87,10 @@ export function hubPreview(system: HubSystem, fallback: string) {
   return system.id === 'classic' || system.id === 'zr1' ? 'hub-' + system.id : fallback
 }
 
-export function wheelHub(wheel: { id: string; shell?: string }) {
+export function wheelHub(wheel: { id: string; shell?: string; track?: string }) {
+  // QR wheels retain their own shells, end caps and lacing. The mechanism
+  // library is a separate comparison, never a replacement disc hub.
+  if (wheel.track) return hubSystem(wheel.id === 'pr-oxic' ? 'classic' : '176d')!
   // Black Inc has its own exterior. Only the separate cutaway uses the
   // existing pawl example, explicitly labelled as a comparison in the UI.
   if (wheel.shell) return hubSystem('176d')!

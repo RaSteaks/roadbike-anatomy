@@ -18,6 +18,9 @@ CRANK, BAR, ROTORS = 172.5, 400, (140, 160)
 FRONT_FLANGE = 20
 BB = Vector((0, 0, R-DROP))
 REAR = Vector((-sqrt(STAY**2 - DROP**2), 0, R))
+# The 130 mm QR rear end brings the dropout, cassette and hanger inboard
+# together. The tyre, bottom bracket and chainrings stay on their datums.
+QR_INSET = (142-130)/2
 # Lower threaded eye of the replaceable hanger, relative to the rear axle.
 HANGER_EYE = Vector((-14, -80, -34))
 HEAD = BB + Vector((REACH, 0, STACK))

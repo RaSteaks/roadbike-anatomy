@@ -1,4 +1,4 @@
-import { beds, blackIncHub, brakeLever, brakes, build, frameBrands, installedHub, installedRotor, kitRotor, meters, nipples, onBike, tires } from '../state/build'
+import { beds, comparisonHub, brakeLever, brakes, build, frameBrands, installedHub, installedRotor, kitRotor, meters, nipples, onBike, rimCaliper, tires } from '../state/build'
 import {
   configurable,
   configurator,
@@ -6,6 +6,7 @@ import {
   fittedPart,
   sectionControls,
   tireSize,
+  trackFinish,
   wheelSize,
 } from './configurator'
 import { catalog, categories, color, paths, roles } from '../content/load'
@@ -92,14 +93,38 @@ export function breadcrumb() {
 
 function currentSpecs(p: Part) {
   if (state.detail?.id === 'tube-valve') return p.specs
+  if (p.id === 'thru-axle' && (build.frameset.axle === 'qr' || state.detail === p))
+    return [{ label: '固定方式', value: '前后快拆（QR）' }, { label: '安装宽度', value: '前 100 / 后 130 mm' }, { label: '勾爪', value: '下开口' }]
+  if (p.id === 'rim-brake') {
+    const brake = rimCaliper(state.wheel)
+    return [
+      { label: state.wheel === 'front' ? '前夹器' : '后夹器', value: brake.name },
+      { label: '固定位置', value: brake.seat },
+      { label: '快放位置', value: brake.release },
+      { label: '制动面', value: build.brake === 'rim' ? trackFinish() : '独立结构对照' },
+    ]
+  }
+  if (state.detail?.id === 'thru-axle') {
+    const wheel = build.wheelset
+    if (p.id === 'qr-driver')
+      return [{ label: '塔基示例', value: wheel.track ? build.groupset.driver : 'HG' }]
+    if (p.id === 'qr-bearings')
+      return [{ label: '支承方式', value: wheel.id === 'pr-oxic' ? '独立轴承' : '杯锥滚珠' }]
+    if (p.id === 'qr-engagement')
+      return [{ label: '结构示意', value: wheel.id === 'pr-oxic' ? '双簧端齿环' : '棘爪与内齿圈' }]
+  }
   if (build.frameset.axle === 'qr') {
-    if (p.id === 'thru-axle')
-      return [{ label: '固定方式', value: '前后快拆（QR）' }, { label: '勾爪', value: '下开口' }]
     if (p.id === 'frame' || p.id === 'fork')
       return [
         { label: '车架', value: build.frameset.model },
-        { label: '制动座', value: p.id === 'frame' ? '后上叉刹车桥' : '前叉冠中心孔' },
+        { label: '制动座', value: rimCaliper(p.id === 'frame' ? 'rear' : 'front').seat },
         { label: '轮轴', value: '快拆' },
+      ]
+    if (p.id === 'hub' && state.hubOverview)
+      return [
+        { label: '轮组', value: build.wheelset.brand + ' ' + build.wheelset.model },
+        { label: '花鼓', value: state.wheel === 'front' ? '前快拆 · 100 mm' : '后快拆 · 130 mm' },
+        { label: '制动', value: trackFinish() },
       ]
   }
   if (p.id === 'rotor') return rotorSpecs()
@@ -132,7 +157,7 @@ function currentSpecs(p: Part) {
       { label: '把组', value: build.cockpit.model },
       { label: '前伸 / 下沉', value: build.cockpit.reach + ' / ' + build.cockpit.drop + ' mm' },
     ]
-  if (p.id === 'seatpost' && build.frameset.id === 'o2-vam')
+  if (p.id === 'seatpost' && ['o2-vam', 'emonda-slr-rim'].includes(build.frameset.id))
     return [
       { label: '结构', value: '外套式座杆' },
       { label: '固定段', value: '车架立管向上延伸' },
@@ -156,6 +181,7 @@ function currentSpecs(p: Part) {
         ? { label: '轮径', value: wheelSize() }
         : { label: '胎座直径', value: wheelSize() + ' / ' + build.diameter + ' mm' },
       { label: '轮圈类型', value: beds[build.bed] },
+      ...(build.wheelset.track ? [{ label: '制动边', value: trackFinish() }] : []),
       { label: '前 / 后框高', value: build.front + ' / ' + build.rear + ' mm' },
       { label: tubular ? '胎床宽度' : '内宽', value: build.width + ' mm' },
       { label: '辐条连接', value: nipples[build.nipple] },
@@ -167,6 +193,7 @@ function currentSpecs(p: Part) {
     const wheel = build.wheelset
     const front = wheel.spokes?.[0] ?? 24
     const rear = build.hub === 'auto' || wheel.monocoque ? wheel.spokes?.[1] ?? 24 : 24
+    const drive = wheel.g3 || ['c36', 'rapide'].includes(state.hubStyle) ? (2 * rear) / 3 : rear / 2
     return [
       { label: '轮圈端', value: nipples[build.nipple] },
       { label: '前 / 后辐条数', value: front + ' / ' + rear },
@@ -174,7 +201,7 @@ function currentSpecs(p: Part) {
         ? { label: '辐条形式', value: '五片翼形碳辐' }
         : {
             label: '后轮驱动侧 / 非驱动侧',
-            value: ['c36', 'rapide'].includes(state.hubStyle) ? '16 / 8' : rear / 2 + ' / ' + rear / 2,
+            value: drive + ' / ' + (rear - drive) + (wheel.g3 ? ' · G3' : ''),
           },
     ]
   }
@@ -257,13 +284,15 @@ function overview() {
       <div class="quick-actions"><button data-tab="info">认识这辆车</button>
       <button data-config="frameset">自由搭配 ${icon('right', 14)}</button></div></div>
     <div class="pane" data-pane="info">
-    <h3 class="static-overview">公路自行车 · 默认装配预览</h3>
+    <h3 class="static-overview">${build.brake === 'rim' ? build.frameset.model + ' · 参考搭配预览' : '公路自行车 · 默认装配预览'}</h3>
     <p class="summary">一辆公路车可以分成六个系统。点系统名看它整体怎么工作，点零件名让它从车上跳出来。</p>
     <p class="home-build">这辆车：${build.frameset.brand} ${build.frameset.model} · ${group.brand} ${group.model} · ${build.wheelset.brand} ${build.wheelset.model}
       <button class="section-link" data-tab="config">换搭配 ${icon('right', 13)}</button></p>
     <ol class="systems">${systems}</ol>
     <h3>机构精选</h3>
-    <button class="feature" data-enter="${hub.owner}" data-system="${hub.id}"><img src="${import.meta.env.BASE_URL}previews/${hubPreview(hub, catalog.get(hub.owner)!.detail!)}.png" alt=""><span>${hub.title}<small>花鼓 · ${hub.label}</small></span>${icon('right', 15)}</button>
+    ${build.brake === 'rim'
+      ? `<button class="feature" data-enter="rim-brake"><img src="${import.meta.env.BASE_URL}previews/${rimCaliper('front').file}.png" alt=""><span>${rimCaliper('front').name}<small>圈刹夹器 · 夹合与回位</small></span>${icon('right', 15)}</button>`
+      : `<button class="feature" data-enter="${hub.owner}" data-system="${hub.id}"><img src="${import.meta.env.BASE_URL}previews/${hubPreview(hub, catalog.get(hub.owner)!.detail!)}.png" alt=""><span>${hub.title}<small>花鼓 · ${hub.label}</small></span>${icon('right', 15)}</button>`}
     <h3>车架几何怎么看</h3>
     <svg class="geometry" role="img" aria-label="堆高是五通到头管顶端的垂直距离，前伸是两者的水平距离" viewBox="0 0 260 142">
       <g fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round">
@@ -281,7 +310,7 @@ function overview() {
       { label: '双盘与飞轮', value: gears() },
       build.brake !== 'rim'
         ? { label: '前后碟片', value: '160 / 140 mm · ' + installedRotor().label }
-        : { label: '圈刹', value: '前后双轴夹器' },
+        : { label: '圈刹', value: rimCaliper('front').seat + ' · ' + rimCaliper('rear').seat },
     ])}
     </div>
     <div class="pane home-config" data-pane="config" hidden>${configurator()}</div>`
@@ -298,8 +327,12 @@ export function infoPanel() {
   let action = ''
   if (owner) {
     action = `<button class="primary" data-id="${state.hubDetail ? 'hub' : owner.id}">${icon('left', 15)} 返回${partName(owner)}视图</button>`
+  } else if (state.hubOverview && build.wheelset.track) {
+    action = `<button class="primary" data-enter="thru-axle">${icon('layers')} ${front ? '对照快拆后花鼓' : '拆开快拆后花鼓'} ${icon('arrow')}</button>`
   } else if (state.hubOverview) {
-    action = `<button class="primary" data-enter="${hub.owner}" data-system="${hub.id}">${icon('layers')} ${front || blackIncHub() ? '对照后花鼓' : '拆开'} · ${shortHubTitle(hub)} ${icon('arrow')}</button>`
+    action = `<button class="primary" data-enter="${hub.owner}" data-system="${hub.id}">${icon('layers')} ${front || comparisonHub() ? '对照后花鼓' : '拆开'} · ${shortHubTitle(hub)} ${icon('arrow')}</button>`
+  } else if (p.id === 'thru-axle' && build.frameset.axle !== 'qr') {
+    action = `<button class="primary" data-enter="thru-axle">${icon('layers')} 对照快拆结构 ${icon('arrow')}</button>`
   } else if (p.detail) {
     action = `<button class="primary" data-enter="${p.id}">${icon('layers')} 拆开 ${icon('arrow')}</button>`
   }
@@ -320,13 +353,15 @@ export function infoPanel() {
   const title = front ? '前花鼓' : partName(p)
   let en = hubPage && owner ? hub.title : p.name_en
   let summary = p.summary
+  if (p.id === 'thru-axle' && (build.frameset.axle === 'qr' || owner === p)) {
+    en = 'Quick Release'
+    summary = '快拆杆穿过空心轮轴，偏心手柄和调节螺母夹紧两侧的开口勾爪。'
+  }
   if (build.frameset.axle === 'qr') {
-    if (p.id === 'thru-axle') {
-      en = 'Quick Release'
-      summary = '快拆杆穿过空心轮轴，偏心手柄和调节螺母夹紧两侧的开口勾爪。'
-    }
-    if (p.id === 'frame') summary = build.frameset.note + '，后上叉之间的刹车桥固定后夹器。'
-    if (p.id === 'fork') summary = '叉冠中心孔承接前夹器，左右叉腿末端采用开口勾爪。'
+    if (p.id === 'frame') summary = build.frameset.note + '，后夹器固定在' + rimCaliper('rear').seat + '。'
+    if (p.id === 'fork') summary = rimCaliper('front').seat + '承接前夹器，左右叉腿末端采用开口勾爪。'
+    if (p.id === 'spokes' && build.wheelset.g3) summary = '后轮七组三辐，每组两根来自传动侧，一根来自另一侧。前轮使用放射编法。'
+    if (p.id === 'rim-brake' && state.detail) summary = rimCaliper(state.wheel).name + ' · 拆解与动画使用固定外宽的轮圈弧段。'
   }
   if (p.id === 'rear-derailleur' && build.groupset.brand === 'Shimano')
     summary = '上导轮在外壳内侧，转到背面能看到两只导轮。上轮引导链条换挡，下轮收紧回程链条。'
@@ -360,14 +395,20 @@ export function infoPanel() {
   if (hubPage && owner) summary = hub.label + ' · ' + hub.note
   if (front) summary = '轴心固定在前叉上，左右轴承支撑鼓壳。前轮没有塔基和后轮驱动机构。'
   if (state.hubOverview && !front) summary = hub.title + ' · ' + hub.note
-  if (state.hubOverview && !front && blackIncHub())
-    summary = blackIncHub() + ' · 整车展示鼓壳和辐条座，内部机构可与下方各款花鼓对照。'
+  if (state.hubOverview && !front && comparisonHub())
+    summary = comparisonHub() + ' · 整车展示鼓壳和辐条座，内部机构可与下方各款花鼓对照。'
+  if (state.hubOverview && !front && build.wheelset.track)
+    summary = build.wheelset.hubName + ' · 拆开后可看快拆拉杆、轴承、塔基和鼓壳内部的啮合机构。'
+  if (p.id === 'thru-axle' && owner === p)
+    summary = (build.wheelset.hubName ?? 'RS500 圈刹后花鼓对照') + ' · 剖开鼓壳，沿轴向拆出支承与传动件。'
   if (p.id === 'seatpost' && build.frameset.id === 'o2-vam')
     summary = 'O2 VAM 的可拆座杆套在车架立管的外侧。拆解时，立管延伸段随车架保留。'
+  if (p.id === 'seatpost' && build.frameset.id === 'emonda-slr-rim')
+    summary = 'Émonda 的座杆套在加长的立管上，底端的环形夹座锁紧两段管件。'
   if (p.id === 'spokes' && build.wheelset.monocoque)
     summary = 'FIVE 的五片翼形碳辐与轮圈一体成型。图中分开显示，方便观察截面。'
   const source =
-    hubPage && !front
+    hubPage && !front && !(state.hubOverview && build.wheelset.track)
       ? `<a class="hub-source" target="_blank" rel="noopener" href="${hub.source}">${hub.sourceName} ↗</a>`
       : ''
   const meterSource =
@@ -399,6 +440,9 @@ export function infoPanel() {
   // and tiers, buying and care, and further reading.
   const ladder = p.id === 'groupset' ? groupsetTiers() : ladderSection(p)
   const comparisons =
+    (p.id === 'rim-brake' ? compareButton('rim-brake', rimCaliper(state.wheel).id, '', '3D 对比圈刹夹器') : '') +
+    (p.id === 'thru-axle' && (owner || build.wheelset.track)
+      ? compareButton('quick-release', build.wheelset.track ? build.wheelset.id : 'rs500', '', '3D 对比快拆花鼓') : '') +
     (hubPage && owner ? hubComparison() : '') +
     (p.id === 'rotor' ? rotorComparison() : '') +
     (p.id === 'chain' ? chainComparison() : '')
@@ -426,10 +470,13 @@ export function infoPanel() {
     <div class="pane" data-pane="info">
     ${where ? `<p class="where">${where}</p>` : ''}
     <p class="summary">${summary}</p>${action}
+    ${p.id === 'rim' || p.id === 'tube-valve' || owner?.id === 'tube-valve'
+      ? `<button class="library-link" data-tips="valve-length">${icon('wrench', 15)}按轮圈框高选气嘴长度</button>`
+      : ''}
     ${p.id === 'caliper' || p.id === 'cable-caliper' ? `<div class="parts">
       <button data-enter="${p.id === 'caliper' ? 'cable-caliper' : 'caliper'}">对照${p.id === 'caliper' ? '线拉碟刹摇臂' : '液压碟刹活塞'}</button>
       <button data-id="${p.id === 'caliper' ? 'hose' : 'disc-cable'}">查看${p.id === 'caliper' ? '液压油管' : '碟刹拉线'}</button></div>` : ''}
-    ${state.hubOverview && !front ? hubComparison() : ''}
+    ${state.hubOverview && !front && !build.wheelset.track ? hubComparison() : ''}
     ${fittedPart()}
     ${state.category?.id === 'pedals' ? `<div class="pedal-compare">
       ${compareButton('pedal-cleat', 'three-bolt', 'speedplay', '3D 对比三孔锁踏与 Speedplay')}
@@ -520,6 +567,6 @@ export function mechanismPanel() {
   const selected = mechanisms.find((m) => m.clip === state.clip)
   // Stepping back is the view's own back button; only demonstrations stay here.
   if (!mechanisms.length) return ''
-  return `<div class="detail-row">${mechanisms.map((m) => `<button data-clip="${m.clip}" aria-pressed="${m === selected}">${icon(m === selected ? 'pause' : 'play', 13)}${m.label}</button>`).join('')}</div>
+  return `<div class="detail-row">${owner.id === 'rim-brake' && build.frameset.rimMount === 'under' ? sides : ''}${mechanisms.map((m) => `<button data-clip="${m.clip}" aria-pressed="${m === selected}">${icon(m === selected ? 'pause' : 'play', 13)}${m.label}</button>`).join('')}</div>
     ${selected ? `<div class="caption">${selected.caption}</div>` : ''}`
 }

@@ -1,4 +1,4 @@
-import { build, options } from '../state/build'
+import { build, fitsFrame, options } from '../state/build'
 import seriesData from '../../content/series.json'
 import { lineups, shimanoSingle } from '../content/references'
 import type { Lineup } from '../content/references'
@@ -59,12 +59,11 @@ function charts(lineup: Lineup, series: string) {
 }
 
 function tierRow(tier: Tier, rank: number, top: number, lineup?: Lineup) {
-  const rimOnly = !build.frameset.brakes.includes('disc')
   const fits = (tier.builds ?? []).map((item) => {
     const group = options.groupset.find((g) => g.id === item.id)!
     const fitted = build.groupset.id === item.id
-    const blocked = rimOnly && !group.rim
-    return `<button data-build="groupset" value="${item.id}" aria-pressed="${fitted}" ${blocked ? 'disabled title="当前车架仅支持圈刹"' : ''}
+    const blocked = !fitsFrame(build.frameset, group)
+    return `<button data-build="groupset" value="${item.id}" aria-pressed="${fitted}" ${blocked ? 'disabled title="与当前车架的圈刹接口不匹配"' : ''}
       aria-label="把 ${group.model} 装到车上">${fitted ? '已装' : '装上'} ${item.label}</button>`
   })
   return `<li style="--rank:${rank / top}">

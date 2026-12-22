@@ -23,6 +23,7 @@ import { downloadModel, modelProgress, modelUrl } from './download'
 import { light } from './lighting'
 import { pickingIndex, resizeRenderer } from './viewport'
 import { props } from '../content/load'
+import { build } from '../state/build'
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 
@@ -33,6 +34,8 @@ const views: Record<string, [number, number, number]> = {
   'front-derailleur': [0.52, 0.2, 1],
   'rear-derailleur': [0.73, 0.21, 1],
   shifter: [0.44, 0.34, 1],
+  'rim-brake': [1, 0.32, 0.5],
+  'quick-release': [1, 0.5, 0.36],
   'pedal-cleat': [0.45, 0.66, 1],
   // Cleats lie flat; look from above and a little to the side.
   cleat: [0.35, 1, 0.5],
@@ -66,6 +69,11 @@ async function load(name: string, progress: (pct: number) => void): Promise<Side
     // extras (a shoe sole, a power-meter pedal body) stay out as well.
     if (obj.userData.id in props) obj.visible = false
     if (obj.userData.optional || obj.userData.meter === 'pedal') obj.visible = false
+    if (obj.userData.actuation)
+      obj.visible = obj.userData.actuation === (build.brake === 'rim' ? 'cable' : 'hydraulic')
+    // Use the same HG interface on both cutaways, irrespective of the
+    // cassette fitted to the bike outside this comparison.
+    if (obj.userData.driver) obj.visible = obj.userData.driver === 'HG'
     if (!(obj instanceof Mesh)) return
     // Own materials, so lighting up a part on one side leaves the other alone.
     obj.material = Array.isArray(obj.material)
@@ -165,6 +173,7 @@ export function startCompare(host: HTMLElement, status: HTMLElement, initial: nu
   let token = 0
   let frame = 0
   let detailShown = ''
+  let manualView = false
   let loading = false
   let lost = false
   let closed = false
@@ -279,6 +288,7 @@ export function startCompare(host: HTMLElement, status: HTMLElement, initial: nu
     if (!frame) frame = requestAnimationFrame(draw)
   }
   controls.addEventListener('change', invalidate)
+  controls.addEventListener('start', () => { manualView = true })
   // Leaving the page gives the context up on purpose; only an unexpected
   // loss is worth a word. The table below keeps working meanwhile.
   canvas.addEventListener('webglcontextlost', () => {
@@ -324,11 +334,17 @@ export function startCompare(host: HTMLElement, status: HTMLElement, initial: nu
     }
   }
 
+  // A caliper or QR hub spreads several times wider than its assembled
+  // footprint. Follow the current pose until the visitor orbits or zooms.
+  const followSpread = () => detailShown === 'rim-brake' || detailShown === 'quick-release'
+
   // A common target and scale keep even asymmetric explosions comparable.
   function fit() {
     if (!sides.length) return
+    manualView = false
     const direction = new Vector3(...(views[detailShown] ?? [0.44, 0.34, 1])).normalize()
-    const { center, radius } = travel.getBoundingSphere(new Sphere())
+    const box = followSpread() ? visibleBox(sides.map((side) => side.root)) : travel
+    const { center, radius } = box.getBoundingSphere(new Sphere())
     const v = viewports()[0]
     camera.aspect = v.w / v.h
     const vertical = Math.tan((camera.fov * Math.PI) / 360)
@@ -397,6 +413,7 @@ export function startCompare(host: HTMLElement, status: HTMLElement, initial: nu
   function setAmount(value: number) {
     amount = value
     for (const side of sides) pose(side, amount)
+    if (followSpread() && !manualView) fit()
     invalidate()
   }
 

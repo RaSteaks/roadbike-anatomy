@@ -2,7 +2,7 @@ import { catalog, paths, props } from '../content/load'
 import type { Part } from '../content/load'
 import { hubOwner, hubPreview, hubSystem } from './hubs'
 import type { HubSystem } from './hubs'
-import { assembly, build, calipers, installedHub, installedRotor } from './build'
+import { assembly, build, calipers, installedHub, installedRotor, quickReleaseFile, rimCaliper } from './build'
 import type { Rotor } from './build'
 import { kitChain } from './chains'
 import type { Chain } from './chains'
@@ -47,11 +47,19 @@ export const state = {
     return this.detail?.id === 'chain'
   },
   get detailPreview() {
+    if (this.detail?.id === 'rim-brake') return rimCaliper(this.wheel).file
+    if (this.detail?.id === 'thru-axle') return quickReleaseFile()
     if (this.hubDetail && this.detail?.detail)
       return hubPreview(this.hub.system, this.detail.detail)
     if (this.rotorDetail && this.rotor.type !== 'freeza') return 'rotor-' + this.rotor.type
     if (this.chainDetail && this.chain.id !== 'm9100') return 'chain-' + this.chain.id
     return this.detail?.detail
+  },
+  get preview() {
+    if (this.detailPreview) return this.detailPreview
+    const split = this.amount > 0.45
+    if (build.brake === 'rim') return 'rim/' + build.frameset.id + (split ? '-exploded' : '')
+    return split ? 'exploded' : 'bike'
   },
   get hubOverview() {
     return !this.detail && this.selected?.id === 'hub'
@@ -113,6 +121,7 @@ export function visibleChildren(part: Part) {
   if (part.id === 'wheelset')
     return part.children?.filter((child) => child.id === 'hub' || !hubOwner(child.id))
   if (part.id === 'hub') {
+    if (build.wheelset.track && !state.hubDetail) return undefined
     if (state.hubOverview && state.wheel === 'front') return undefined
     const hub = state.hubDetail ? state.hub.system : installedHub()
     return catalog.get(hub.owner)?.children
@@ -123,7 +132,10 @@ export function visibleChildren(part: Part) {
 export function partName(part: Part) {
   if (hubOwner(part.id)) return '花鼓'
   if (part.id === 'rd-cage' && ['red', 'force'].includes(build.groupset.id)) return '导轮架与液压阻尼器'
-  if (part.id === 'thru-axle' && build.frameset.axle === 'qr') return '前后快拆杆'
+  if (part.id === 'thru-axle') {
+    if (state.detail === part) return '快拆杆与后花鼓'
+    if (build.frameset.axle === 'qr') return '前后快拆杆'
+  }
   if (part.id === 'seatpost' && build.frameset.isp) return '一体式座管与顶部夹座'
   if (part.id === 'rim-tape') {
     if (build.tire === 'tubular') return '管胎粘接层'
@@ -217,7 +229,9 @@ export function select(
     state.hub.covered = false
   }
   if (brakeParts.includes(id)) {
-    state.wheel = 'front'
+    // Keep the chosen end when opening or leaving the mechanism. In
+    // particular the Foil rear caliper is a different construction.
+    if (state.selected?.id !== id && state.detail?.id !== id) state.wheel = 'front'
     state.mounted = assembly(id).brake === build.brake
   }
   if (id === 'rim' && state.selected?.id !== 'rim' && state.detail !== next) state.wheel = 'rear'

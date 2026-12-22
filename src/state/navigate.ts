@@ -1,5 +1,5 @@
 import { paths } from '../content/load'
-import { installedHub } from './build'
+import { build, installedHub } from './build'
 import { partName, select, state } from './store'
 
 // Gestures move the explode amount through the same tween as the dock slider,
@@ -43,7 +43,8 @@ export function explodable() {
 export function explode() {
   if (!explodable()) return false
   const part = state.selected!
-  if (part.id === 'hub') {
+  if (part.id === 'hub' && build.wheelset.track) select('thru-axle', true)
+  else if (part.id === 'hub') {
     const hub = installedHub()
     select(hub.owner, true, undefined, hub)
   } else if (part.detail) select(part.id, true)
