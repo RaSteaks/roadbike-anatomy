@@ -30,6 +30,7 @@ const tool = (id: string, label: string, name: string) =>
 // Directory buttons and search hits use the same data attribute to open it.
 const pages = [
   { key: 'compare', label: '套件对比', icon: 'layers', show: showCompare },
+  { key: 'cadence', label: '传动实验室', icon: 'cadence', show: openCadence },
   { key: 'tips', label: tipsTitle, icon: 'wrench', show: showTips },
   { key: 'glossary', label: '名词解释', icon: 'glossary', show: showGlossary },
   { key: 'library', label: '文档与白皮书', icon: 'library', show: showLibrary },
@@ -329,7 +330,51 @@ function updateSearch() {
 }
 
 let page = pages[0]
-let pageView: ReturnType<typeof page.show>
+interface ReferenceView {
+  navigate(request: string): void
+  syncBuild(): void
+  dispose?(): void
+}
+let pageView: ReferenceView | void
+
+// Defer the solver and UI as well as the model. A detached placeholder
+// identifies a visit that ended before its module arrived.
+function openCadence(root: HTMLElement): ReferenceView {
+  const pending = document.createElement('div')
+  pending.className = 'library-page'
+  root.replaceChildren(pending)
+  let lab: ReferenceView | undefined
+  async function open() {
+    pending.textContent = '正在载入传动实验室…'
+    let module
+    try {
+      module = await import('./ui/cadence')
+    } catch (error) {
+      if (!pending.isConnected) return
+      console.warn('Cannot open Cadence Lab', error)
+      pending.innerHTML = '传动实验室未能载入。<button class="library-link">重试</button> <button data-return>返回图鉴</button>'
+      pending.querySelector('button')!.onclick = open
+      return
+    }
+    if (pending.isConnected) lab = module.showCadence(root)
+  }
+  void open()
+  return {
+    navigate: (request) => lab?.navigate(request),
+    syncBuild: () => lab?.syncBuild(),
+    dispose() {
+      pending.remove()
+      lab?.dispose?.()
+    },
+  }
+}
+
+function closeReference() {
+  closeCompare()
+  pageView?.dispose?.()
+  pageView = undefined
+}
+
 function navigation() {
   el('#path').innerHTML = library.hidden
     ? breadcrumb()
@@ -344,7 +389,7 @@ function navigation() {
 }
 
 function returnToBike() {
-  closeCompare()
+  closeReference()
   library.hidden = true
   navigation()
   if (mobile.matches) return el('#menu').focus()
@@ -385,8 +430,9 @@ document.addEventListener('click', (event) => {
       pageView.navigate(request)
       return
     }
-    closeCompare()
+    closeReference()
     library.hidden = false
+    library.scrollTop = 0
     library.style.removeProperty('scroll-padding-top')
     page = nextPage
     navigation()
@@ -607,8 +653,8 @@ mechanism.onchange = (event) => {
   mechanism.querySelector<HTMLSelectElement>('[data-hub-freehub]')?.focus()
 }
 document.addEventListener('keydown', (e) => {
-  // The open guide takes Escape itself and keeps every shortcut away from the page.
-  if (guideDialog.open) return
+  // Native dialogs handle Escape before it can navigate away from a page.
+  if (guideDialog.open || library.querySelector('dialog[open]')) return
   if (e.key === 'Escape') {
     if (!library.hidden && !directory.classList.contains('visible') && list.hidden) {
       returnToBike()
@@ -650,7 +696,7 @@ document.addEventListener('keydown', (e) => {
   // The name and its disclosure button occupy one row for up/down navigation.
   const entries = [
     ...area.querySelectorAll<HTMLButtonElement>(
-      'button[data-id], button[data-enter], button[data-library], button[data-glossary], button[data-tips], button[data-frame], button[data-rotor], button[data-chain]',
+      'button[data-id], button[data-enter], button[data-library], button[data-glossary], button[data-tips], button[data-cadence], button[data-frame], button[data-rotor], button[data-chain]',
     ),
   ]
   const i = entries.findIndex(
@@ -715,7 +761,7 @@ subscribe((change) => {
   if (change === 'scrub') return updateAmount()
   if (change === 'labels') return labelMode()
   if (change === 'select') {
-    closeCompare()
+    closeReference()
     library.hidden = true
     stop()
     drawer(false)

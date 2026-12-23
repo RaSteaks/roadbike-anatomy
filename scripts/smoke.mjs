@@ -6,6 +6,7 @@ import { checkBuild } from './smoke-build.mjs'
 import { checkRimFrames } from './check-rim-frames.mjs'
 import { checkTips } from './check-tips.mjs'
 import { checkViewer } from './check-viewer.mjs'
+import { checkCadenceUI } from './check-cadence-ui.mjs'
 import { firefox } from 'playwright'
 import { createServer } from 'vite'
 
@@ -545,6 +546,7 @@ try {
   }
   await checkViewer(browser, url, check, shot, errors)
   await checkTips(browser, url, check, shot, errors)
+  await checkCadenceUI(browser, url, check, shot, errors)
   await checkRimFrames(browser, url, check, shot, errors)
   await checkBuild(browser, url, check, shot, errors)
   await checkBuild(browser, url, check, shot, errors, true)
@@ -765,6 +767,15 @@ try {
     assert.deepEqual(models, [])
     await shot(page, 'compare-static')
     log.push('WebGL disabled, specifications without 3D controls')
+    await page.click('#directory [data-cadence]')
+    await page.locator('.lab-sketch').waitFor()
+    await page.click('.lab-rings button:nth-child(2)')
+    assert.equal(await page.textContent('#lab-gear'), '34 × 17')
+    await page.click('.lab-chart-head button:last-child')
+    assert.equal(await page.locator('.lab-data table button').count(), 24)
+    assert.deepEqual(models, [])
+    await shot(page, 'cadence-static')
+    log.push('WebGL disabled, operable Cadence Lab without model requests')
   } finally {
     await legacy.close()
   }

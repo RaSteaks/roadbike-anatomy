@@ -1,6 +1,6 @@
 # 公路车模型清单
 
-Blender 3.6.10 生成，Meshopt 压缩。共 207 个 GLB，221,823,620 字节，含各系列重复使用的 121 段动画。三角面包含文件里的互斥装配选项。整车在导出时保留完整的碟片倒角与开孔、握套曲面和链条滚子。压缩时不做减面，保留建模网格。网格压缩后仍会剔除量化产生的退化面。
+Blender 3.6.10 生成，Meshopt 压缩。共 208 个 GLB，222,835,404 字节，含各系列重复使用的 121 段动画。三角面包含文件里的互斥装配选项。整车在导出时保留完整的碟片倒角与开孔、握套曲面和链条滚子。压缩时不做减面，保留建模网格。网格压缩后仍会剔除量化产生的退化面。
 
 默认首次打开只加载 bike.glb。整车自带 Shimano FREEZA 碟片，换成其他碟片时只加载对应的 options/rotor-*.glb。detail/caliper.glb 展示液压卡钳，detail/cable-caliper.glb 展示线拉卡钳。两种碟刹共用轮端安装座与碟片，分别使用油管与钢索。detail/rotor.glb 收录六种碟片，detail/chain.glb 收录六种链条，每次只显示一种。更换车架和传动时保留整车动画节点，只替换其下的网格。选中刹变手柄、前拨、后拨、牙盘或飞轮的细节时，按当前套件加载相应的细节文件。默认车架是 Specialized Tarmac SL8，默认套件为 Shimano DURA-ACE R9200 Di2。
 
@@ -169,7 +169,9 @@ Blender 3.6.10 生成，Meshopt 压缩。共 207 个 GLB，221,823,620 字节，
 | [options/zero-slr.glb](../public/models/options/zero-slr.glb) | 891,112 | 132,154 | 继承整车动画 |
 | [options/zonda.glb](../public/models/options/zonda.glb) | 726,128 | 121,868 | 继承整车动画 |
 
-## 套件、圈刹、快拆与锁踏的变体
+## 套件、传动实验室、圈刹、快拆与锁踏的变体
+
+[传动实验室](CADENCE-LAB.md)单独加载 `variants/cadence.glb`。该文件包含曲柄、盘爪、后轮、拨链机构与链节等共享零件。表中的面数按基础网格统计，不含运行时按齿数生成的盘片及链节实例。换挡动画由 Three.js 实时驱动。
 
 | 文件 | 字节 | 三角面 | 动画 |
 | --- | ---: | ---: | --- |
@@ -183,6 +185,7 @@ Blender 3.6.10 生成，Meshopt 压缩。共 207 个 GLB，221,823,620 字节，
 | [variants/105-front-derailleur.glb](../public/models/variants/105-front-derailleur.glb) | 375,216 | 52,839 | L3_explode |
 | [variants/105-rear-derailleur.glb](../public/models/variants/105-rear-derailleur.glb) | 984,676 | 150,091 | L3_explode、mech_shift |
 | [variants/105-shifter.glb](../public/models/variants/105-shifter.glb) | 255,408 | 30,948 | L3_explode |
+| [variants/cadence.glb](../public/models/variants/cadence.glb) | 1,011,784 | 141,382 | 按挡位实时驱动 |
 | [variants/chorus-cassette.glb](../public/models/variants/chorus-cassette.glb) | 435,700 | 41,540 | L3_explode |
 | [variants/chorus-crankset-bb.glb](../public/models/variants/chorus-crankset-bb.glb) | 7,725,808 | 1,055,404 | L3_explode |
 | [variants/chorus-front-derailleur.glb](../public/models/variants/chorus-front-derailleur.glb) | 355,804 | 48,531 | L3_explode |

@@ -506,6 +506,13 @@ aside {
   color: var(--accent);
   stroke-width: 1.6;
 }
+@media (max-height: 500px) {
+  /* Keep the component tree reachable above the reference pages in landscape. */
+  .directory-foot {
+    max-height: 46%;
+    overflow-y: auto;
+  }
+}
 #panel {
   padding: 0 25px 26px;
   overflow: auto;

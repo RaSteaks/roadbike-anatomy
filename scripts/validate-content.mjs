@@ -1,5 +1,6 @@
 import { readModel } from './glb.mjs'
 import { checkMotion } from './check-motion.mjs'
+import { checkCadence } from './check-cadence.mjs'
 import { tipGroups } from '../src/content/tips.ts'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
@@ -399,6 +400,7 @@ for (const [i, id] of ['m9100', 'm8100', 'red', 'force', 'pc1130', 'generic'].en
 }
 console.log('搭配通过 · 选件缩略图、装配节点、锚点、套件细节与动画')
 await checkMotion(options.groupset)
+checkCadence(options.groupset)
 
 // Check the actual decoded buffers. A valid Blender face can collapse when
 // its positions are quantized, even if its three indices are still distinct.

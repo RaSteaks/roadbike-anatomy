@@ -108,6 +108,10 @@ export function results(term: string) {
     roadResults(query) + ladderResults(query) + frameResults(query) + hubs + rotorResults(query) + chainResults(query),
   )
   const terms = group('名词', glossaryResults(query))
+  const cadence = ['cadence lab', 'cadence', 'cadencelab', '传动实验室', '踏频', '齿比', '传动比', '车速', '换挡', '挡位', 'rpm']
+    .includes(query)
+    ? '<button data-cadence>传动实验室<small>Cadence Lab · 试换挡，比较踏频与车速</small></button>'
+    : ''
   const shown = new Set(named.slice(0, 8).map(({ part }) => part))
   const mentioned =
     query.length < 2
@@ -127,7 +131,8 @@ export function results(term: string) {
   // A part named by the query leads; otherwise a model or series does.
   const strong = named.length > 0 && named[0].rank <= 1
   return (
-    (strong ? parts + models : models + parts) +
+    group('实验', cadence) +
+      (strong ? parts + models : models + parts) +
       terms +
       group(tipsTitle, tipsResults(query)) +
       group('介绍里提到', mentioned) +

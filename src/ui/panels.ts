@@ -470,6 +470,9 @@ export function infoPanel() {
     <div class="pane" data-pane="info">
     ${where ? `<p class="where">${where}</p>` : ''}
     <p class="summary">${summary}</p>${action}
+    ${['crankset', 'crank-rings', 'cassette', 'cassette-sprockets'].includes(p.id)
+      ? `<button class="library-link" data-cadence>${icon('cadence', 16)}在传动实验室试换挡</button>`
+      : ''}
     ${p.id === 'rim' || p.id === 'tube-valve' || owner?.id === 'tube-valve'
       ? `<button class="library-link" data-tips="valve-length">${icon('wrench', 15)}按轮圈框高选气嘴长度</button>`
       : ''}
@@ -554,7 +557,8 @@ export function mechanismPanel() {
       ${selected ? `<div class="caption">${state.pedalSystem === 'speedplay' ? 'Speedplay 两面都能入锁：锁片从正上方压下，锁片里的弹簧张开后合拢，扣住踏板边缘。' : selected.caption}</div>` : ''}`
   }
   if (owner.id === 'cassette')
-    return `<div class="detail-row"><button data-enter="cassette">全部齿片</button></div>
+    return `<div class="detail-row"><button data-enter="cassette">全部齿片</button>
+      <button data-cadence>${icon('cadence', 15)}试换挡</button></div>
       <div class="cogs" role="group" aria-label="按齿数选择飞轮片">
         ${build.groupset.cogs
           .map(

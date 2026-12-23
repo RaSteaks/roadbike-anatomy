@@ -44,6 +44,7 @@
 !/blender/**/
 !/blender/**/*.py
 !/docs/
+!/docs/CADENCE-LAB.md
 !/docs/REFERENCES.md
 !/docs/RIM-REFERENCES.md
 !/docs/MODELS.md

@@ -25,4 +25,8 @@ export function light(renderer: WebGLRenderer, scene: Scene) {
   scene.add(key, rim, new AmbientLight(0xf4f7ff, 0.45))
   // Registered after the renderer's own listener, which rebuilds its state first.
   renderer.domElement.addEventListener('webglcontextrestored', environment)
+  return () => {
+    renderer.domElement.removeEventListener('webglcontextrestored', environment)
+    target?.dispose()
+  }
 }

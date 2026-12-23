@@ -35,10 +35,10 @@ export function modelProgress(status: HTMLElement) {
   }
 }
 
-export async function downloadModel(name: string, progress: (percent: number) => void) {
+export async function downloadModel(name: string, progress: (percent: number) => void, signal?: AbortSignal) {
   const request = name === 'bike' ? bikeRequest : undefined
   if (request) bikeRequest = undefined
-  const response = await (request ?? fetch(modelUrl(name)))
+  const response = await (request ?? fetch(modelUrl(name), { signal }))
   if (!response.ok) throw new Error(`Cannot load ${name}.glb (HTTP ${response.status})`)
 
   // Fetch streams decoded bytes even if Content-Length is compressed or missing.

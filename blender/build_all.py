@@ -7,7 +7,7 @@ import bpy
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from config import BUILDS, CATEGORIES, PUBLIC
 from lib.hierarchy import empty, node
-from details import (hub_dt_ratchet, hub_pawl, hub_shimano, hub_enve, hub_onyx, headset, rim_section, crankset_bb,
+from details import (cadence, hub_dt_ratchet, hub_pawl, hub_shimano, hub_enve, hub_onyx, headset, rim_section, crankset_bb,
                      front_derailleur, rear_derailleur, chain, caliper, shifter, saddle_layers,
                      pedal_cleat, pedal_speedplay, cleats, cassette, cable_caliper, rim_brake, rotor, valves,
                      quick_release, brake_cable)
@@ -137,9 +137,9 @@ def build(name, make):
         render(name+'-exploded', (.43,-1,.38),1280)
         return
     root = make()
-    # QR drivetrains are assembly inserts too. Their carriers and L2
-    # actions already live in bike.glb, unlike standalone L3 variants.
-    option = name.startswith(('options/', 'thumbs/', 'variants/qr-'))
+    # QR drivetrains inherit L2 actions from bike.glb. Cadence Lab also
+    # supplies its own transforms at runtime, without an explosion clip.
+    option = name == 'variants/cadence' or name.startswith(('options/', 'thumbs/', 'variants/qr-'))
     if not option:
         explode(root, name != 'bike')
     scene.frame_set(0)
@@ -227,6 +227,7 @@ def build(name, make):
 
 if __name__ == '__main__' and bpy.app.background:
     jobs = {'bike': bike}
+    jobs['variants/cadence'] = cadence.build
     jobs['variants/speedplay-pedal-cleat'] = pedal_speedplay.build
     for kind in ('spd-sl', 'keo', 'speedplay', 'spd'):
         jobs['variants/cleat-'+kind] = partial(cleats.build, kind)

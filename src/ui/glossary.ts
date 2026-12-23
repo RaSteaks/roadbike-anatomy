@@ -48,10 +48,13 @@ function card(term: Term) {
         .join('')}</div>`
     : ''
   const compare = term.compare ? compareButton(term.compare.detail, term.compare.a, term.compare.b) : ''
+  const lab = ['gear-ratio', 'cadence', 'cross-chain', 'speeds'].includes(term.id)
+    ? `<button class="term-part" data-cadence>${icon('cadence', 15)}在传动实验室试换挡</button>`
+    : ''
   // Actions open the 3D views; related terms are plain links within the page.
   const actions =
-    part || compare
-      ? `<div class="term-actions">${compare}${
+    part || compare || lab
+      ? `<div class="term-actions">${lab}${compare}${
           part ? `<button class="term-part" data-exploded="${part.id}">${icon('layers', 14)}拆开看${partName(part)}</button>` : ''
         }</div>`
       : ''
