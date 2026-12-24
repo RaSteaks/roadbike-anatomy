@@ -62,7 +62,7 @@ export function checkCadence(kits) {
     assert(node.children?.length, node.name)
     assert.deepEqual(node.extras.origin_mm, [0, 0, 0])
   }
-  for (const key of ['crank', 'cups', 'spider', 'front-guide', 'hub', 'lockring', 'wheel', 'cage',
+  for (const key of ['crank', 'cups', 'spider', 'front-mount', 'front-lever', 'front-guide', 'hub', 'lockring', 'wheel', 'cage',
     'bearing', 'carrier', 'hanger', 'stay', 'link-outer', 'link-inner', 'link-flat',
     ...kits.flatMap((k) => k.pulleys.map((n) => 'pulley-' + n))])
     assert(names.includes(key), key)
@@ -77,12 +77,14 @@ export function checkCadence(kits) {
     const drive = new CadenceMotion(k, mm, table[0][0])
     const count = drive.pins.length
     assert(count > 0 && count % 2 === 0, k.id)
+    if (k === single) assert.equal(drive.layout.frontMount, undefined)
     if (k === kit) assert.equal(count, 110)
     for (const r of table.flat()) {
       drive.select(r)
       assert.equal(drive.path.spans[0].wheel.teeth, r.front)
       assert.equal(drive.path.spans[3].wheel.teeth, r.rear)
       assert.equal(drive.path.spans[2].wheel.z, drive.path.spans[3].wheel.z)
+      if (k !== single) close(drive.layout.frontMount.z + drive.forkOffset, drive.path.spans[0].wheel.z)
       const start = drive.crank
       const wheel = drive.wheel
       const travel = drive.travel
@@ -101,8 +103,11 @@ export function checkCadence(kits) {
   // Interrupt a running rear shift with a front shift. Re-targeting should
   // not reset the curve to its first frame or leave the old gear queued.
   const drive = new CadenceMotion(kit, mm, initial)
+  const mount = { ...drive.layout.frontMount }
+  const outer = drive.forkOffset
   drive.select(measure(next, mm, locked), 'speed')
   drive.advance(.09)
+  close(drive.forkOffset, outer)
   close(drive.path.spans[3].wheel.teeth, 18)
   assert(drive.path.spans[2].wheel.z < drive.path.spans[3].wheel.z)
   assert(drive.crank > .135 && drive.crank < .15, 'cadence accelerates gradually')
@@ -111,16 +116,27 @@ export function checkCadence(kits) {
   assert.deepEqual(drive.pins[0], position)
   for (let i = 0; i < 30; i++) {
     drive.advance(.01)
+    assert.deepEqual(drive.layout.frontMount, mount)
     checkLinks(drive, 110)
   }
   assert(!drive.shifting)
   assert.equal(drive.path.spans[0].wheel.teeth, 34)
   assert.equal(drive.path.spans[3].wheel.teeth, 13)
+  close(outer - drive.forkOffset, 8)
   close(drive.wheel, 1.7205882352941178)
   const fixedCrank = new CadenceMotion(kit, mm, initial)
   fixedCrank.select(measure({ front: 34, rear: 17 }, mm, fixed), 'rpm')
   fixedCrank.advance(.14)
+  // The guide leads the chain inward, then reverses from its current
+  // position if the rider immediately switches back to the big ring.
+  const midway = fixedCrank.forkOffset
+  assert(midway > drive.forkOffset && mount.z + midway < fixedCrank.path.spans[0].wheel.z)
   close(fixedCrank.crank, .21)
   assert(fixedCrank.wheel > .42 && fixedCrank.wheel < .62, 'rear wheel slows during a front shift')
+  fixedCrank.select(initial, 'rpm')
+  fixedCrank.advance(0)
+  close(fixedCrank.forkOffset, midway)
+  fixedCrank.advance(.28)
+  close(fixedCrank.forkOffset, outer)
   console.log(`传动实验室通过 · ${kits.length} 套 · ${combinations} 种组合 · ${names.length} 个模型锚点`)
 }

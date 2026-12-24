@@ -63,7 +63,10 @@ function assemble(assets: Map<string, Object3D>, drive: CadenceMotion, layout: T
   const spider = mount('spider', gears[0].root)
   const reach = (gears[0].radius - 13) / 84
   spider.scale.set(reach, reach, 1)
-  const fork = layout.rings.length > 1 ? mount('front-guide') : undefined
+  const front = layout.frontMount ? mount('front-mount') : undefined
+  if (front && layout.frontMount) front.position.copy(layout.frontMount)
+  const lever = front && mount('front-lever', front)
+  const fork = front && mount('front-guide', front)
 
   mount('hanger')
   const stays = [mount('stay'), mount('stay')]
@@ -119,12 +122,11 @@ function assemble(assets: Map<string, Object3D>, drive: CadenceMotion, layout: T
     crank.rotation.z = -(drive.crank % 1) * turn
     hub.rotation.z = -(drive.wheel % 1) * turn
     const [ring, tension, guide, cog] = path.spans
-    if (fork) {
-      // Keep the plates parallel to the upper strand as either gear changes.
-      x.subVectors(cog.to, cog.from).normalize()
-      fork.position.copy(cog.to).addScaledVector(x, -34)
-      fork.position.z += drive.forkOffset
-      fork.rotation.z = Math.atan2(x.y, x.x)
+    if (fork && lever) {
+      // The guide slides across the rings. Aim the lever down from the
+      // fixed X axle to the pin 16 mm below it in the exported model.
+      fork.position.z = drive.forkOffset
+      lever.rotation.x = -Math.atan2(fork.position.z, 16)
     }
     if (!drive.shifting) {
       for (const gear of gears) {
@@ -250,7 +252,7 @@ export async function startCadence(
     const radius = active.mm / (turn * 1000)
     const bounds = {
       drive: [.36, .201],
-      front: [.143, Math.max(.142, pitchRadius(active.kit.rings[0]) / 1000 + .027)],
+      front: [.143, Math.max(.142, pitchRadius(active.kit.rings[0]) / 1000 + .044)],
       rear: [.106, Math.max(.101, pitchRadius(active.kit.cogs[0]) / 1000 + .035)],
       wheel: [(radius + .64) / 2, radius + .045],
     }

@@ -95,18 +95,37 @@ def wheel(root):
 
 
 def front_guide(root):
-    # The plates straddle the incoming upper strand. Their bridge sits
-    # above both plates so the chain remains visible through the opening.
-    g = blank(root, 'front-guide')
-    rim = [(-28, -2), (-25, 5), (-17, 8), (10, 8), (23, 5), (27, 1),
-           (24, -3), (13, -5), (-11, -6), (-25, -4)]
-    slot = [(-19, 2), (-12, 4), (10, 4), (18, 1), (10, -.5), (-7, -1)]
+    # The housing stays on the frame. The two cheeks of the lever pivot
+    # about X, with the guide pin 16 mm below the fixed axle.
+    g = blank(root, 'front-mount')
+    g.block(Vector((0, 6, 1)), (13, 21, 14), 'lab-carbon', 3)
+    g.block(Vector((7, 15, 1)), (16, 9, 12), 'crank-graphite', 2)
+    g.bolt(Vector((15, 15, 1)), X, 4, 'lab-alloy')
+    g.rod(-X*10, X*10, 2.5, 'lab-alloy')
+    g.finish()
+
+    g = blank(root, 'front-lever')
     for side in (-1, 1):
-        g.plate(O, [rim, slot], 4.4*side-.65, 4.4*side+.65, 'lab-chamfer', .29)
-    g.block(Vector((-6, 0, 8)), (19, 10, 4), 'lab-carbon', .88)
-    g.block(Vector((-6, 2, 14)), (15, 9, 10), 'crank-graphite', 1.8)
-    for x in (-10, -2):
-        g.bolt(Vector((x, -2.7, 14)), Y, 2.47, 'lab-alloy', -1)
+        p = X*side*8
+        g.block(p-Z*8, (3, 7, 10), 'lab-chamfer', 1)
+        g.ring(p, X, 4.5, 2.5, 3.4, 'lab-chamfer')
+        # Allow the lower pin to slide as the lever swings through its arc.
+        g.ring(p-Z*16, X, 4.5, 3, 3.4, 'lab-chamfer')
+        g.bolt(p+X*side*2, X, 2.8, 'lab-alloy', side)
+    g.finish()
+
+    # Both moving parts use the fixed axle as their origin. Sweep the tail
+    # down behind the large ring to reach the chain on the small ring.
+    g = blank(root, 'front-guide')
+    datum = -Z*30
+    rim = [(-57, -26), (-54, -20), (-32, -6), (-17, 6), (-8, 11),
+           (10, 11), (24, 9), (27, 6), (21, 4), (6, 2), (-8, -2),
+           (-24, -9), (-41, -18), (-54, -28)]
+    slot = [(-21, 0), (-9, 7), (11, 7), (14, 5), (-7, 1), (-20, -3)]
+    for side in (-1, 1):
+        g.plate(datum, [rim, slot], 5.4*side-.65, 5.4*side+.65, 'lab-chamfer', .29)
+    g.block(datum+Z*12, (13, 12, 7), 'lab-carbon', 1.2)
+    g.rod(-Z*16-X*10, -Z*16+X*10, 2.4, 'lab-alloy')
     g.finish()
 
 

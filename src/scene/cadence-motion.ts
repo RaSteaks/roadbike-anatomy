@@ -99,6 +99,13 @@ export function transmissionLayout(kit: Transmission) {
   const spacing = kit.cogs.length === 11 ? 3.55 : 3.45
   const [base, step] = { XDR: [27.2, 3.62], N3W: [27.5, 3.48] }[kit.driver] ?? [28.5, spacing]
   const rings = kit.rings.map((teeth, i) => ({ teeth, z: kit.rings.length === 1 ? 46 : 50 - i * 8 }))
+  // Set the mounting height once from the big ring. The upper chain
+  // tangent changes with both gears and is not a frame attachment point.
+  const frontMount = rings.length === 2 ? {
+    x: bottomBracket.x - 34,
+    y: bottomBracket.y + pitchRadius(rings[0].teeth) + 30,
+    z: (rings[0].z + rings[1].z) / 2,
+  } : undefined
   const cogs = kit.cogs.map((teeth, i) => ({ teeth, z: base + i * step }))
   const lines = rings.flatMap((ring) =>
     cogs.map((cog) => ({
@@ -127,7 +134,7 @@ export function transmissionLayout(kit: Transmission) {
     const gears = lines.map((line) => ({ line, path: solve(line) }))
     if (gears.some(({ path }) => !(Math.abs(path.length - count) < 0.0001))) continue
     return {
-      rings, cogs, cage, count, solve,
+      rings, cogs, frontMount, cage, count, solve,
       gear: (gear: Gear) => gears.find(({ line }) => line.front === gear.front && line.rear === gear.rear)!,
     }
   }
@@ -225,7 +232,8 @@ export class CadenceMotion {
   }
 
   get forkOffset() {
-    return this.line ? this.line.forkZ - this.line.frontZ : 0
+    const mount = this.layout?.frontMount
+    return mount && this.line ? this.line.forkZ - mount.z : 0
   }
 
   // A single-turn demonstration must stop at exactly one revolution even
